@@ -24,6 +24,7 @@ const address = main ? `${site.address.street}, ${site.address.locality}, ${site
       <header class="u-shopbar">
         <a class="u-brand" href={`${base}/`}><i>HB</i><span><b>Hampton Barbers</b><small>{shop.name}</small></span></a>
         <span data-hi hidden></span>
+        <a class="u-btn u-btn--sm u-shopbar__acct" data-acct-btn href={`${base}/account/`}>Sign in</a>
       </header>
 
       <div class="u-queue__main">
@@ -160,6 +161,7 @@ const address = main ? `${site.address.street}, ${site.address.locality}, ${site
   const ARRIVE_M = 150;
   const JOIN_HINT = atDoor ? 'You’re at the shop: take a ticket and you go straight into the line.' : joinHint.textContent!;
   const CLOSED = 'Online joining is not open at this shop right now. Walk in, or call the shop.';
+  const NOT_YET = 'The shop has not opened today’s queue yet. Walk in, or try again a little later.';
   const FULL = 'The queue is full right now. Please try again in a little while.';
 
   let cloud: Record<string, Board> = {};
@@ -379,6 +381,11 @@ const address = main ? `${site.address.street}, ${site.address.locality}, ${site
     // On the real site the first answer from the shop takes a moment: show that, not "closed".
     const pending = !loaded && cur.source === 'closed';
     paintWait(view, cur.board.updatedAt, pending, now);
+    if (!pending && cur.source === 'closed') {
+      // The shop has not opened today's queue: say that, plainly.
+      root.querySelectorAll('[data-live="label"]').forEach((el) => say(el, 'Not open yet'));
+      root.querySelectorAll('[data-live="range"]').forEach((el) => say(el, 'The queue opens when the shop opens'));
+    }
     const t = paintTicket(now);
     paintLine(view, pending, t.id);
     paintShops(now, view.minutes, pending);
@@ -392,7 +399,7 @@ const address = main ? `${site.address.street}, ${site.address.locality}, ${site
     const open = cur.source !== 'closed' && cur.board.online;
     const full = Object.keys(cur.board.t).length >= MAX_LINE;
     joinBtn.disabled = pending || !open || full || Boolean(other);
-    say(joinHint, pending ? JOIN_HINT : other ? `You already have a ticket at ${shopName(other.shop)}. Leave that queue first to join this one.` : !open ? CLOSED : full ? FULL : JOIN_HINT);
+    say(joinHint, pending ? JOIN_HINT : other ? `You already have a ticket at ${shopName(other.shop)}. Leave that queue first to join this one.` : cur.source === 'closed' ? NOT_YET : !open ? CLOSED : full ? FULL : JOIN_HINT);
   };
 
   // ---- arriving ----
@@ -446,6 +453,7 @@ const address = main ? `${site.address.street}, ${site.address.locality}, ${site
       if (!m.value) m.value = profile?.mobile ?? '';
     }
     $('[data-acct-link]').hidden = !acct;
+    say($('[data-acct-btn]'), acct ? 'My account' : 'Sign in');
   };
   const watchAccount = async () => {
     if (watching) return;
@@ -568,8 +576,8 @@ const address = main ? `${site.address.street}, ${site.address.locality}, ${site
     adopt();
     render();
   };
+  watchAccount();
   refresh().then(() => {
-    if (isCloud() || mine?.src === 'cloud') watchAccount();
     const m = here();
     // Scanned the code on the door: check in a ticket already held for this shop, or offer one.
     if (atDoor && m && pick(shop).board.t[m.id]?.s === 'way') act((b, id, now) => arrive(b, id, now)).then((ok) => { if (ok) { note = ''; render(); } });

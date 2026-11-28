@@ -3,14 +3,16 @@
 // Joining and the customer's own ticket live on the queue page (/queue/<shop>/): this panel
 // links there, and shows a short strip when the visitor already holds a ticket.
 import { site, shops } from '../data/site';
-import { boardView, exampleBoard } from '../lib/board';
+import { boardView, openToday } from '../lib/board';
+// Before the shop's real queue arrives the panel shows a closed queue, never made-up numbers.
+const closed = (t: number) => boardView({ ...openToday(null, t), online: false, staff: {} }, t);
 import { chairsHtml, queueHtml } from '../lib/live';
 interface Props { design: 'heritage' | 'fresh' | 'street' | 'club'; shop?: string; title?: string; }
 const { design, shop = 'hampton-vale', title = 'Right now at Hampton Barbers' } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const now = Date.now();
 const order = [shop, ...shops.map((s) => s.id).filter((id) => id !== shop)];
-const entries = order.map((id) => ({ shop: shops.find((s) => s.id === id)!, v: boardView(exampleBoard(id, now), now) }));
+const entries = order.map((id) => ({ shop: shops.find((s) => s.id === id)!, v: closed(now) }));
 const v = entries[0].v;
 const best = entries.reduce((a, b) => (b.v.minutes < a.v.minutes ? b : a)).shop;
 const steps = ['Quiet', 'Short wait', 'Busy', 'Very busy'];
@@ -20,7 +22,7 @@ const steps = ['Quiet', 'Short wait', 'Busy', 'Very busy'];
     <header class="live__head">
       <p class="live__badge"><i aria-hidden="true"></i>Live</p>
       <h2 id="live-title">{title}</h2>
-      <p class="live__ago" data-live="ago">Example status for this demo</p>
+      <p class="live__ago" data-live="ago">Checking the queue…</p>
     </header>
 
     <a class="live__mine" data-my-ticket href={`${base}/queue/${shop}/`} hidden>

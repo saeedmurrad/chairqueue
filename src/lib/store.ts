@@ -83,20 +83,12 @@ export async function fetchBoards(): Promise<Record<string, Board> | null> {
 // ---------- which copy a screen should show ----------
 // A device is in demo mode for the day once the queue desk or a barber panel has been used on
 // it without signing in. Every screen on that device then follows the demo queue kept on it.
-export const demoDevice = (now = Date.now()) => read<string>(DEMO_KEY) === londonDay(now);
-export function setDemoDevice(on: boolean) {
-  if (on === demoDevice()) return;
-  write(DEMO_KEY, on ? londonDay(Date.now()) : null);
-  sameTab.forEach((cb) => cb());
-}
-// Today's published queue is what everyone sees, except on a device in demo mode. With no
-// published queue, the demo site shows an example and the real site shows "closed".
+// There is no demo queue any more: nothing is kept on a device in place of the real queue.
+export const demoDevice = (_now = Date.now()) => false;
+export function setDemoDevice(_on: boolean) { /* kept so older calls still compile */ }
+// Today's published queue is what everyone sees. Until the shop opens it, the queue is closed.
 export function pickBoard(shop: string, cloud: Board | null | undefined, now = Date.now()): { board: Board; source: Source } {
-  const local = localBoard(shop, now);
-  const live = cloud && cloud.day === londonDay(now) ? cloud : null;
-  if (live && !demoDevice(now)) return { board: live, source: 'cloud' };
-  if (local) return { board: local, source: 'local' };
-  if (IS_DEMO || !CONNECTED) return { board: exampleBoard(shop, now), source: 'example' };
+  if (cloud && cloud.day === londonDay(now)) return { board: cloud, source: 'cloud' };
   return { board: { ...openToday(cloud ?? null, now), online: false, staff: {} }, source: 'closed' };
 }
 

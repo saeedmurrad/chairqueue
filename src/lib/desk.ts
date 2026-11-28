@@ -79,7 +79,7 @@ export function createDesk(shops: string[], onChange: () => void) {
     role = null;
     mine = null;
     setDemoDevice(!e); // used without signing in, this device runs the demo queue
-    status = e ? 'Signed in. Every change goes live straight away.' : 'Demo on this device only. Sign in to run the real queue.';
+    status = e ? 'Signed in. Every change goes live straight away.' : 'Sign in to run the queue.';
     listen();
     onChange();
     if (e) checkRole(true);
@@ -116,7 +116,7 @@ export function createDesk(shops: string[], onChange: () => void) {
           if (role === 'new') checkRole(false);
           say(`Live for everyone ✓ ${stamp()}`);
         }
-        else { actLocal(shop, run); say(`Saved on this device only ✓ ${stamp()}`); }
+        else { say('Sign in first.'); return false; }
         tidy(shop);
         return true;
       } catch (e) {
@@ -134,6 +134,9 @@ export function createDesk(shops: string[], onChange: () => void) {
           boards[shop] = r.board;
           sale = r.sale;
           say(`Live for everyone ✓ ${stamp()}`);
+        } else if (email === null) {
+          say('Sign in first.');
+          return null;
         } else {
           let made: Omit<Sale, 'id'> | undefined;
           actLocal(shop, (b, now) => { const cur = expire(b, now); made = saleFor(cur, shop, barberId, now, input); return finish(cur, barberId, now); });

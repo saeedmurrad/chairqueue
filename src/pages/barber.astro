@@ -103,9 +103,8 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
     if (!desk.connected) { account.innerHTML = '<p><strong>Not connected.</strong> Changes show on this device only.</p>'; return; }
     account.innerHTML = email
       ? `<p style="text-align:center">Signed in as <strong>${esc(email)}</strong>. <button type="button" class="u-link" data-pw>Change password</button> · <button type="button" class="u-link" data-out>Sign out</button></p>${pwOpen ? '<form id="bp-pw" class="u-signin" style="margin-top:.7rem"><input class="u-input" type="text" name="pw" minlength="8" required autocomplete="off" placeholder="New password (8 or more characters)" aria-label="New password" /><button type="submit" class="u-btn u-btn--primary">Save password</button></form>' : ''}${note}`
-      : `<details${note ? ' open' : ''}><summary>Sign in to run the real queue</summary>
-          ${signInHtml({ formId: 'bp-signin' })}${note}
-        <p class="u-hint" style="margin-top:.7rem">Until you sign in this is a demo that stays on this device.</p></details>`;
+      : `<div class="u-gate"><h2>Sign in to your barber panel</h2><p class="u-hint">Use the login the owner made for you.</p>
+          ${signInHtml({ formId: 'bp-signin' })}${note}</div>`;
   };
 
   const draw = () => {
@@ -119,12 +118,14 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
     statusEl.textContent = desk.offline(me.shop) ? 'No connection. Showing the last known queue.' : desk.status();
     drawAccount();
     if (takingsFor !== `${desk.email()}|${desk.role()}|${me.shop}|${me.id}`) loadTakings();
-    const working = Boolean(s) && !desk.loading(me.shop) && desk.role() !== 'none';
-    setupEl.hidden = working;
+    const out = desk.connected && !desk.email();
+    const working = !out && Boolean(s) && !desk.loading(me.shop) && desk.role() !== 'none';
+    setupEl.hidden = working || out;
     chairEl.hidden = todayEl.hidden = waitingEl.hidden = dockEl.hidden = !working;
     // Only a shared phone can switch barber; a barber's own login always opens on their own profile.
     $('[data-switch-wrap]').hidden = !working || Boolean(linked);
 
+    if (out) { fill(whoEl, plainHead); return; } // nothing but the sign-in until someone signs in
     if (desk.loading(me.shop)) {
       fill(whoEl, plainHead);
       fill(setupEl, '<h2 class="u-pass__place">Loading the queue…</h2>');

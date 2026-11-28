@@ -1,7 +1,7 @@
 // End-to-end test of the queue system against the Firebase emulators (never the real project).
 // Run:  npm run build && npm run test:queue      (needs Java 21 for the emulators)
 // It plays the queue desk (laptop), a barber's phone, the shop TV and customers' phones as
-// separate browsers, then a same-device demo where nobody is signed in.
+// separate browsers, then what a signed-out visitor sees (a sign-in, never a demo).
 import puppeteer from 'puppeteer-core';
 import { readFile, stat, mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -68,6 +68,7 @@ const giveDetails = async (pg, name, mobile = '07700 900123') => {
   await setValue(pg, '[data-profile-form] input[name=mobile]', mobile);
   await submit(pg, '[data-profile-form]');
 };
+const readQueue = async () => { const d = await (await fetch('http://127.0.0.1:8080/v1/projects/hampton-barbers/databases/(default)/documents/boards/hampton-vale', { headers: { Authorization: 'Bearer owner' } })).json(); return { seq: Number(d.fields?.seq?.integerValue ?? 0) }; };
 const joinStep = (pg) => pg.waitForSelector('#join-dialog [data-step="join"]:not([hidden])', { timeout: 15000 });
 // Take a ticket: a new customer signs up on the way, a returning one goes straight through,
 // and on the demo queue (nobody signed in anywhere) a first name is all it takes.
@@ -161,6 +162,7 @@ try {
   const B = await open(await browser.createBrowserContext(), '/barber/?shop=hampton-vale&emulator', PHONE, 'barber');
   await signIn(B, '#bp-signin');
   ok(await waitText(B, '#bp-account', /Signed in/), 'barber: signs in on their phone');
+  await B.waitForSelector('[data-me="b1"]', { timeout: 15000 });
   await tap(B, '[data-me="b1"]');
   ok(await waitText(B, '[data-chair]', /In your chair 1 Tom/), 'barber: picks their profile and sees number 1, Tom, in their chair', await txt(B, '[data-chair]'));
   await tap(B, '[data-finish]');
@@ -287,38 +289,27 @@ try {
   ok(await waitText(E, '[data-join-error]', /not open at this shop/), 'customer: cannot join while the shop has paused online joining', await txt(E, '[data-join-error]'));
   ok(await waitText(E, '[data-join-hint]', /not open at this shop/) && await E.$eval('[data-join]', (b) => b.disabled), 'customer: the join button is then switched off, with the reason', await txt(E, '[data-join-hint]'));
 
-  // ---------- same-device demo, nobody signed in: desk, TV and customer in three tabs ----------
-  const demo = await browser.createBrowserContext();
-  const AD = await open(demo, '/admin/live/?emulator', LAPTOP, 'demo-desk');
-  ok(/Demo on this device only/.test(await txt(AD, '#qd-status')), 'demo: the desk says it is a demo on this device', await txt(AD, '#qd-status'));
-  ok(/24 \w Barber 1 Chair 1.*25 \w Barber 2 Chair 2.*Free \w Barber 3 Chair 3/.test(await txt(AD, '[data-chairs]')), 'demo: starts from the example queue (24 and 25 in the chairs)', (await txt(AD, '[data-chairs]')).slice(0, 90));
-  const TD = await open(demo, '/board/hampton-vale/?emulator', TV, 'demo-tv');
-  const WD = await open(demo, '/heritage/?emulator', LAPTOP, 'demo-website');
-  const CD = await open(demo, '/queue/hampton-vale/?emulator', LAPTOP, 'demo-customer');
-  await joinAs(CD, 'Ava');
-  ok((await CD.$$('#join-dialog [data-step="signin"]:not([hidden])')).length === 0, 'demo: the demo queue asks for a first name only, no account');
-  ok(await waitText(CD, '[data-ticket] .u-pass__n', /^29$/), 'demo: the customer tab gets number 29', await txt(CD, '[data-ticket] .u-pass__n'));
-  ok(await waitText(WD, '[data-my-ticket]', /29 .*Ava/) && await WD.$eval('[data-my-ticket]', (a) => !a.hidden), 'demo: the website tab shows Ava’s ticket strip', await txt(WD, '[data-my-ticket]'));
-  ok(await waitText(AD, '[data-queue]', /29 Ava Due [\d:]+ [ap]m On the way/), 'demo: the desk tab sees Ava, number 29', (await txt(AD, '[data-queue]')).slice(-60));
-  ok(await waitText(TD, '[data-line]', /29 On the way/), 'demo: the TV tab lists number 29', await txt(TD, '[data-line]'));
-  ok(/Demo on this screen/.test(await txt(TD, '[data-conn]')), 'demo: the TV tab says it is a demo, not the real queue', await txt(TD, '[data-conn]'));
-  ok(/this device only/.test(await txt(AD, '#qd-status')), 'demo: changes are saved on this device only', await txt(AD, '#qd-status'));
-  await TD.bringToFront();
-  await tap(AD, '[data-call="b3"]');
-  ok(await waitText(TD, '[data-call]', /Number 26 Chair 3/, 8000), 'demo: the TV tab announces number 26, chair 3', await txt(TD, '[data-call]'));
-  await tap(AD, `[data-arrived="${await AD.$eval('[data-queue] li:last-child [data-arrived]', (el) => el.dataset.arrived)}"]`);
-  ok(await waitText(CD, '[data-ticket]', /Checked in/) && /Hi, Ava/.test(await txt(CD, '[data-hi]')), 'demo: the desk marks Ava as arrived and her tab shows it', (await txt(CD, '[data-ticket]')).slice(0, 70));
-  await tap(AD, '[data-finish="b1"]');
-  await pay(AD, 3, 'online');
-  const RD = await open(demo, '/admin/reports/?emulator', LAPTOP, 'demo-reports');
-  ok(await waitText(RD, '#rp-status', /Example figures/), 'demo: the reports page shows example figures without signing in', await txt(RD, '#rp-status'));
-  ok(await waitText(RD, '[data-sales]', /No\. 24 · Wash & Cut/), 'demo: a sale recorded on this device appears in the report', (await txt(RD, '[data-sales]')).slice(0, 120));
-  ok(Number((await txt(RD, '[data-tiles]')).match(/Customers (\d+)/)?.[1]) > 20, 'demo: the example figures give the report something to show', (await txt(RD, '[data-tiles]')).slice(0, 80));
-  await sleep(400);
-  await tap(AD, '[data-queue] li:last-child [data-seat]');
-  await sleep(400);
-  const seated = await txt(AD, '[data-chairs]');
-  ok(/(28|29) \w Barber 1 Chair 1/.test(seated), 'demo: the desk can seat a waiting customer in the free chair', seated.slice(0, 80));
+  // ---------- nobody signed in: there is no demo, only a sign-in ----------
+  const seqBefore = (await readQueue()).seq;
+  const out = await browser.createBrowserContext();
+  const gone = (pg, sel) => pg.$eval(sel, (e) => e.offsetParent === null);
+  const AO = await open(out, '/admin/live/?emulator', LAPTOP, 'signed-out-desk');
+  ok(/Sign in to the queue desk/.test(await txt(AO, '#qd-account')) && /Continue with Google/.test(await txt(AO, '#qd-account')) && /Forgot password/.test(await txt(AO, '#qd-account')), 'signed out: the queue desk shows a sign-in', (await txt(AO, '#qd-account')).slice(0, 90));
+  ok(await gone(AO, '[data-chairs]') && await gone(AO, '[data-add]') && await gone(AO, '[data-stats]') && !/demo/i.test(await AO.$eval('main', (e) => e.innerText)), 'signed out: and no queue, chairs, buttons or demo', (await txt(AO, '#qd-status')));
+  await AO.$eval('[data-add]', (f) => f.requestSubmit());
+  await sleep(800);
+  ok((await readQueue()).seq === seqBefore, 'signed out: nothing can be added to the queue without a login');
+  const BO = await open(out, '/barber/?emulator', PHONE, 'signed-out-barber');
+  ok(/Sign in to your barber panel/.test(await txt(BO, '#bp-account')) && await gone(BO, '[data-setup]') && await gone(BO, '[data-dock]'), 'signed out: the barber panel shows only a sign-in', (await txt(BO, '#bp-account')).slice(0, 60));
+  const RO = await open(out, '/admin/reports/?emulator', LAPTOP, 'signed-out-reports');
+  ok(await waitText(RO, '#rp-status', /Sign in as the owner/) && await gone(RO, '[data-tiles]') && !/example/i.test(await RO.$eval('main', (e) => e.innerText)), 'signed out: the reports show a sign-in and no example figures', await txt(RO, '#rp-status'));
+  const TO = await open(out, '/board/shop-2/?emulator', TV, 'closed-tv');
+  ok(await waitText(TO, '[data-conn]', /opens when the shop opens/), 'not open: a shop with no queue today shows that on its TV, not a demo', await txt(TO, '[data-conn]'));
+  const CO = await open(out, '/queue/shop-2/?join=1&emulator', PHONE, 'closed-customer');
+  ok(await waitText(CO, '[data-join-hint]', /not opened today’s queue yet/) && await CO.$eval('[data-join]', (b) => b.disabled) && !(await CO.$eval('#join-dialog', (d) => d.open)), 'not open: a customer cannot join a shop whose queue is not open', await txt(CO, '[data-join-hint]'));
+  ok(/^Sign in$/.test(await txt(CO, '[data-acct-btn]')) && (await CO.$eval('[data-acct-btn]', (a) => a.getAttribute('href'))).endsWith('/account/'), 'customer: a "Sign in" button is always at the top of the page', await txt(CO, '[data-acct-btn]'));
+  const WO = await open(out, '/heritage/?emulator', LAPTOP, 'website');
+  ok(await waitText(WO, '#live [data-live="ago"]', /Updated/) && !/Example|demo/i.test(await txt(WO, '#live .live__head')), 'website: shows the real queue, with no example status', await txt(WO, '#live [data-live="ago"]'));
 } catch (e) {
   res.push('CRASH ' + String(e.stack ?? e.message).slice(0, 400));
 }

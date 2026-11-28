@@ -2,11 +2,13 @@
 // Compact live status for the first screen. Tapping it jumps to the full panel.
 // When the visitor holds a ticket, it shows their place in line and opens their ticket
 // on the queue page instead (LiveNow.astro keeps it up to date).
-import { boardView, exampleBoard } from '../lib/board';
+import { boardView, openToday } from '../lib/board';
+// Before the shop's real queue arrives the panel shows a closed queue, never made-up numbers.
+const closed = (t: number) => boardView({ ...openToday(null, t), online: false, staff: {} }, t);
 interface Props { design: 'heritage' | 'fresh' | 'street' | 'club'; shop?: string; class?: string; }
 const { design, shop = 'hampton-vale', class: cls } = Astro.props;
 const now = Date.now();
-const v = boardView(exampleBoard(shop, now), now);
+const v = closed(now);
 ---
 <a class:list={['lchip', `lchip--${design}`, cls]} href="#live" data-live-root={shop} data-level={v.level} aria-label="Live wait time. See how busy the shop is, or join the queue">
   <span class="lchip__live"><i aria-hidden="true"></i>Live</span>

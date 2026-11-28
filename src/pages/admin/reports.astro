@@ -127,11 +127,9 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
         statusEl.textContent = 'Could not load the figures. Check the internet connection and try again.';
       }
     } else {
-      // Demo: example figures, plus anything recorded on this device.
-      const now = Date.now(), today = londonDay(now);
-      sales = picked().flatMap((id) => [...exampleSales(id, staffOf(id), services, now, today), ...localSales(id)]).filter((s) => s.day >= p.from && s.day <= p.to);
-      rules = Object.fromEntries(picked().map((id) => [id, localPay(id) ?? Object.fromEntries(staffOf(id).map((b, i) => [b.id, [{ from: '2000-01-01', pct: EXAMPLE_PCT[i % EXAMPLE_PCT.length] }]]))]));
-      statusEl.textContent = 'Example figures for this demo, plus anything recorded on this device.';
+      sales = [];
+      rules = {};
+      statusEl.textContent = 'Sign in as the owner to see the takings.';
     }
     loaded = key;
     draw();
@@ -143,8 +141,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
     accountMsg = '';
     let html: string;
     if (!CONNECTED) html = '<p><strong>Not connected.</strong> Showing example figures.</p>';
-    else if (!email) html = `<b class="rp__signin-title">Sign in as the owner to see the real takings</b>${signInHtml({ formId: 'rp-signin' })}${note}
-        <p class="rp__hint">Until then, this page shows example figures so you can see how the reports work.</p>`;
+    else if (!email) html = `<b class="rp__signin-title">Sign in as the owner to see the real takings</b>${signInHtml({ formId: 'rp-signin' })}${note}`;
     else if (owner === false) html = `<p><strong>These reports are for the owner only.</strong> You are signed in as ${esc(email)}, which can run the queue and record sales but cannot see the takings. On a new site, the first login to save a change on the queue desk becomes the owner. <button type="button" class="link" data-out>Sign out</button></p>${note}`;
     else html = `<p>Signed in as <strong>${esc(email)}</strong>, the owner. <button type="button" class="link" data-out>Sign out</button></p>${note}`;
     fill(account, html);
@@ -156,9 +153,9 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
 
   const draw = () => {
     drawAccount();
-    const blocked = Boolean(email) && owner !== true;
+    const blocked = !email || owner !== true;
     body.hidden = blocked;
-    if (blocked) { statusEl.textContent = owner === null ? 'Checking this login…' : 'This login cannot open the reports.'; return; }
+    if (blocked) { statusEl.textContent = !email ? 'Sign in as the owner to see the takings.' : owner === null ? 'Checking this login…' : 'This login cannot open the reports.'; return; }
     const p = period(kind, anchor);
     root.querySelectorAll<HTMLElement>('[data-kind]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
     $('[data-label]').textContent = p.label;

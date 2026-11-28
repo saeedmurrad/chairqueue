@@ -215,9 +215,8 @@ const icons = {
     if (!desk.connected) { account.innerHTML = '<p><strong>Not connected.</strong> Changes show on this device only.</p>'; return; }
     account.innerHTML = email
       ? `<p>Signed in as <strong>${esc(email)}</strong>. Every change goes live straight away on the website, the barbers’ phones and the shop TV. <button type="button" class="u-link" data-out>Sign out</button></p>${note}`
-      : `<details${note ? ' open' : ''}><summary>Sign in to run the real queue</summary>
-          ${signInHtml({ formId: 'qd-signin' })}${note}
-        <p class="u-hint" style="margin-top:.7rem">Until you sign in this is a demo that stays on this device: open the shop TV, a barber panel and a customer page in other tabs and they all follow along.</p></details>`;
+      : `<div class="u-gate"><h2>Sign in to the queue desk</h2><p class="u-hint">For the owner and the shop’s staff. The owner adds staff logins under Barbers.</p>
+          ${signInHtml({ formId: 'qd-signin' })}${note}</div>`;
   };
 
   const draw = () => {
@@ -229,7 +228,8 @@ const icons = {
     statusEl.textContent = offline ? 'No connection. Showing the last known queue.' : desk.status();
     $('[data-clock]').textContent = clockText(now);
     const live = $('[data-live]');
-    live.lastElementChild!.textContent = !signedIn ? 'Demo' : offline ? 'Offline' : 'Live';
+    live.lastElementChild!.textContent = !signedIn ? 'Signed out' : offline ? 'Offline' : 'Live';
+    root.classList.toggle('is-out', !signedIn);
     live.style.color = !signedIn ? 'var(--wait)' : offline ? 'var(--alert)' : '';
     drawAccount();
 
@@ -336,7 +336,7 @@ const icons = {
     modeEl.value = b.mode;
     onlineEl.value = b.online ? 'on' : 'off';
     if (document.activeElement !== noteEl) noteEl.value = b.note;
-    $('[data-demo-only]').hidden = signedIn;
+    $('[data-demo-only]').hidden = true; // the demo queue is gone
 
     // Staff logins are the owner's business only.
     const isOwner = desk.role() === 'owner';

@@ -213,7 +213,7 @@ export function placeOf(b: Board, id: string, now: number): { k: Ticket; ahead: 
 }
 
 export function agoText(updatedAt: number, now: number): string {
-  if (!updatedAt) return 'Example status for this demo';
+  if (!updatedAt) return 'Not open yet today';
   const m = Math.max(0, Math.round((now - updatedAt) / MIN));
   if (m < 1) return 'Updated just now';
   if (m < 60) return `Updated ${m} min ago`;

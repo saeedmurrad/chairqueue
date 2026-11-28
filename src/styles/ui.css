@@ -435,3 +435,10 @@ select.u-input { appearance: none; padding-right: 2.2rem; background-image: line
 .u-join__as { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem 1rem; padding: .75rem .9rem; border-radius: 14px; background: var(--s2); font-size: .92rem; color: var(--muted); }
 .u-join__as b { color: var(--text); }
 .u-join__as .u-link { font-size: .85rem; color: var(--muted); }
+/* Signed out: a staff screen is its sign-in and nothing else. */
+.u-gate { display: grid; gap: .8rem; width: min(100%, 26rem); margin-inline: auto; }
+.u-gate h2 { font: 800 clamp(1.4rem, 5vw, 1.8rem)/1.1 var(--display); letter-spacing: -.03em; color: var(--text); }
+.ui.is-out .u-stats, .ui.is-out [data-view], .ui.is-out .u-tabbar, .ui.is-out .u-nav, .ui.is-out .u-seg, .ui.is-out [data-banner], .ui.is-out [data-clock] { display: none !important; }
+.ui.is-out .u-acct { margin-top: clamp(1rem, 6vh, 4rem); padding: clamp(1.2rem, 4vw, 2rem); }
+.u-shopbar__acct { flex: none; }
+@media (max-width: 479px) { .u-shopbar > [data-hi] { display: none; } }
