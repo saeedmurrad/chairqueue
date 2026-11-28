@@ -15,18 +15,18 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     </header>
     <div class="adm__body">
     <h1>Prices and shop updates</h1>
-    <div class="adm__pub">
+    <div class="adm__pub" hidden>
       <p id="status" role="status" aria-live="polite">Loading prices and shop updates…</p>
       <button type="button" id="publish" class="primary" disabled>Publish<span class="adm__wide"> to the website</span></button>
     </div>
 
     <section class="acct" id="account" aria-label="Your account"></section>
 
-    <p class="adm__note">Your edits are kept as a <strong>draft on this device</strong> until you press <strong>Publish to the website</strong>. Visitors see the new prices and shop updates after publication.</p>
+    <p class="adm__note" hidden>Your edits are kept as a <strong>draft on this device</strong> until you press <strong>Publish to the website</strong>. Visitors see the new prices and shop updates after publication.</p>
 
-    <div id="editor"></div>
+    <div id="editor" hidden></div>
 
-    <section class="cat" aria-labelledby="visit-settings-title" inert>
+    <section class="cat" aria-labelledby="visit-settings-title" inert hidden>
       <h2 id="visit-settings-title">Special hours and shop notice</h2>
       <p class="visit-help">Add a date for a bank holiday, temporary hours or a closure. Hours use UK local time.</p>
       <label>Shop notice <textarea id="shop-notice" maxlength="280" rows="2" placeholder="Optional message for the visit section"></textarea></label>
@@ -34,7 +34,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <button type="button" class="add" id="add-hours">+ Add a date</button>
     </section>
 
-    <footer class="adm__foot">
+    <footer class="adm__foot" hidden>
       <div class="adm__see">
         <span>Preview your draft on:</span>
         {designs.map((d) => <a href={`${base}/${d.id}/#prices`}>{d.name}</a>)}
@@ -87,9 +87,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   let liveVisit = parseVisit();
   let visit = parseVisit();
   let user: cloud.Account | null = null;
+  let allowed: boolean | null = null; // whether this login is the owner
   let ready = false;
   let publishing = false;
-  const canPublish = () => Boolean(user) && ready && !publishing;
+  const canPublish = () => Boolean(user) && allowed === true && ready && !publishing;
 
   const refresh = () => {
     publishBtn.disabled = !canPublish();
@@ -289,13 +290,26 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   const drawAccount = (msg = '') => {
     const note = msg ? `<p class="acct__msg" role="alert">${esc(msg)}</p>` : '';
     if (!connected) account.innerHTML = '<p><strong>Not connected.</strong> This copy of the site has no Firebase settings, so drafts stay on this device and cannot be published.</p>';
-    else if (!user) account.innerHTML = `<h2>Sign in to publish</h2>${signInHtml({ formId: 'signin' })}${note}`;
+    else if (!user) account.innerHTML = `<div class="u-gate"><h2>Sign in to change prices</h2><p class="u-hint">For the owner only.</p>${signInHtml({ formId: 'signin' })}${note}</div>`;
+    else if (allowed === null) account.innerHTML = '<p>Checking this login…</p>';
+    else if (!allowed) account.innerHTML = `<p><strong>Only the owner can change prices.</strong> You are signed in as ${esc(user.email)}. <button type="button" data-acct="out" class="link">Sign out</button></p>`;
     else account.innerHTML = `<p>Signed in as <strong>${esc(user.email)}</strong>. <button type="button" data-acct="out" class="link">Sign out</button></p>${note}`;
+    // Nothing of the editor is shown, and nothing can be changed, until the owner is signed in.
+    const open = Boolean(user) && allowed === true;
+    document.querySelector('.adm')!.classList.toggle('is-out', !open);
+    document.querySelector<HTMLElement>('.adm__body')!.querySelectorAll<HTMLElement>('.adm__pub, .adm__note, #editor, section.cat, .adm__foot').forEach((el) => { el.hidden = !open; });
     refresh();
   };
   wireSignIn(account, { formId: 'signin' });
   account.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-acct="out"]')) cloud.accountSignOut(); });
-  if (connected) cloud.onAccount((a) => { user = a; drawAccount(); });
+  if (connected) cloud.onAccount(async (a) => {
+    user = a; allowed = null; drawAccount();
+    if (!a) return;
+    const who = await cloud.whoAmI();
+    if (user?.uid !== a.uid) return;
+    allowed = who.role === 'owner' || who.role === 'new';
+    drawAccount();
+  });
   else drawAccount();
 
   // ---------- Start: draft first, otherwise what is on the website now ----------

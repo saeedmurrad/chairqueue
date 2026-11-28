@@ -62,7 +62,7 @@ const isDemo = import.meta.env.PUBLIC_DEMO !== 'false';
       <div class="paper" data-reveal>
         <h2>The price list</h2>
         <div class="groups" data-menu="club" set:html={renderMenu('club', menu)} />
-        {isDemo && <p class="demo">Suggested prices for this demo, based on typical Peterborough barber prices in 2026. Final prices will be confirmed by the shop.</p>}
+        {isDemo && <p class="demo">Suggested prices, based on typical Peterborough barber prices in 2026. Final prices will be confirmed by the shop.</p>}
       </div>
     </section>
 

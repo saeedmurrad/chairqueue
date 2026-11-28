@@ -303,6 +303,17 @@ try {
   ok(/Sign in to your barber panel/.test(await txt(BO, '#bp-account')) && await gone(BO, '[data-setup]') && await gone(BO, '[data-dock]'), 'signed out: the barber panel shows only a sign-in', (await txt(BO, '#bp-account')).slice(0, 60));
   const RO = await open(out, '/admin/reports/?emulator', LAPTOP, 'signed-out-reports');
   ok(await waitText(RO, '#rp-status', /Sign in as the owner/) && await gone(RO, '[data-tiles]') && !/example/i.test(await RO.$eval('main', (e) => e.innerText)), 'signed out: the reports show a sign-in and no example figures', await txt(RO, '#rp-status'));
+  const PO = await open(out, '/admin/?emulator', LAPTOP, 'signed-out-prices');
+  ok(/Sign in to change prices/.test(await txt(PO, '#account')) && await gone(PO, '#editor') && await gone(PO, '#publish') && await gone(PO, '#shop-notice') && await gone(PO, '#reset') && !/Gents Cut|draft/i.test(await PO.$eval('main', (e) => e.innerText)), 'signed out: the prices page shows only a sign-in, no editor', (await PO.$eval('main', (e) => e.innerText)).slice(0, 160).replace(/\n/g, ' | '));
+  await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'just-a-customer@test.local', password: 'test-pass-1', returnSecureToken: true }) });
+  await setValue(PO, '#signin input[name=email]', 'just-a-customer@test.local'); await setValue(PO, '#signin input[name=password]', 'test-pass-1'); await submit(PO, '#signin');
+  ok(await waitText(PO, '#account', /Only the owner can change prices/) && await gone(PO, '#editor') && await gone(PO, '#publish'), 'prices: a login that is not the owner sees no editor either', await txt(PO, '#account'));
+  await tap(PO, '[data-acct="out"]');
+  await waitText(PO, '#account', /Sign in to change prices/);
+  await signIn(PO, '#signin');
+  ok(await waitText(PO, '#account', /Signed in as owner@test.local/) && await PO.waitForSelector('#editor:not([hidden]) .item', { timeout: 15000 }).then(() => true, () => false) && !(await gone(PO, '#publish')), 'prices: the owner signs in and gets the editor', await txt(PO, '#account'));
+  await tap(PO, '[data-acct="out"]');
+  ok(await waitText(PO, '#account', /Sign in to change prices/) && await gone(PO, '#editor') && await gone(PO, '#publish'), 'prices: signing out hides the editor again straight away');
   const TO = await open(out, '/board/shop-2/?emulator', TV, 'closed-tv');
   ok(await waitText(TO, '[data-conn]', /opens when the shop opens/), 'not open: a shop with no queue today shows that on its TV, not a demo', await txt(TO, '[data-conn]'));
   const CO = await open(out, '/queue/shop-2/?join=1&emulator', PHONE, 'closed-customer');
