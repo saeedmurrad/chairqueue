@@ -1,60 +1,54 @@
 ---
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
-import Status from '../components/Status.astro';
-import SpecialHours from '../components/SpecialHours.astro';
-import Hours from '../components/Hours.astro';
-import { site, menu } from '../data/site';
+import { menu, shopById } from '../data/site';
+// Kings Barbers, Orton. The name, address, phone and hours come from the shop's details,
+// which the super admin sets in the owner's panel. Nothing here is copied from another shop.
+const shop = shopById('kings');
+const K = shop.id;
 import { renderMenu } from '../lib/menu';
-import Map from '../components/Map.astro';
 import LiveNow from '../components/LiveNow.astro';
 import LiveChip from '../components/LiveChip.astro';
-import Reviews from '../components/Reviews.astro';
 import StyleGallery from '../components/StyleGallery.astro';
 import heroImg from '../assets/pro/club-hero.jpg';
 import combImg from '../assets/pro/club-comb.jpg';
 import capImg from '../assets/pro/club-cap.jpg';
-import frontImg from '../assets/photos/front-colour.jpg';
-import insideImg from '../assets/photos/interior-2.jpg';
 
-const isDemo = import.meta.env.PUBLIC_DEMO !== 'false';
 ---
-<Base title="Hampton Barbers | Walk-in barber shop in Hampton Vale, Peterborough" design="club" themeColor="#0f2a22">
+<Base title={`${shop.name} | Walk-in barber shop in ${shop.area}, Peterborough`} description={`${shop.name} is a walk-in barber shop in ${shop.area}, Peterborough. See the wait and join the queue from your phone.`} design="club" shop={K} themeColor="#0f2a22">
   <header class="top wrap">
-    <a class="name" href="#top">Hampton <em>Barbers</em></a>
+    <a class="name" href="#top"><span data-s={`${K}:name1`}>Kings</span> <em data-s={`${K}:name2`}>Barbers</em></a>
     <nav aria-label="Main"><a href="#about">About</a><a href="#looks">Lookbook</a><a href="#prices">Prices</a><a href="#visit">Visit</a></nav>
-    <a class="phone" href={site.phoneHref}>{site.phone}</a>
+    <a class="phone" href="#visit" data-s-href={`${K}:tel`} data-s-show={`${K}:phone`} data-s={`${K}:phone`} hidden></a>
   </header>
 
   <main id="main">
     <section class="hero wrap">
       <div class="hero__arch up"><Image src={heroImg} alt="A barber at work in a warm, wood-panelled barbershop" widths={[480, 800, 1200, 1600]} sizes="(max-width: 860px) 100vw, 44vw" loading="eager" fetchpriority="high" quality={72} /></div>
       <div class="hero__text">
-        <p class="small-caps up" style="--i:1">Hampton Vale, Peterborough. Est. {site.since}.</p>
+        <p class="small-caps up" style="--i:1">{shop.area}, Peterborough.</p>
         <h1 class="up" style="--i:2">A proper cut, <em>every time.</em></h1>
-        <LiveChip design="club" class="up" />
+        <LiveChip design="club" shop={K} class="up" />
         <p class="up" style="--i:3">Walk in during opening hours for a haircut, skin fade or beard trim. We’ll see you as soon as a chair is free.</p>
-        <Status class="up" />
-        <div class="btns up" style="--i:4"><a class="btn" href={site.directionsUrl} rel="noopener">Get directions</a><a class="btn btn--line" href="#prices">View prices</a></div>
+        <div class="btns up" style="--i:4"><a class="btn" href="#visit" data-s-href={`${K}:dir`} rel="noopener">Get directions</a><a class="btn btn--line" href="#prices">View prices</a></div>
       </div>
       <div class="stamp" aria-hidden="true">
-        <svg viewBox="0 0 100 100"><defs><path id="ring" d="M50,50 m-39,0 a39,39 0 1,1 78,0 a39,39 0 1,1 -78,0" /></defs><text><textPath href="#ring">Walk-ins welcome · Seven days a week · </textPath></text></svg>
-        <b>HB</b>
+        <svg viewBox="0 0 100 100"><defs><path id="ring" d="M50,50 m-39,0 a39,39 0 1,1 78,0 a39,39 0 1,1 -78,0" /></defs><text><textPath href="#ring">Walk-ins welcome · No booking needed · </textPath></text></svg>
+        <b data-s={`${K}:initials`}>KB</b>
       </div>
     </section>
 
-    <LiveNow design="club" title="The shop, right now" />
+    <LiveNow design="club" shop={K} title="The shop, right now" />
 
     <section class="about wrap" id="about">
       <div class="about__text" data-reveal>
-        <h2>Your neighbourhood barbers, <em>since {site.since}.</em></h2>
-        <p>We have been cutting hair in the centre of Hampton Vale since {site.since}. Some of our customers first came in as schoolboys and now bring children of their own.</p>
-        <p>Between us we have more than thirty years behind the chair. Bring a photo, or describe what you want, and we will take it from there.</p>
+        <h2>Your neighbourhood barbers, <em>in {shop.area}.</em></h2>
+        <p>Walk in for a haircut, a skin fade or a beard trim. Bring a photo, or describe what you want, and we will take it from there.</p>
+        <p>No appointment needed. Check the wait on this page, take a ticket from your phone, and come in when it is nearly your turn.</p>
       </div>
       <div class="arches">
         <figure data-reveal="img"><Image src={combImg} alt="A barber finishing a cut with comb and scissors" widths={[300, 520, 800]} sizes="(max-width: 860px) 30vw, 16vw" /></figure>
-        <figure data-reveal="img" style="--d:1"><Image src={insideImg} alt="Barber chairs and lit mirrors inside Hampton Barbers" widths={[300, 520]} sizes="(max-width: 860px) 30vw, 16vw" /></figure>
-        <figure data-reveal="img" style="--d:2"><Image src={capImg} alt="A barber trimming a beard with a straight razor" widths={[300, 520, 800]} sizes="(max-width: 860px) 30vw, 16vw" /></figure>
+        <figure data-reveal="img" style="--d:1"><Image src={capImg} alt="A barber trimming a beard with a straight razor" widths={[300, 520, 800]} sizes="(max-width: 860px) 30vw, 16vw" /></figure>
       </div>
     </section>
 
@@ -62,7 +56,7 @@ const isDemo = import.meta.env.PUBLIC_DEMO !== 'false';
       <div class="paper" data-reveal>
         <h2>The price list</h2>
         <div class="groups" data-menu="club" set:html={renderMenu('club', menu)} />
-        {isDemo && <p class="demo">Suggested prices, based on typical Peterborough barber prices in 2026. Final prices will be confirmed by the shop.</p>}
+        <p class="suggested">Suggested prices, based on typical Peterborough barber prices in 2026. Final prices will be confirmed by the shop.</p>
       </div>
     </section>
 
@@ -73,31 +67,27 @@ const isDemo = import.meta.env.PUBLIC_DEMO !== 'false';
     </section>
 
 
-    <Reviews design="club" title="In their words" />
 
-    <section class="visit wrap" id="visit">
-      <div class="visit__round" data-reveal="img"><Image src={frontImg} alt="The glass front of Hampton Barbers on Four Chimneys Crescent" widths={[420, 760, 1100]} sizes="(max-width: 860px) 70vw, 30vw" /></div>
-      <div class="paper visit__card" data-reveal style="--d:1">
+    <section class="visit visit--plain wrap" id="visit">
+      <div class="paper visit__card" data-reveal>
         <h2>Come and see us</h2>
-        <address>{site.address.street}, {site.address.locality}, {site.address.city} {site.address.postcode}</address>
-        <p class="note">Public parking is directly opposite the shop.</p>
-        <SpecialHours />
-        <Hours />
-        <div class="btns"><a class="btn" href={site.directionsUrl} rel="noopener">Get directions</a><a class="btn btn--line" href={site.phoneHref}>{site.phone}</a></div>
+        <address data-s={`${K}:place`}>{shop.place}</address>
+        <p class="note" data-s={`${K}:hours`} data-s-show={`${K}:hours`} hidden></p>
+        <div class="btns"><a class="btn" href="#visit" data-s-href={`${K}:dir`} rel="noopener">Get directions</a><a class="btn btn--line" href="#visit" data-s-href={`${K}:tel`} data-s-show={`${K}:phone`} data-s={`${K}:phone`} hidden></a></div>
       </div>
-      <div class="cmap-wrap" data-reveal><Map class="cmap" /></div>
     </section>
   </main>
 
   <footer class="foot wrap">
-    <p class="name">Hampton <em>Barbers</em></p>
-    <p><a href={site.facebook} rel="noopener">Facebook</a><a href={site.instagram} rel="noopener">Instagram</a><a href={site.reviewsUrl} rel="noopener">Google reviews</a></p>
-    <p class="small">© {new Date().getFullYear()} {site.company}</p>
+    <p class="name"><span data-s={`${K}:name1`}>Kings</span> <em data-s={`${K}:name2`}>Barbers</em></p>
+    <p class="small">© {new Date().getFullYear()} <span data-s={`${K}:name`}>{shop.name}</span></p>
   </footer>
 </Base>
 
 <style is:global>
   body.club {
+    .visit.visit--plain { display: grid; grid-template-columns: 1fr; justify-items: center; }
+    .visit--plain .visit__card { width: min(100%, 34rem); }
     .looks { padding-block: clamp(3rem, 7vw, 6rem); }
     .looks h2 { font-size: clamp(2.6rem, 6vw, 4.6rem); margin: .75rem 0 3rem; }
     .cinside { padding-block: clamp(2rem, 5vw, 4rem); }
@@ -132,7 +122,7 @@ const isDemo = import.meta.env.PUBLIC_DEMO !== 'false';
     .about__text { display: grid; gap: 1.25rem; }
     .about h2 { font-size: clamp(2.2rem, 4.6vw, 3.8rem); line-height: 1.05; margin-bottom: .5rem; }
     .about p { color: var(--muted); }
-    .arches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; align-items: end; }
+    .arches { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; align-items: end; }
     .arches figure { border-radius: 999px 999px 12px 12px; overflow: hidden; }
     .arches figure:nth-child(2) { margin-bottom: 3.5rem; }
     .arches img { width: 100%; aspect-ratio: 1 / 2; object-fit: cover; }
@@ -146,7 +136,7 @@ const isDemo = import.meta.env.PUBLIC_DEMO !== 'false';
     .groups li span { font-weight: 600; }
     .groups li small { display: block; font-weight: 400; font-size: .85rem; opacity: .7; }
     .groups li b { font-family: var(--display); font-size: 1.35rem; font-weight: 500; }
-    .demo { margin-top: 2rem; font-size: .82rem; opacity: .7; text-align: center; }
+    .suggested { margin-top: 2rem; font-size: .82rem; opacity: .7; text-align: center; }
 
     .words { display: flex; align-items: center; justify-content: center; gap: clamp(1.5rem, 5vw, 4rem); padding-block: clamp(3rem, 7vw, 6rem); flex-wrap: wrap; }
     .seal { flex: none; width: 11rem; aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--accent); outline: 1px solid var(--accent); outline-offset: 6px; display: grid; place-content: center; text-align: center; text-decoration: none; transition: transform .5s; }

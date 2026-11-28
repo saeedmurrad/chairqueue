@@ -22,7 +22,7 @@ const icons = {
     <header class="u-top">
       <a class="u-brand" href={`${base}/`}><i>HB</i><span><b>Hampton Barbers</b><small>Queue desk</small></span></a>
       <nav class="u-seg" aria-label="Which shop">
-        {shops.map((s, i) => <button type="button" data-tab={s.id} aria-pressed={i === 0 ? 'true' : 'false'}><span>{s.name}</span></button>)}
+        {shops.map((s, i) => <button type="button" data-tab={s.id} aria-pressed={i === 0 ? 'true' : 'false'}><span data-s={`${s.id}:name`}>{s.name}</span></button>)}
       </nav>
       <div class="u-top__right">
         <nav class="u-nav" aria-label="Sections">
@@ -31,7 +31,7 @@ const icons = {
           <a href="#settings" data-view-link="settings">Settings</a>
           <a href={`${base}/admin/reports/`}>Reports</a>
         </nav>
-        <span class="u-live" data-live><i></i><span>Demo</span></span>
+        <span class="u-live" data-live><i></i><span>Signed out</span></span>
         <time data-clock></time>
       </div>
     </header>
@@ -69,7 +69,7 @@ const icons = {
         </section>
         <section class="u-panel" aria-labelledby="qd-h-logins" data-logins hidden>
           <div class="u-h"><h2 id="qd-h-logins">Staff logins</h2></div>
-          <p class="u-hint" style="margin-bottom:.9rem">Give each barber their own login, and one for the shop tablet. A staff login can run the queue and record payments. It cannot open the takings, the percentages or this list.</p>
+          <p class="u-hint" style="margin-bottom:.9rem">Give each barber their own login, and one for the shop tablet. A staff login works at its own shop only: it can run that queue and record payments, but cannot open the takings. A shop admin can also see that shop’s takings and manage its staff logins.</p>
           <ul class="u-staff" data-login-list></ul>
           <form class="u-form" data-new-login style="margin-top:.9rem">
             <input class="u-input" name="name" placeholder="First name" required maxlength="30" autocomplete="off" aria-label="First name" />
@@ -118,10 +118,6 @@ const icons = {
             </section>
             <section class="u-panel u-stack" aria-labelledby="qd-h-tidy">
               <div class="u-h" style="margin-bottom:0"><h2 id="qd-h-tidy">Clean-up</h2></div>
-              <div class="u-rowline" data-demo-only>
-                <span><b>Fill the demo queue with an example</b><small>Only in the demo. Replaces the queue on this device.</small></span>
-                <div class="u-step"><button type="button" class="u-btn u-btn--sm" style="width:auto;border-radius:10px;font-size:.85rem" data-example="quiet">Quiet</button><button type="button" class="u-btn u-btn--sm" style="width:auto;border-radius:10px;font-size:.85rem" data-example="steady">Steady</button><button type="button" class="u-btn u-btn--sm" style="width:auto;border-radius:10px;font-size:.85rem" data-example="busy">Busy</button></div>
-              </div>
               <div class="u-rowline">
                 <span><b>Clear the queue</b><small>Removes everyone waiting and in the chairs. Ticket numbers carry on.</small></span>
                 <button type="button" class="u-btn" data-clear>Clear the queue</button>
@@ -148,6 +144,7 @@ const icons = {
   import { createDesk } from '../../lib/desk';
   import { finishAndPay, loadServices, type Service } from '../../lib/paysheet';
   import { signInHtml, wireSignIn } from '../../lib/signin';
+  import { shopName } from '../../lib/shops';
   import { customerContact } from '../../lib/cloud';
   import { esc, newId } from '../../lib/store';
   import * as cloud from '../../lib/cloud';
@@ -165,7 +162,6 @@ const icons = {
   const modeEl = $<HTMLSelectElement>('#qd-mode'), onlineEl = $<HTMLSelectElement>('#qd-online'), noteEl = $<HTMLInputElement>('#qd-note');
   const sheet = $<HTMLDialogElement>('[data-sheet]');
   const fill = (el: HTMLElement, html: string) => { if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; } };
-  const shopName = (id: string) => shops.find((s) => s.id === id)?.name ?? 'the shop';
 
   let tab = shops.find((s) => s.id === new URLSearchParams(location.search).get('shop'))?.id ?? shops[0].id;
   let accountMsg = '';
@@ -174,7 +170,7 @@ const icons = {
   let logins: cloud.StaffInfo[] | null = null;   // staff logins, loaded for the owner only
   let loginsAsked = false;
   const loginsEl = $('[data-logins]'), loginList = $('[data-login-list]'), loginFor = $<HTMLSelectElement>('[data-login-for]'), loginMsg = $('[data-login-msg]');
-  const reloadLogins = () => { loginsAsked = true; cloud.listStaff().then((list) => { logins = list; draw(); }).catch(() => { logins = []; draw(); }); };
+  const reloadLogins = () => { loginsAsked = true; cloud.listStaff(desk.role() === 'owner' ? undefined : desk.me()?.shop).then((list) => { logins = list; draw(); }).catch(() => { logins = []; draw(); }); };
 
   const toast = (msg: string, action?: { label: string; run: () => void }) => {
     document.querySelector('.staff-toast')?.remove();
@@ -220,6 +216,10 @@ const icons = {
   };
 
   const draw = () => {
+    // A staff login or a shop admin sees and works their own shop only. The owner sees all three.
+    const own = desk.role() === 'staff' ? desk.me()?.shop : undefined;
+    if (own && tab !== own) tab = own;
+    tabs.forEach((btn) => { btn.hidden = Boolean(own) && btn.dataset.tab !== own; });
     const now = Date.now();
     const b = desk.board(tab, now);
     const v = boardView(b, now);
@@ -336,20 +336,24 @@ const icons = {
     modeEl.value = b.mode;
     onlineEl.value = b.online ? 'on' : 'off';
     if (document.activeElement !== noteEl) noteEl.value = b.note;
-    $('[data-demo-only]').hidden = true; // the demo queue is gone
 
     // Staff logins are the owner's business only.
     const isOwner = desk.role() === 'owner';
-    loginsEl.hidden = !isOwner;
-    if (!isOwner) { logins = null; loginsAsked = false; return; }
+    const shopAdmin = desk.role() === 'staff' && desk.me()?.role === 'admin';
+    const canLogins = isOwner || shopAdmin;
+    loginsEl.hidden = !canLogins;
+    if (!canLogins) { logins = null; loginsAsked = false; return; }
     if (!loginsAsked) reloadLogins();
     const chairOf = (l: cloud.StaffInfo) => { const x = desk.board(l.shop, now).staff[l.b]; return x ? `chair ${x.chair}${x.name ? `, ${esc(x.name)}` : ''}` : 'a profile that has been removed'; };
-    fill(loginList, logins === null ? '<li class="u-empty">Loading…</li>' : logins.map((l) => `<li><span class="is-who"><b>${esc(l.name)}</b><small>${esc(l.email)} · ${l.role === 'barber' ? `barber at ${esc(shopName(l.shop))}, ${chairOf(l)}` : 'front desk'}</small></span><button type="button" class="u-btn u-btn--sm" data-remove-login="${l.uid}" aria-label="Remove the login for ${esc(l.name)}">Remove</button></li>`).join('') || '<li class="u-empty">No staff logins yet. The only login is yours.</li>');
+    fill(loginList, logins === null ? '<li class="u-empty">Loading…</li>' : logins.map((l) => `<li><span class="is-who"><b>${esc(l.name)}</b><small>${esc(l.email)} · ${l.role === 'admin' ? `shop admin, ${esc(shopName(l.shop))}` : l.role === 'barber' ? `barber at ${esc(shopName(l.shop))}, ${chairOf(l)}` : `front desk, ${esc(shopName(l.shop))}`}</small></span><button type="button" class="u-btn u-btn--sm" data-remove-login="${l.uid}" aria-label="Remove the login for ${esc(l.name)}">Remove</button></li>`).join('') || '<li class="u-empty">No staff logins yet. The only login is yours.</li>');
     if (document.activeElement !== loginFor) {
       const keep = loginFor.value;
-      fill(loginFor, '<option value="">For the shop tablet (front desk)</option>' + shops.map((sh) => Object.entries(desk.board(sh.id, now).staff).sort((x, y) => x[1].chair - y[1].chair)
-        .map(([id, x]) => `<option value="${sh.id}/${id}">For ${esc(sh.name)}, chair ${x.chair}${x.name ? `, ${esc(x.name)}` : ''}</option>`).join('')).join(''));
-      loginFor.value = [...loginFor.options].some((o) => o.value === keep) ? keep : '';
+      const mayRun = shops.filter((sh) => isOwner || sh.id === desk.me()?.shop);
+      fill(loginFor, mayRun.map((sh) => (isOwner ? `<option value="admin/${sh.id}/">Shop admin for ${esc(shopName(sh.id))}</option>` : '')
+        + `<option value="desk/${sh.id}/">Front desk at ${esc(shopName(sh.id))}</option>`
+        + Object.entries(desk.board(sh.id, now).staff).sort((x, y) => x[1].chair - y[1].chair)
+          .map(([id, x]) => `<option value="barber/${sh.id}/${id}">Barber at ${esc(shopName(sh.id))}, chair ${x.chair}${x.name ? `, ${esc(x.name)}` : ''}</option>`).join('')).join(''));
+      if ([...loginFor.options].some((o) => o.value === keep)) loginFor.value = keep;
     }
   };
 
@@ -405,7 +409,6 @@ const icons = {
     else if ('open' in d) desk.act(tab, (b) => b);
     else if ('addBarber' in d) desk.act(tab, (b, now) => setBarber(b, newId('b'), {}, now));
     else if (d.dropBarber) { if (confirm('Remove this barber from the shop’s list?')) desk.act(tab, (b, now) => dropBarber(b, d.dropBarber!, now)); }
-    else if (d.example) { if (confirm(`Replace the demo queue for ${shopName(tab)} with a “${d.example}” example?`)) desk.act(tab, (b, now) => ({ ...exampleBoard(d.example!, now, b), updatedAt: Math.max(now, b.updatedAt + 1) })); }
     else if ('clear' in d) { if (confirm(`Remove everyone from the queue for ${shopName(tab)}? This cannot be undone.`)) desk.act(tab, (b, now) => clearQueue(b, now)); }
     else if (d.removeLogin) { if (confirm('Remove this staff login? That person will no longer be able to run the queue or record payments.')) cloud.removeStaffLogin(d.removeLogin).then(reloadLogins).catch(() => toast('Could not remove the login. Try again.')); }
     else if ('out' in d) desk.signOut();
@@ -414,11 +417,11 @@ const icons = {
     e.preventDefault();
     const form = e.target as HTMLFormElement;
     const f = new FormData(form);
-    const [shop = '', b = ''] = String(f.get('for') ?? '').split('/');
+    const [kind = '', shop = '', b = ''] = String(f.get('for') ?? '').split('/');
     const say = (t: string) => { loginMsg.textContent = t; loginMsg.hidden = !t; };
     say('Creating the login…');
     try {
-      const made = await cloud.createStaffLogin({ email: String(f.get('email')).trim(), password: String(f.get('password')), name: String(f.get('name')).trim(), shop, b });
+      const made = await cloud.createStaffLogin({ email: String(f.get('email')).trim(), password: String(f.get('password')), name: String(f.get('name')).trim(), shop, b, admin: kind === 'admin' });
       form.reset();
       say(`Login created for ${made.name}. They sign in on the barber panel with that email and password.`);
       reloadLogins();
@@ -428,7 +431,7 @@ const icons = {
         : /wrong-password|invalid-credential|invalid-login/.test(code) ? 'That email already has a login with a different password. Type its current password to link it, or use another email.'
         : /weak-password/.test(code) ? 'Choose a longer password (8 or more characters).'
         : /invalid-email/.test(code) ? 'That email address does not look right.'
-        : cloud.denied(err) ? 'Only the owner’s login can add staff logins.'
+        : cloud.denied(err) ? 'This login is not allowed to add that staff login.'
         : 'Could not create the login. Check the internet connection and try again.');
     }
   });

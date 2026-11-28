@@ -38,7 +38,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
         <label class="rp__shop"><span class="sr">Shop</span>
           <select id="rp-shop">
             <option value="">All shops</option>
-            {shops.map((s) => <option value={s.id}>{s.name}</option>)}
+            {shops.map((s) => <option value={s.id} data-s={`${s.id}:name`}>{s.name}</option>)}
           </select>
         </label>
       </div>
@@ -79,6 +79,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
   import { dayLabel, exampleSales, money, pctFor, period, setPct, shiftPeriod, summarize, toCsv, type PayRules, type PeriodKind, type Sale } from '../../lib/sales';
   import { CONNECTED, esc, fetchBoards, localPay, localSales, onDeviceChange, pickBoard, saveLocalPay, saveLocalSale } from '../../lib/store';
   import { signInHtml, wireSignIn } from '../../lib/signin';
+  import { shopName } from '../../lib/shops';
   import * as cloud from '../../lib/cloud';
 
   const root = document.querySelector<HTMLElement>('.rp')!;
@@ -87,14 +88,15 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
   const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
   const statusEl = $('#rp-status'), account = $('#rp-account'), body = $('[data-body]');
   const fill = (el: HTMLElement, html: string) => { if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; } };
-  const shopName = (id: string) => shops.find((s) => s.id === id)?.name ?? id;
   const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: 'numeric', minute: '2-digit', hour12: true });
   const EXAMPLE_PCT = [50, 45, 40, 45, 50, 40];
   const MAX_ROWS = 150;
 
   let kind: PeriodKind = 'day';
   let anchor = londonDay(Date.now());
-  let shop = '';
+  // A link from the owner's panel can open the reports on one shop.
+  let shop = shops.find((s) => s.id === new URLSearchParams(location.search).get('shop'))?.id ?? '';
+  if (shop) $<HTMLSelectElement>('#rp-shop').value = shop;
   let email: string | null = null;
   let owner: boolean | null = null; // null while it is being checked
   let accountMsg = '';
@@ -120,7 +122,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
         if (seq !== loadSeq) return;
         sales = got.flatMap((g) => g.sales);
         rules = Object.fromEntries(got.map((g) => [g.id, g.rules]));
-        statusEl.textContent = 'The shop’s real figures. Only the owner’s login can see this page.';
+        statusEl.textContent = 'The shop’s real figures. Only the owner and the shop’s admin can see them.';
       } catch {
         if (seq !== loadSeq) return;
         sales = [];
@@ -142,8 +144,8 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
     let html: string;
     if (!CONNECTED) html = '<p><strong>Not connected.</strong> Showing example figures.</p>';
     else if (!email) html = `<b class="rp__signin-title">Sign in as the owner to see the real takings</b>${signInHtml({ formId: 'rp-signin' })}${note}`;
-    else if (owner === false) html = `<p><strong>These reports are for the owner only.</strong> You are signed in as ${esc(email)}, which can run the queue and record sales but cannot see the takings. On a new site, the first login to save a change on the queue desk becomes the owner. <button type="button" class="link" data-out>Sign out</button></p>${note}`;
-    else html = `<p>Signed in as <strong>${esc(email)}</strong>, the owner. <button type="button" class="link" data-out>Sign out</button></p>${note}`;
+    else if (owner === false) html = `<p><strong>These reports are for the owner and shop admins only.</strong> You are signed in as ${esc(email)}, which can run the queue and record sales but cannot see the takings. On a new site, the first login to save a change on the queue desk becomes the owner. <button type="button" class="link" data-out>Sign out</button></p>${note}`;
+    else html = `<p>Signed in as <strong>${esc(email)}</strong>. <button type="button" class="link" data-out>Sign out</button></p>${note}`;
     fill(account, html);
   };
 
@@ -270,7 +272,15 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
     email = e;
     owner = e ? null : false;
     draw();
-    if (e) owner = await cloud.amOwner();
+    if (e) {
+      // The owner sees every shop; a shop admin sees their own shop and nothing else.
+      const may = await cloud.moneyShops(shops.map((s) => s.id));
+      owner = may.length > 0;
+      const sel = $<HTMLSelectElement>('#rp-shop');
+      const one = may.length === 1 ? may[0] : '';
+      [...sel.options].forEach((o) => { o.hidden = o.disabled = Boolean(one) && o.value !== one; });
+      if (one) { shop = one; sel.value = one; }
+    }
     load();
   });
   else load();

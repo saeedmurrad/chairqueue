@@ -1,0 +1,71 @@
+// Each shop's public details (name, address, phone, opening hours). They start from
+// src/data/site.ts; the super admin can change them in the owner's panel, and they are then
+// read from the database by every page. A copy is kept on the device so pages do not flicker.
+import { shops as START } from '../data/site';
+import { read, write, useEmulator } from './store';
+
+export type ShopInfo = { name: string; place: string; phone: string; hours: string; directionsUrl: string };
+const KEY = 'hb-shops-v1';
+const FIELDS = ['name', 'place', 'phone', 'hours', 'directionsUrl'] as const;
+let saved: Record<string, Partial<ShopInfo>> = read<Record<string, Partial<ShopInfo>>>(KEY) ?? {};
+
+export function shopInfo(id: string): ShopInfo {
+  const d = START.find((s) => s.id === id) ?? START[0];
+  const o = saved[id] ?? {};
+  const pick = (k: (typeof FIELDS)[number]) => (typeof o[k] === 'string' && (k !== 'name' || o[k]) ? o[k]! : d[k]);
+  return { name: pick('name'), place: pick('place'), phone: pick('phone'), hours: pick('hours'), directionsUrl: pick('directionsUrl') };
+}
+export const shopName = (id: string) => shopInfo(id).name;
+const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
+export const directionsHref = (i: ShopInfo) => i.directionsUrl || `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${i.name}, ${i.place}`)}`;
+
+// Fills the page: data-s="shop:field" sets text, data-s-href="shop:tel|dir" sets a link,
+// data-s-show="shop:field" hides the element while that detail is empty.
+export function paintShops(root: ParentNode = document) {
+  const value = (id: string, field: string): string => {
+    const i = shopInfo(id);
+    const words = i.name.split(' ');
+    if (field === 'name1') return words[0];
+    if (field === 'name2') return words.slice(1).join(' ');
+    if (field === 'initials') return words.map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+    return (i as Record<string, string>)[field] ?? '';
+  };
+  root.querySelectorAll<HTMLElement>('[data-s]').forEach((el) => { const [id, f] = el.dataset.s!.split(':'); const t = value(id, f); if (el.textContent !== t) el.textContent = t; });
+  root.querySelectorAll<HTMLAnchorElement>('[data-s-href]').forEach((el) => { const [id, f] = el.dataset.sHref!.split(':'); const i = shopInfo(id); el.href = f === 'tel' ? telHref(i.phone) : directionsHref(i); });
+  root.querySelectorAll<HTMLElement>('[data-s-show]').forEach((el) => { const [id, f] = el.dataset.sShow!.split(':'); el.hidden = !value(id, f); });
+}
+
+const dec = (v: Record<string, unknown>) => ('stringValue' in v ? String(v.stringValue) : '');
+export async function loadShops(): Promise<boolean> {
+  const project = import.meta.env.PUBLIC_FB_PROJECT_ID;
+  if (!project) return false;
+  try {
+    const host = useEmulator() ? 'http://127.0.0.1:8080' : 'https://firestore.googleapis.com';
+    const r = await fetch(`${host}/v1/projects/${project}/databases/(default)/documents/shops?pageSize=10`, { cache: 'no-store' });
+    if (!r.ok) return false;
+    const next: Record<string, Partial<ShopInfo>> = {};
+    for (const d of ((await r.json()).documents ?? []) as { name: string; fields?: Record<string, Record<string, unknown>> }[]) {
+      const o: Partial<ShopInfo> = {};
+      for (const k of FIELDS) if (d.fields?.[k]) o[k] = dec(d.fields[k]).slice(0, 300);
+      next[d.name.split('/').pop()!] = o;
+    }
+    const changed = JSON.stringify(next) !== JSON.stringify(saved);
+    saved = next;
+    write(KEY, next);
+    return changed;
+  } catch {
+    return false;
+  }
+}
+// Called once on every page: paint from the device's copy, then again if the database differs.
+export function startShops() {
+  paintShops();
+  loadShops().then((changed) => { if (changed) { paintShops(); document.dispatchEvent(new Event('hb-shops')); } });
+}
+// After the super admin saves a change on this device.
+export function rememberShop(id: string, info: ShopInfo) {
+  saved = { ...saved, [id]: info };
+  write(KEY, saved);
+  paintShops();
+  document.dispatchEvent(new Event('hb-shops'));
+}

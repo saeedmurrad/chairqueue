@@ -116,7 +116,7 @@ try {
 
   // ---------- a customer looks at the website on their phone, then takes a ticket ----------
   const custCtx = await browser.createBrowserContext();
-  const W = await open(custCtx, '/street/?emulator', PHONE, 'website');
+  const W = await open(custCtx, '/hampton/?emulator', PHONE, 'website');
   ok(await waitText(W, '#live [data-live="waiting"]', /^1$/), 'website: sees 1 person waiting', await txt(W, '#live [data-live="waiting"]'));
   ok(/~20/.test(await txt(W, '#live [data-live="headline"]')), 'website: sees about 20 minutes', await txt(W, '#live [data-live="headline"]'));
   ok((await W.$$('[data-shop-key]')).length === 3, 'website: sees all three shops');
@@ -222,12 +222,12 @@ try {
   ok(await waitText(R, '#rp-status', /real figures/), 'reports: the owner opens the real figures', await txt(R, '#rp-status'));
   ok(await waitText(R, '[data-tiles]', /Customers 3 Takings £57 Cash £37 Online £20/), 'reports: today shows 3 customers and £57, of which £37 cash and £20 online', await txt(R, '[data-tiles]'));
   const perBarber = await txt(R, '[data-barbers]');
-  ok(/Ali Hampton Vale £37 2 customers/.test(perBarber) && /Barber 1 Hampton Vale £20 1 customer/.test(perBarber), 'reports: takings are listed for each barber', perBarber);
+  ok(/Ali Hampton Barbers £37 2 customers/.test(perBarber) && /Barber 1 Hampton Barbers £20 1 customer/.test(perBarber), 'reports: takings are listed for each barber', perBarber);
   ok(/no percentage set/.test(perBarber), 'reports: says when a barber has no percentage yet');
   ok(/corrected, was £20 online/.test(await txt(R, '[data-sales]')), 'reports: a corrected sale shows what it said before', (await txt(R, '[data-sales]')).slice(0, 200));
   await setValue(R, '[data-pct="hampton-vale/b2"]', '40');
   await tap(R, '[data-save-pct="hampton-vale/b2"]');
-  ok(await waitText(R, '[data-barbers]', /Ali Hampton Vale £37 2 customers Cash £17 Online £20 Barber’s share £14.80 Shop keeps £22.20 40% to the barber/), 'reports: on 40%, Ali’s share of £37 is £14.80 and the shop keeps £22.20', await txt(R, '[data-barbers]'));
+  ok(await waitText(R, '[data-barbers]', /Ali Hampton Barbers £37 2 customers Cash £17 Online £20 Barber’s share £14.80 Shop keeps £22.20 40% to the barber/), 'reports: on 40%, Ali’s share of £37 is £14.80 and the shop keeps £22.20', await txt(R, '[data-barbers]'));
   ok(/Barbers’ share £14.80 Shop keeps £42.20/.test(await txt(R, '[data-tiles]')), 'reports: the totals show the barbers’ share and what the shop keeps', await txt(R, '[data-tiles]'));
   await shot(R, 'p2-reports');
   await tap(R, '[data-sales] li:nth-child(2) [data-void]');
@@ -243,9 +243,9 @@ try {
   await setValue(A, '[data-new-login] input[name=name]', 'Omar');
   await setValue(A, '[data-new-login] input[name=email]', 'omar@test.local');
   await setValue(A, '[data-new-login] input[name=password]', 'barber-pass-1');
-  await setValue(A, '[data-login-for]', 'hampton-vale/b3');
+  await setValue(A, '[data-login-for]', 'barber/hampton-vale/b3');
   await submit(A, '[data-new-login]');
-  ok(await waitText(A, '[data-login-list]', /Omar omar@test\.local · barber at Hampton Vale, chair 3/), 'desk: the owner creates a login for the barber on chair 3', await txt(A, '[data-login-list]'));
+  ok(await waitText(A, '[data-login-list]', /Omar omar@test\.local · barber at Hampton Barbers, chair 3/), 'desk: the owner creates a login for the barber on chair 3', await txt(A, '[data-login-list]'));
   ok(/Signed in as owner@test\.local/.test(await txt(A, '#qd-account')), 'desk: the owner is still signed in afterwards', await txt(A, '#qd-account'));
   await tap(A, '[data-view-link="barbers"]');
   await shot(A, 'p2-desk-logins');
@@ -254,7 +254,7 @@ try {
   await setValue(S, '#bp-signin input[name=email]', 'omar@test.local');
   await setValue(S, '#bp-signin input[name=password]', 'barber-pass-1');
   await submit(S, '#bp-signin');
-  ok(await waitText(S, '[data-who]', /Barber 3 Chair 3 · Hampton Vale/), 'staff: the barber signs in and lands on their own profile', await txt(S, '[data-who]'));
+  ok(await waitText(S, '[data-who]', /Barber 3 Chair 3 · Hampton Barbers/), 'staff: the barber signs in and lands on their own profile', await txt(S, '[data-who]'));
   ok(!/Change/.test(await txt(S, '[data-who]')), 'staff: a personal login cannot switch to another barber’s profile', await txt(S, '[data-who]'));
   ok(await waitText(S, '[data-chair]', /In your chair 3 /), 'staff: sees number 3 in their chair', await txt(S, '[data-chair]'));
   await tap(S, '[data-finish]');
@@ -263,7 +263,7 @@ try {
   ok(await waitText(S, '[data-today]', /Taken £20 Cash £20 Online £0/), 'staff: sees their own takings today, and only their own', await txt(S, '[data-today]'));
   await shot(S, 'p2-staff-phone');
   const SR = await open(S.browserContext(), '/admin/reports/?emulator', PHONE, 'staff-reports');
-  ok(await waitText(SR, '#rp-account', /for the owner only/), 'staff: is told the reports are for the owner only', await txt(SR, '#rp-account'));
+  ok(await waitText(SR, '#rp-account', /for the owner and shop admins only/), 'staff: is told the reports are for the owner only', await txt(SR, '#rp-account'));
   ok(await SR.$eval('[data-body]', (el) => el.hidden), 'staff: the takings stay hidden from a staff login');
   await S.bringToFront();
   await tap(S, '[data-pw]');
@@ -314,12 +314,12 @@ try {
   ok(await waitText(PO, '#account', /Signed in as owner@test.local/) && await PO.waitForSelector('#editor:not([hidden]) .item', { timeout: 15000 }).then(() => true, () => false) && !(await gone(PO, '#publish')), 'prices: the owner signs in and gets the editor', await txt(PO, '#account'));
   await tap(PO, '[data-acct="out"]');
   ok(await waitText(PO, '#account', /Sign in to change prices/) && await gone(PO, '#editor') && await gone(PO, '#publish'), 'prices: signing out hides the editor again straight away');
-  const TO = await open(out, '/board/shop-2/?emulator', TV, 'closed-tv');
+  const TO = await open(out, '/board/kings/?emulator', TV, 'closed-tv');
   ok(await waitText(TO, '[data-conn]', /opens when the shop opens/), 'not open: a shop with no queue today shows that on its TV, not a demo', await txt(TO, '[data-conn]'));
-  const CO = await open(out, '/queue/shop-2/?join=1&emulator', PHONE, 'closed-customer');
+  const CO = await open(out, '/queue/kings/?join=1&emulator', PHONE, 'closed-customer');
   ok(await waitText(CO, '[data-join-hint]', /not opened today’s queue yet/) && await CO.$eval('[data-join]', (b) => b.disabled) && !(await CO.$eval('#join-dialog', (d) => d.open)), 'not open: a customer cannot join a shop whose queue is not open', await txt(CO, '[data-join-hint]'));
   ok(/^Sign in$/.test(await txt(CO, '[data-acct-btn]')) && (await CO.$eval('[data-acct-btn]', (a) => a.getAttribute('href'))).endsWith('/account/'), 'customer: a "Sign in" button is always at the top of the page', await txt(CO, '[data-acct-btn]'));
-  const WO = await open(out, '/heritage/?emulator', LAPTOP, 'website');
+  const WO = await open(out, '/hampton/?emulator', LAPTOP, 'website');
   ok(await waitText(WO, '#live [data-live="ago"]', /Updated/) && !/Example|demo/i.test(await txt(WO, '#live .live__head')), 'website: shows the real queue, with no example status', await txt(WO, '#live [data-live="ago"]'));
 } catch (e) {
   res.push('CRASH ' + String(e.stack ?? e.message).slice(0, 400));

@@ -8,7 +8,7 @@ import { boardView, openToday } from '../lib/board';
 const closed = (t: number) => boardView({ ...openToday(null, t), online: false, staff: {} }, t);
 import { chairsHtml, queueHtml } from '../lib/live';
 interface Props { design: 'heritage' | 'fresh' | 'street' | 'club'; shop?: string; title?: string; }
-const { design, shop = 'hampton-vale', title = 'Right now at Hampton Barbers' } = Astro.props;
+const { design, shop = 'hampton-vale', title = 'Right now in the shop' } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const now = Date.now();
 const order = [shop, ...shops.map((s) => s.id).filter((id) => id !== shop)];
@@ -29,6 +29,11 @@ const steps = ['Quiet', 'Short wait', 'Busy', 'Very busy'];
       <span class="live__mine-n"><b data-my="n"></b><small>your<br />number</small></span>
       <span class="live__mine-t"><b data-my="text"></b><small data-my="shop"></small></span>
       <span class="live__mine-go">Open my ticket →</span>
+    </a>
+
+    <a class="live__mine live__hint" data-suggest href={`${base}/queue/${shop}/`} hidden>
+      <span class="live__mine-t"><b data-suggest-text></b><small data-suggest-sub></small></span>
+      <span class="live__mine-go" data-suggest-go>Join there →</span>
     </a>
 
     <div class="live__grid">
@@ -66,19 +71,19 @@ const steps = ['Quiet', 'Short wait', 'Busy', 'Very busy'];
 
     <div class="live__shops">
       <div class="live__shops-head">
-        <h3>All three shops right now</h3>
+        <h3>Our three shops right now</h3>
         <p data-shops-tip>{best.id === shop ? 'This shop is the quickest right now.' : `${best.name} is the quickest right now.`}</p>
       </div>
       <ul data-live-shops>
         {entries.map((e) => (
-          <li data-shop-key={e.shop.id} data-name={e.shop.name} data-level={e.v.level} class:list={[{ best: e.shop.id === best.id, here: e.shop.id === shop }]}>
-            <span class="live__shop-name"><b>{e.shop.name}</b><small>{e.shop.place}</small></span>
+          <li data-shop-key={e.shop.id} data-level={e.v.level} class:list={[{ best: e.shop.id === best.id, here: e.shop.id === shop }]}>
+            <span class="live__shop-name"><b><a href={`${base}/${e.shop.path}/`} data-s={`${e.shop.id}:name`}>{e.shop.name}</a></b><small data-s={`${e.shop.id}:place`}>{e.shop.place}</small></span>
             <span class="live__shop-wait"><b data-sw="headline">{e.v.headline}</b><small data-sw="unit">{e.v.unit}</small></span>
             <span class="live__shop-label" data-sw="label">{e.v.label}</span>
             <span class="live__shop-tags"><em class="t-best">Quickest</em>{e.shop.id === shop && <em class="t-here">This shop</em>}</span>
             <span class="live__shop-go">
-              <a href={`${base}/queue/${e.shop.id}/`} data-queue-link>Queue and tickets →</a>
-              {e.shop.directionsUrl ? <a href={e.shop.directionsUrl} rel="noopener">Directions</a> : <span class="is-off">Directions coming soon</span>}
+              <a href={`${base}/queue/${e.shop.id}/`} data-queue-link>Join this queue →</a>
+              <a href={e.shop.directionsUrl || '#live'} data-s-href={`${e.shop.id}:dir`} rel="noopener">Directions</a>
             </span>
           </li>
         ))}
@@ -96,6 +101,7 @@ const steps = ['Quiet', 'Short wait', 'Busy', 'Very busy'];
   import { boardView, londonDay, type Board } from '../lib/board';
   import { TICKET_KEY, fetchBoards, onDeviceChange, pickBoard, read, type Mine } from '../lib/store';
   import { mineText, paintLive } from '../lib/live';
+  import { shopInfo, shopName } from '../lib/shops';
 
   const panel = document.querySelector<HTMLElement>('section.live[data-live-root]');
   if (panel) {
@@ -104,7 +110,6 @@ const steps = ['Quiet', 'Short wait', 'Busy', 'Very busy'];
     const keys = [...panel.querySelectorAll<HTMLElement>('[data-shop-key]')].map((li) => li.dataset.shopKey!);
     const chips = [...document.querySelectorAll<HTMLAnchorElement>('a.lchip[data-live-root]')];
     const strip = panel.querySelector<HTMLAnchorElement>('[data-my-ticket]')!;
-    const shopName = (k: string) => panel.querySelector<HTMLElement>(`[data-shop-key="${k}"]`)?.dataset.name ?? 'the shop';
     // Local testing only: keep ?emulator on the links to the queue page.
     const emulator = new URLSearchParams(location.search).has('emulator');
     const queueUrl = (k: string, join = false) => `${base}/queue/${k}/${join ? `?join=1${emulator ? '&emulator' : ''}` : emulator ? '?emulator' : ''}`;
@@ -121,19 +126,31 @@ const steps = ['Quiet', 'Short wait', 'Busy', 'Very busy'];
 
     const paintShops = (now: number) => {
       const views = Object.fromEntries(keys.map((k) => [k, boardView(pick(k).board, now)]));
-      const best = keys.reduce((a, k) => (views[k].minutes < views[a].minutes ? k : a), keys[0]);
+      // Only shops whose queue is open today can be the quickest.
+      const open = keys.filter((k) => pick(k).source === 'cloud' && Number.isFinite(views[k].minutes));
+      const best = open.length ? open.reduce((a, k) => (views[k].minutes < views[a].minutes ? k : a), open[0]) : '';
       panel.querySelectorAll<HTMLElement>('[data-shop-key]').forEach((li) => {
         const k = li.dataset.shopKey!;
         li.dataset.level = String(views[k].level);
-        li.classList.toggle('best', k === best);
+        li.classList.toggle('best', k === best && open.length > 1);
         say(li.querySelector('[data-sw="headline"]'), views[k].headline);
         say(li.querySelector('[data-sw="unit"]'), views[k].unit);
-        say(li.querySelector('[data-sw="label"]'), views[k].label);
+        say(li.querySelector('[data-sw="label"]'), pick(k).source === 'cloud' ? views[k].label : 'Not open yet today');
       });
-      const bv = views[best];
-      say(panel.querySelector('[data-shops-tip]'), best === shop
+      const bv = views[best || shop];
+      say(panel.querySelector('[data-shops-tip]'), !open.length ? 'None of our shops has opened its queue yet today.' : open.length === 1 ? `${shopName(best)} is open now.` : best === shop
         ? 'This shop is the quickest right now.'
         : `${shopName(best)} is the quickest right now: ${bv.headline === 'No wait' ? 'no wait' : `${bv.headline} ${bv.unit}`}.`);
+      // This shop is busy and another branch is open and quicker: say so, with a way to join there.
+      const here = views[shop];
+      const tip = panel.querySelector<HTMLAnchorElement>('[data-suggest]')!;
+      const better = Boolean(best) && best !== shop && here.level >= 3 && Number.isFinite(bv.minutes) && bv.minutes + 10 <= here.minutes && !myTicket();
+      tip.hidden = !better;
+      if (better) {
+        tip.href = queueUrl(best, true);
+        say(tip.querySelector('[data-suggest-text]'), `Busy here right now. ${shopName(best)} has ${bv.headline === 'No wait' ? 'no wait' : `a wait of about ${bv.minutes} minutes`}.`);
+        say(tip.querySelector('[data-suggest-sub]'), `Our other branch: ${shopInfo(best).place}`);
+      }
     };
 
     // A short line about the visitor's own ticket, here and on the first-screen card. Both
@@ -148,7 +165,7 @@ const steps = ['Quiet', 'Short wait', 'Busy', 'Very busy'];
         strip.href = url;
         say(strip.querySelector('[data-my="n"]'), String(board.t[m.id]?.n ?? ''));
         say(strip.querySelector('[data-my="text"]'), text);
-        say(strip.querySelector('[data-my="shop"]'), `${m.name ? `${m.name}, ` : ''}Hampton Barbers ${shopName(m.shop)}`);
+        say(strip.querySelector('[data-my="shop"]'), `${m.name ? `${m.name}, ` : ''}${shopName(m.shop)}`);
       }
       panel.classList.toggle('has-ticket', Boolean(text));
       chips.forEach((c) => {
@@ -172,6 +189,11 @@ const steps = ['Quiet', 'Short wait', 'Busy', 'Very busy'];
       const m = myTicket();
       paintLive(panel, view, cur.board.updatedAt, m?.shop === shop ? m.id : undefined);
       chips.forEach((c) => paintLive(c, view, cur.board.updatedAt));
+      // The shop has not opened today's queue: say that plainly, here and on the first-screen card.
+      if (cur.source !== 'cloud') [panel, ...chips].forEach((el) => {
+        el.querySelectorAll('[data-live="label"]').forEach((x) => say(x, 'Not open yet today'));
+        el.querySelectorAll('[data-live="range"]').forEach((x) => say(x, 'the queue opens when the shop opens'));
+      });
       paintShops(now);
       paintMine(now);
     };
@@ -193,5 +215,6 @@ const steps = ['Quiet', 'Short wait', 'Busy', 'Very busy'];
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
     // When another tab on this device changes things (a ticket taken, the demo queue desk), follow straight away.
     onDeviceChange(() => { render(); refresh(); });
+    document.addEventListener('hb-shops', render); // a shop's name or address was changed by the owner
   }
 </script>

@@ -1,37 +1,34 @@
 ---
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
-import Status from '../components/Status.astro';
-import SpecialHours from '../components/SpecialHours.astro';
-import { site, menu, fmt } from '../data/site';
+import { menu, shopById } from '../data/site';
+// Rivergate Barbers, Rivergate Shopping Centre. The name, address, phone and hours come from
+// the shop's details, which the super admin sets in the owner's panel.
+const shop = shopById('rivergate');
+const R = shop.id;
 import { renderMenu } from '../lib/menu';
-import Map from '../components/Map.astro';
 import LiveNow from '../components/LiveNow.astro';
 import LiveChip from '../components/LiveChip.astro';
-import Reviews from '../components/Reviews.astro';
 import StyleGallery from '../components/StyleGallery.astro';
-import ShopPhotos from '../components/ShopPhotos.astro';
 import heroImg from '../assets/pro/street-hero.jpg';
 
-const isDemo = import.meta.env.PUBLIC_DEMO !== 'false';
-const tape = ['Skin fades', 'Beard trims', 'Cut throat', 'Kids cuts', 'No booking', 'Open 7 days'];
+const tape = ['Skin fades', 'Beard trims', 'Cut throat', 'Kids cuts', 'No booking', 'Walk in'];
 ---
-<Base title="Hampton Barbers | Walk-in barber shop in Hampton Vale, Peterborough" design="street" themeColor="#0a0a0c">
+<Base title={`${shop.name} | Walk-in barber shop at ${shop.area}, Peterborough`} description={`${shop.name} is a walk-in barber shop at ${shop.area}, Peterborough. See the wait and join the queue from your phone.`} design="street" shop={R} themeColor="#0a0a0c">
   <header class="bar-top">
-    <a class="mark" href="#top">HB<span>/09</span></a>
-    <nav aria-label="Main"><a href="#prices">Prices</a><a href="#cuts">Styles</a><a href="#hours">Hours</a></nav>
-    <a class="call" href={site.phoneHref}>Call {site.phone}</a>
+    <a class="mark" href="#top" data-s={`${R}:initials`}>RB</a>
+    <nav aria-label="Main"><a href="#prices">Prices</a><a href="#cuts">Styles</a><a href="#find">Find us</a></nav>
+    <a class="call" href="#live">Join the queue</a>
   </header>
 
   <main id="main">
     <section class="hero">
-      <h1><span class="up">Hampton</span><span class="up hollow" style="--i:1">Barbers</span></h1>
-      <LiveChip design="street" />
+      <h1><span class="up" data-s={`${R}:name1`}>Rivergate</span><span class="up hollow" style="--i:1" data-s={`${R}:name2`}>Barbers</span></h1>
+      <LiveChip design="street" shop={R} />
       <div class="hero__row">
         <div class="hero__copy up" style="--i:2">
-          <p>Walk in. Sit down. Walk out sharp.<br />Hampton Vale, Peterborough. Since {site.since}.</p>
-          <div class="btns"><a class="btn" href={site.phoneHref}>Call the shop</a><a class="btn btn--line" href={site.directionsUrl} rel="noopener">Directions</a></div>
-          <Status />
+          <p>Walk in. Sit down. Walk out sharp.<br />{shop.area}, Peterborough.</p>
+          <div class="btns"><a class="btn" href="#live">See the wait</a><a class="btn btn--line" href="#find" data-s-href={`${R}:dir`} rel="noopener">Directions</a></div>
         </div>
         <div class="hero__pic up" style="--i:3">
           <Image src={heroImg} alt="A tattooed barber lining up a fade with a straight razor" widths={[640, 1100, 1600]} sizes="(max-width: 800px) 100vw, 58vw" loading="eager" fetchpriority="high" />
@@ -44,12 +41,12 @@ const tape = ['Skin fades', 'Beard trims', 'Cut throat', 'Kids cuts', 'No bookin
       {[0, 1, 2, 3].map(() => <div>{tape.map((t) => <span>{t}</span>)}</div>)}
     </div>
 
-    <LiveNow design="street" title="Right now in the shop" />
+    <LiveNow design="street" shop={R} title="Right now in the shop" />
 
     <section class="prices" id="prices">
       <h2 data-reveal>Prices</h2>
       <ol data-menu="street" data-reveal set:html={renderMenu('street', menu)} />
-      {isDemo && <p class="demo">Suggested prices, based on typical Peterborough barber prices in 2026. Final prices will be confirmed by the shop.</p>}
+      <p class="suggested">Suggested prices, based on typical Peterborough barber prices in 2026. Final prices will be confirmed by the shop.</p>
     </section>
 
     <section class="cuts" id="cuts">
@@ -58,34 +55,17 @@ const tape = ['Skin fades', 'Beard trims', 'Cut throat', 'Kids cuts', 'No bookin
       <StyleGallery variant="street" />
     </section>
 
-    <Reviews design="street" title="Word on the street" />
-
-    <section class="hrs" id="hours">
-      <h2 data-reveal>Opening hours</h2>
-      <SpecialHours />
-      <ul class="week">
-        {site.hours.map((h, i) => <li data-day={h.day} data-reveal style={`--d:${i}`}><span>{h.short}</span><b>{fmt(h.open)}</b><b>{fmt(h.close)}</b></li>)}
-      </ul>
-    </section>
-
-    <section class="where">
+    <section class="where" id="find">
       <p class="where__label" data-reveal>Find us</p>
-      <address data-reveal>{site.address.street}<br />{site.address.locality} {site.address.postcode}</address>
-      <div class="where__row">
-        <div class="where__info">
-          <div class="btns" data-reveal><a class="btn" href={site.directionsUrl} rel="noopener">Get directions</a><a class="btn btn--line" href={site.phoneHref}>{site.phone}</a></div>
-          <p class="rate" data-reveal>Rated {site.rating.value}/5 from {site.rating.count} Google reviews. <a href={site.reviewsUrl} rel="noopener">Read them</a></p>
-        </div>
-        <ShopPhotos class="s-shop" photos={["shopfront-night", "interior-3"]} />
-      </div>
-      <div data-reveal><Map class="smap" /></div>
+      <address data-reveal data-s={`${R}:place`}>{shop.place}</address>
+      <p class="rate" data-s={`${R}:hours`} data-s-show={`${R}:hours`} hidden></p>
+      <div class="btns" data-reveal><a class="btn" href="#find" data-s-href={`${R}:dir`} rel="noopener">Get directions</a><a class="btn btn--line" href="#find" data-s-href={`${R}:tel`} data-s-show={`${R}:phone`} data-s={`${R}:phone`} hidden></a></div>
     </section>
   </main>
 
   <footer class="foot">
-    <p class="foot__big" aria-hidden="true">Since {site.since}</p>
-    <p><a href={site.facebook} rel="noopener">Facebook</a><a href={site.instagram} rel="noopener">Instagram</a><a href={site.reviewsUrl} rel="noopener">Google</a></p>
-    <p class="small">© {new Date().getFullYear()} {site.company}</p>
+    <p class="foot__big" aria-hidden="true">Walk in</p>
+    <p class="small">© {new Date().getFullYear()} <span data-s={`${R}:name`}>{shop.name}</span></p>
   </footer>
 </Base>
 
@@ -141,7 +121,7 @@ const tape = ['Skin fades', 'Beard trims', 'Cut throat', 'Kids cuts', 'No bookin
     .prices h4 { font-family: var(--display); font-weight: 400; text-transform: uppercase; line-height: .86; font-size: clamp(2rem, 5vw, 4rem); }
     .prices li p { color: var(--muted); font-size: .92rem; margin-top: .2rem; }
     .prices li b { font-family: var(--display); font-weight: 400; font-size: clamp(2.4rem, 6vw, 5rem); line-height: 1; }
-    .demo { margin-top: 1.5rem; font-size: .85rem; color: var(--muted); }
+    .suggested { margin-top: 1.5rem; font-size: .85rem; color: var(--muted); }
 
     .cuts { padding-inline: 0; } .cuts h2 { padding-inline: clamp(1rem, 3.5vw, 3rem); }
     .film { display: flex; gap: 0; overflow-x: auto; scroll-snap-type: x mandatory; margin-top: 2rem; border-block: 2px solid var(--text); scrollbar-width: thin; scrollbar-color: var(--accent) var(--bg); }

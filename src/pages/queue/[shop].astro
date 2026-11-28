@@ -5,7 +5,7 @@
 // customer in or gives them a ticket on the spot. The website designs link here with ?join.
 import '../../styles/ui.css';
 import Base from '../../layouts/Base.astro';
-import { site, shops, type Shop } from '../../data/site';
+import { shops, type Shop } from '../../data/site';
 export function getStaticPaths() { return shops.map((shop) => ({ params: { shop: shop.id }, props: { shop } })); }
 interface Props { shop: Shop; }
 const { shop } = Astro.props;
@@ -13,22 +13,20 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const others = shops.filter((s) => s.id !== shop.id);
 const etas: [number, string][] = [[5, '5 min'], [10, '10 min'], [20, '20 min'], [30, '30 min']];
 const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.geo]));
-// Only this shop's details are confirmed so far; the others show what we have.
-const main = shop.id === 'hampton-vale';
-const address = main ? `${site.address.street}, ${site.address.locality}, ${site.address.city} ${site.address.postcode}` : shop.place;
 ---
-<Base title={`Hampton Barbers ${shop.name}: the queue`} description="See the wait, take a ticket number and follow your place in the queue." themeColor="#0a0c0b">
+<Base title={`${shop.name}: the queue`} description="See the wait, take a ticket number and follow your place in the queue." themeColor="#0a0c0b">
   <main id="main" class="ui" data-queue-page={shop.id} data-base={base} data-level="0" data-geo={JSON.stringify(geo)} data-shops={JSON.stringify(shops.map((s) => ({ id: s.id, name: s.name })))}>
     <div class="u-queue">
-      <h1 class="sr">The queue at Hampton Barbers {shop.name}</h1>
+      <h1 class="sr">The queue at <span data-s={`${shop.id}:name`}>{shop.name}</span></h1>
       <header class="u-shopbar">
-        <a class="u-brand" href={`${base}/`}><i>HB</i><span><b>Hampton Barbers</b><small>{shop.name}</small></span></a>
+        <a class="u-brand" href={`${base}/${shop.path}/`}><i data-s={`${shop.id}:initials`}>{shop.name.split(" ").map((w) => w[0]).join("").slice(0, 2)}</i><span><b data-s={`${shop.id}:name`}>{shop.name}</b><small>{shop.area}</small></span></a>
         <span data-hi hidden></span>
         <a class="u-btn u-btn--sm u-shopbar__acct" data-acct-btn href={`${base}/account/`}>Sign in</a>
       </header>
 
       <div class="u-queue__main">
         <a class="u-banner u-banner--link" data-elsewhere hidden></a>
+        <a class="u-banner u-banner--link u-banner--tip" data-suggest hidden></a>
         <p class="u-banner u-banner--note" data-live="note" hidden></p>
         <div data-ticket aria-live="polite" hidden></div>
 
@@ -66,7 +64,7 @@ const address = main ? `${site.address.street}, ${site.address.locality}, ${site
           <ul class="u-shops">
             {others.map((s) => (
               <li><a href={`${base}/queue/${s.id}/`} data-shop-key={s.id}>
-                <span class="u-shops__name"><b>{s.name}</b><small data-sw="label">Checking…</small></span>
+                <span class="u-shops__name"><b data-s={`${s.id}:name`}>{s.name}</b><small data-sw="label">Checking…</small></span>
                 <span class="u-chip u-chip--ok u-chip--plain" data-sw="best" hidden>Quicker</span>
                 <span class="u-shops__wait"><b data-sw="headline">…</b><small data-sw="unit"></small></span>
               </a></li>
@@ -75,13 +73,12 @@ const address = main ? `${site.address.street}, ${site.address.locality}, ${site
         </section>
 
         <section class="u-panel u-shopcard" aria-label="Find the shop">
-          <p><b>{main ? 'Find the shop' : `Hampton Barbers ${shop.name}`}</b>{address}</p>
-          {(shop.directionsUrl || main) && (
-            <div>
-              {shop.directionsUrl && <a class="u-btn" href={shop.directionsUrl} rel="noopener">Directions</a>}
-              {main && <a class="u-btn" href={site.phoneHref}>Call the shop</a>}
-            </div>
-          )}
+          <p><b data-s={`${shop.id}:name`}>{shop.name}</b><span data-s={`${shop.id}:place`}>{shop.place}</span></p>
+          <p class="u-hint" data-s={`${shop.id}:hours`} data-s-show={`${shop.id}:hours`} hidden></p>
+          <div>
+            <a class="u-btn" href={shop.directionsUrl || '#'} data-s-href={`${shop.id}:dir`} rel="noopener">Directions</a>
+            <a class="u-btn" href="#" data-s-href={`${shop.id}:tel`} data-s-show={`${shop.id}:phone`} hidden={!shop.phone}>Call the shop</a>
+          </div>
         </section>
         <p class="u-hint u-queue__foot">Times are estimates from the shop’s own screen. <a class="u-link" href={`${base}/privacy/`}>Privacy</a><span data-acct-link hidden> · <a class="u-link" href={`${base}/account/`}>My account</a></span></p>
       </div>
@@ -89,7 +86,7 @@ const address = main ? `${site.address.street}, ${site.address.locality}, ${site
 
     <dialog class="u-sheet u-join" id="join-dialog" aria-labelledby="join-title">
       <div class="u-sheet__in">
-        <b id="join-title">Join the queue at {shop.name}</b>
+        <b id="join-title">Join the queue at <span data-s={`${shop.id}:name`}>{shop.name}</span></b>
 
         <div class="u-join__form" data-step="signin" hidden>
           <p class="u-hint">Sign in or create an account to take a ticket. You only do this once.</p>
@@ -141,6 +138,7 @@ const address = main ? `${site.address.street}, ${site.address.locality}, ${site
 <script>
   import { agoText, arrive, boardView, clockText, join, leave, londonDay, ord, placeOf, runLate, GRACE_MIN, MAX_LINE, QueueError, type Board, type BoardView } from '../../lib/board';
   import { signInHtml, wireSignIn } from '../../lib/signin';
+  import { shopInfo, shopName } from '../../lib/shops';
   import { TICKET_KEY, actLocal, esc, fetchBoards, metresBetween, newId, onDeviceChange, pickBoard, read, setLocalName, write, type Mine } from '../../lib/store';
 
   const root = document.querySelector<HTMLElement>('[data-queue-page]')!;
@@ -153,7 +151,6 @@ const address = main ? `${site.address.street}, ${site.address.locality}, ${site
   const joinBtn = $<HTMLButtonElement>('[data-join]'), joinHint = $('[data-join-hint]');
   const lineEl = $('[data-line]'), lineSum = $('[data-line-sum]'), lineNote = $('[data-line-note]');
   const dialog = $<HTMLDialogElement>('#join-dialog'), form = $<HTMLFormElement>('[data-join-form]'), errEl = $('[data-join-error]'), submitBtn = $<HTMLButtonElement>('[data-join-submit]');
-  const shopName = (k: string) => shops.find((s) => s.id === k)?.name ?? 'the shop';
   const params = new URLSearchParams(location.search);
   // The code on the shop door opens this page with ?here: the visitor is standing in the shop.
   const atDoor = params.has('here');
@@ -265,7 +262,14 @@ const address = main ? `${site.address.street}, ${site.address.locality}, ${site
     $('[data-key-me]').hidden = !mineId;
   };
 
-  const paintShops = (now: number, mins: number, pending: boolean) => {
+  const paintShops = (now: number, mins: number, pending: boolean, level = 0) => {
+    // Busy here, and another branch is open and at least ten minutes quicker: offer it.
+    let best = '', bestMins = Infinity;
+    for (const s of shops) { if (s.id === shop) continue; const x = boardView(pick(s.id).board, now); if (pick(s.id).source === 'cloud' && x.minutes < bestMins) { best = s.id; bestMins = x.minutes; } }
+    const tip = $<HTMLAnchorElement>('[data-suggest]');
+    const offer = !pending && !mine && level >= 3 && Boolean(best) && bestMins + 10 <= mins;
+    tip.hidden = !offer;
+    if (offer) { tip.href = `${base}/queue/${best}/${params.has('emulator') ? '?emulator' : ''}`; fill(tip, `<span>Busy here right now. <b>${esc(shopName(best))}</b> has ${bestMins === 0 ? 'no wait' : `a wait of about ${bestMins} minutes`}. ${esc(shopInfo(best).place)}</span><b>Join there →</b>`); }
     root.querySelectorAll<HTMLElement>('[data-shop-key]').forEach((a) => {
       const x = boardView(pick(a.dataset.shopKey!).board, now);
       say(a.querySelector('[data-sw="headline"]')!, pending ? '…' : x.headline);
@@ -308,7 +312,7 @@ const address = main ? `${site.address.street}, ${site.address.locality}, ${site
           ${PERF}
           <div class="u-chairline"><span class="u-avatar">${s ? esc(s.name ? s.name[0].toUpperCase() : s.chair) : '✓'}</span><span><b>${s ? `Chair ${s.chair}${s.name ? ` with ${esc(s.name)}` : ''}` : 'Take a seat'}</b><small>Your ticket closes by itself when your cut is finished.</small></span></div>
         </article>`;
-        if (!toldTurn) { toldTurn = true; notify('It’s your turn at Hampton Barbers', s ? `Number ${k.n}, chair ${s.chair}.` : 'Come and take a seat.'); }
+        if (!toldTurn) { toldTurn = true; notify('It’s your turn at ' + shopName(shop), s ? `Number ${k.n}, chair ${s.chair}.` : 'Come and take a seat.'); }
         if (m.seen !== 'chair') { mine = { ...m, seen: 'chair' }; write(TICKET_KEY, mine); }
       } else if (place) {
         const { ahead, mins, at } = place;
@@ -341,8 +345,8 @@ const address = main ? `${site.address.street}, ${site.address.locality}, ${site
             <div>${inShop || tk.late ? '' : quiet('Running late', 'data-late')}${alertBtn}${quiet('Leave the queue', 'data-leave')}</div>
           </div>
         </article>`;
-        if (first && inShop && lastAhead !== Infinity && lastAhead > 0) notify('You’re next at Hampton Barbers', `Number ${tk.n}: a barber will call you in a moment.`);
-        if (overdue && !toldLate) { toldLate = true; notify('Are you nearly at Hampton Barbers?', `Your place lapses at ${lapses}.`); }
+        if (first && inShop && lastAhead !== Infinity && lastAhead > 0) notify('You’re next at ' + shopName(shop), `Number ${tk.n}: a barber will call you in a moment.`);
+        if (overdue && !toldLate) { toldLate = true; notify('Are you nearly at ' + shopName(shop) + '?', `Your place lapses at ${lapses}.`); }
         lastAhead = ahead;
       } else if (m.seen === 'chair') {
         state = 'gone';
@@ -388,7 +392,7 @@ const address = main ? `${site.address.street}, ${site.address.locality}, ${site
     }
     const t = paintTicket(now);
     paintLine(view, pending, t.id);
-    paintShops(now, view.minutes, pending);
+    paintShops(now, view.minutes, pending, view.level);
     say(lineSum, pending ? '' : t.sum || (view.waiting ? `${view.waiting} waiting` : 'Nobody waiting'));
     say(lineNote, t.lineNote || 'Only people in the shop are called, in number order.');
 
@@ -595,4 +599,5 @@ const address = main ? `${site.address.street}, ${site.address.locality}, ${site
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
   // When the queue desk (or another tab) changes things on this device, follow straight away.
   onDeviceChange(() => { mine = read<Mine>(TICKET_KEY); render(); });
+  document.addEventListener('hb-shops', render);
 </script>

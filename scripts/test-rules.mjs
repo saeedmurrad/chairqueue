@@ -137,7 +137,7 @@ refused(await putSale(other, `${SALES}/s1`, saleDoc(other)), 'an email account t
 allowed(await putSale(owner, `${SALES}/s1`, saleDoc(owner)), 'the owner can record a sale');
 refused(await putSale(owner, `${SALES}/s2`, saleDoc(owner, { price: -5 })), 'a negative price is refused');
 refused(await putSale(owner, `${SALES}/s2`, saleDoc(owner, { pay: 'cheque' })), 'only cash, online or no charge are accepted');
-refused(await putSale(owner, `${SALES}/s2`, saleDoc(owner, { shop: 'shop-2' })), 'a sale cannot be filed under a different shop');
+refused(await putSale(owner, `${SALES}/s2`, saleDoc(owner, { shop: 'kings' })), 'a sale cannot be filed under a different shop');
 refused(await put(owner, `${SALES}/s2`, saleDoc(owner)), 'a sale must carry the server’s own time');
 refused(await put(owner, `${SALES}/s2`, saleDoc(owner, { ts: 12345 })), 'a sale cannot carry a made-up save time');
 refused(await putSale(owner, `${SALES}/s2`, saleDoc(owner, { by: other.uid })), 'a sale cannot be recorded in someone else’s name');
@@ -151,7 +151,7 @@ allowed(await put(owner, `${BOARD}/private/pay`, { rules: { b1: [{ from: '2026-1
 allowed(await get(owner, `${BOARD}/private/pay`), 'and read them back');
 refused(await get(a, `${BOARD}/private/pay`), 'a visitor cannot read the percentages');
 refused(await get(null, `${BOARD}/private/pay`), 'nor can someone who is not signed in');
-allowed(await put(owner, 'site/owner', { uid: owner.uid, admins: [other.uid] }), 'the owner adds a staff login');
+allowed(await put(owner, `staff/${other.uid}`, { email: 'someone-else@test.local', name: 'Other', shop: 'hampton-vale', b: '', role: 'desk', at: now }), 'the owner adds a staff login');
 allowed(await putSale(other, `${SALES}/s3`, saleDoc(other)), 'a staff login can record a sale');
 allowed(await get(other, `${SALES}/s3`), 'and read back the sale it just recorded');
 refused(await get(other, `${SALES}/s1`), 'but not a sale someone else recorded');
@@ -211,6 +211,57 @@ refused(await oldOnes(a, MONTHS25), 'retention: a customer cannot look up other 
 refused(await del(owner, `customers/${b.uid}`), 'retention: the owner cannot delete a record still inside 24 months');
 refused(await del(b, `customers/${a.uid}`), 'retention: a customer cannot delete someone else’s expired record');
 allowed(await del(owner, `customers/${a.uid}`), 'retention: the owner’s desk removes a record past 24 months');
+
+// ---------- three roles: the owner (every shop), a shop admin (one shop), staff (one shop) ----------
+const [kadmin, kbarber, kdesk] = [await signUp('kings-admin@test.local'), await signUp('kings-barber@test.local'), await signUp('kings-desk@test.local')];
+const KINGS = 'boards/kings';
+const roleDoc = (email, shop, role, b = '') => ({ email, name: 'Staff', shop, b, role, at: now });
+const anySales = (who, board) => call('POST', `${DOCS}/${board}:runQuery`, { structuredQuery: { from: [{ collectionId: 'sales' }], limit: 5 } }, who?.token);
+const kingsStaff = (who) => call('POST', `${DOCS}:runQuery`, { structuredQuery: { from: [{ collectionId: 'staff' }], where: { compositeFilter: { op: 'AND', filters: [
+  { fieldFilter: { field: { fieldPath: 'shop' }, op: 'EQUAL', value: { stringValue: 'kings' } } },
+  { fieldFilter: { field: { fieldPath: 'role' }, op: 'IN', value: { arrayValue: { values: [{ stringValue: 'barber' }, { stringValue: 'desk' }] } } } }] } } } }, who?.token);
+const allStaff = (who) => call('POST', `${DOCS}:runQuery`, { structuredQuery: { from: [{ collectionId: 'staff' }] } }, who?.token);
+allowed(await put(owner, KINGS, Q.openToday(null, now)), 'roles: the owner opens the queue at a second shop');
+allowed(await put(owner, `staff/${kadmin.uid}`, roleDoc('kings-admin@test.local', 'kings', 'admin')), 'roles: the owner makes a shop admin for Kings');
+refused(await put(owner, `staff/${kdesk.uid}`, roleDoc('kings-desk@test.local', '', 'desk')), 'roles: a staff login must belong to a shop');
+refused(await put(owner, `staff/${kdesk.uid}`, roleDoc('kings-desk@test.local', 'made-up', 'desk')), 'roles: and the shop must be a real one');
+allowed(await put(kadmin, `staff/${kbarber.uid}`, roleDoc('kings-barber@test.local', 'kings', 'barber', 'b1')), 'roles: the shop admin adds a barber login at their own shop');
+allowed(await put(kadmin, `staff/${kdesk.uid}`, roleDoc('kings-desk@test.local', 'kings', 'desk')), 'roles: and a front-desk login');
+refused(await put(kadmin, `staff/${sam.uid}`, roleDoc('sam@test.local', 'kings', 'admin')), 'roles: a shop admin cannot make another admin');
+refused(await put(kadmin, `staff/${sam.uid}`, roleDoc('sam@test.local', 'hampton-vale', 'barber', 'b1')), 'roles: a shop admin cannot add a login at another shop');
+refused(await put(kadmin, `staff/${kadmin.uid}`, roleDoc('kings-admin@test.local', 'hampton-vale', 'admin')), 'roles: a shop admin cannot move themselves to another shop');
+refused(await del(kadmin, `staff/${other.uid}`), 'roles: a shop admin cannot remove another shop’s login');
+refused(await put(kbarber, `staff/${kdesk.uid}`, roleDoc('kings-desk@test.local', 'kings', 'admin')), 'roles: a barber cannot promote anyone');
+allowed(await kingsStaff(kadmin), 'roles: the shop admin can list their own shop’s staff logins');
+refused(await allStaff(kadmin), 'roles: but not every login at every shop');
+refused(await kingsStaff(kbarber), 'roles: a barber cannot list logins');
+allowed(await allStaff(owner), 'roles: the owner can list every login');
+for (const [who, label] of [[kadmin, 'the shop admin'], [kbarber, 'a barber'], [kdesk, 'the front desk']]) {
+  allowed(await patch(who, KINGS, { note: 'hello', updatedAt: now }, ['note', 'updatedAt']), `roles: ${label} can run the queue at their own shop`);
+  refused(await patch(who, BOARD, { note: 'hello', updatedAt: now }, ['note', 'updatedAt']), `roles: ${label} cannot touch another shop’s queue`);
+}
+refused(await patch(other, KINGS, { note: 'x', updatedAt: now }, ['note', 'updatedAt']), 'roles: staff from Hampton cannot touch the Kings queue');
+allowed(await put(kadmin, `${KINGS}/private/pay`, { rules: {}, updatedAt: now }), 'roles: the shop admin sets percentages at their own shop');
+allowed(await get(kadmin, `${KINGS}/private/pay`), 'roles: and reads them back');
+refused(await get(kadmin, `${BOARD}/private/pay`), 'roles: but cannot read another shop’s percentages');
+refused(await get(kbarber, `${KINGS}/private/pay`), 'roles: a barber cannot read percentages');
+allowed(await anySales(kadmin, KINGS), 'roles: the shop admin can open their own shop’s takings');
+refused(await anySales(kadmin, BOARD), 'roles: but not another shop’s takings');
+refused(await anySales(kdesk, KINGS), 'roles: the front desk cannot open the takings');
+allowed(await anySales(owner, KINGS), 'roles: the owner can open every shop’s takings');
+allowed(await del(kadmin, `staff/${kdesk.uid}`), 'roles: the shop admin removes a login at their own shop');
+refused(await patch(kdesk, KINGS, { note: 'again', updatedAt: now }, ['note', 'updatedAt']), 'roles: and that login can no longer run the queue');
+
+// ---------- each shop's own details ----------
+const info = (extra = {}) => ({ name: 'Kings Barbers', place: '1 High Street, Orton', phone: '01733 000000', hours: 'Mon to Sat 9 to 6', directionsUrl: '', updatedAt: now, ...extra });
+allowed(await put(owner, 'shops/kings', info()), 'shop details: the owner sets a shop’s name, address, phone and hours');
+allowed(await get(null, 'shops/kings'), 'shop details: anyone can read them');
+refused(await put(kadmin, 'shops/kings', info({ name: 'Mine' })), 'shop details: a shop admin cannot change them');
+refused(await put(a, 'shops/kings', info({ name: 'Hacked' })), 'shop details: a customer cannot change them');
+refused(await put(owner, 'shops/kings', info({ name: '' })), 'shop details: a shop must keep a name');
+refused(await put(owner, 'shops/kings', info({ owner: 'me' })), 'shop details: no extra fields');
+refused(await put(owner, 'shops/made-up', info()), 'shop details: no made-up shops');
+refused(await del(owner, 'shops/kings'), 'shop details: they cannot be deleted');
 
 console.log(res.join('\n'));
 console.log(`\n${res.filter((r) => r.startsWith('PASS')).length} of ${res.length} passed`);

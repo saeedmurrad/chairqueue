@@ -13,7 +13,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
   <main id="main" class="ui" data-barber-app data-base={base} data-shops={JSON.stringify(shops.map((s) => ({ id: s.id, name: s.name })))} data-services={JSON.stringify(services)}>
     <div class="u-phone">
       <h1 class="sr">Barber panel</h1>
-      <header class="u-me" data-who><span class="u-avatar u-avatar--lg">HB</span><span><b>Barber panel</b><small>Hampton Barbers</small></span></header>
+      <header class="u-me" data-who><span class="u-avatar u-avatar--lg">HB</span><span><b>Barber panel</b><small>Staff</small></span></header>
       <p class="u-status" id="bp-status" role="status" aria-live="polite">Loading…</p>
 
       <section class="u-panel u-stack" data-setup hidden></section>
@@ -41,6 +41,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
   import { createDesk } from '../lib/desk';
   import { finishAndPay, loadServices, type Service } from '../lib/paysheet';
   import { signInHtml, wireSignIn } from '../lib/signin';
+  import { shopName } from '../lib/shops';
   import { money, type Sale } from '../lib/sales';
   import { changePassword } from '../lib/cloud';
   import { BARBER_KEY, esc, newId, read, write } from '../lib/store';
@@ -53,8 +54,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
   const statusEl = $('#bp-status'), whoEl = $('[data-who]'), setupEl = $('[data-setup]'), chairEl = $('[data-chair]'), todayEl = $('[data-today]'), dockEl = $('[data-dock]');
   const waitingEl = $('[data-waiting]'), queueEl = $('[data-queue]'), summaryEl = $('[data-summary]'), account = $('#bp-account');
   const fill = (el: HTMLElement, html: string) => { if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; } };
-  const shopName = (id: string) => shops.find((s) => s.id === id)?.name ?? 'the shop';
-  const plainHead = '<span class="u-avatar u-avatar--lg">HB</span><span><b>Barber panel</b><small>Hampton Barbers</small></span>';
+  const plainHead = '<span class="u-avatar u-avatar--lg">HB</span><span><b>Barber panel</b><small>Staff</small></span>';
 
   // Which shop and barber this phone belongs to. Remembered, so the panel opens ready to use.
   type Me = { shop: string; id: string };
@@ -112,6 +112,9 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
     // A barber's own login opens straight on their own profile.
     const linked = desk.role() === 'staff' && desk.me()?.b ? desk.me()! : null;
     if (linked && (me.shop !== linked.shop || me.id !== linked.b)) { me = { shop: linked.shop, id: linked.b }; write(BARBER_KEY, me); }
+    // Any other staff login (front desk, shop admin) stays at its own shop.
+    const home = desk.role() === 'staff' ? desk.me()?.shop : undefined;
+    if (home && me.shop !== home) { me = { shop: home, id: '' }; write(BARBER_KEY, me); }
     const b = desk.board(me.shop, now);
     const v = boardView(b, now);
     const s = b.staff[me.id];
@@ -140,7 +143,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
       fill(whoEl, plainHead);
       const staff = Object.entries(b.staff).sort((x, y) => x[1].chair - y[1].chair);
       fill(setupEl, `<div class="u-h" style="margin:0"><h2>Which shop are you at?</h2></div>
-        <div class="u-links">${shops.map((x) => `<button type="button" class="u-btn${x.id === me.shop ? ' u-btn--primary' : ''}" data-shop="${x.id}" aria-pressed="${x.id === me.shop}">${esc(x.name)}</button>`).join('')}</div>
+        <div class="u-links">${shops.filter((x) => !home || x.id === home).map((x) => `<button type="button" class="u-btn${x.id === me.shop ? ' u-btn--primary' : ''}" data-shop="${x.id}" aria-pressed="${x.id === me.shop}">${esc(shopName(x.id))}</button>`).join('')}</div>
         <div class="u-h" style="margin:.4rem 0 0"><h2>Who are you?</h2></div>
         <div class="u-links">${staff.map(([id, x]) => `<button type="button" class="u-btn u-btn--lg" style="justify-content:flex-start;gap:.7rem" data-me="${id}"><span class="u-avatar u-avatar--sm">${esc(barberLabel(x)[0].toUpperCase())}</span><span style="display:grid;text-align:left;line-height:1.2"><b>${esc(barberLabel(x))}</b><small style="font-weight:500;color:var(--muted);font-size:.8rem">Chair ${x.chair}</small></span></button>`).join('') || '<p class="u-hint">No barbers have been added for this shop yet. Add them on the queue desk.</p>'}</div>
         <p class="u-hint">This phone remembers your choice. Barbers and their names are managed on the queue desk.</p>`);

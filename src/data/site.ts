@@ -282,17 +282,17 @@ export const pageCredits: Record<string, { by: string; byUrl: string }[]> = {
   ]
 };
 
-// The owner's three shops. Keys match the live-status keys in src/lib/live.ts.
-// The owner's three shops, each with its own queue: Hampton, Orton and Rivergate (all in
-// Peterborough). The Orton and Rivergate entries carry the area name only until the owner
-// confirms each shop's exact name and address. `geo` (latitude, longitude) lets a customer's
-// phone check itself in when it reaches the shop; without it, check-in is by the door code.
-export type Shop = { id: string; name: string; place: string; directionsUrl: string; geo: [number, number] | null };
+// The owner's three shops. Each has its own website, its own queue and its own staff.
+// These are the starting details: the super admin can change the name, address, phone and
+// opening hours of any shop from the owner's panel, and every page then shows the new ones.
+// `geo` (latitude, longitude) lets a customer's phone check itself in when it reaches the shop.
+export type Shop = { id: string; path: string; name: string; area: string; place: string; phone: string; hours: string; directionsUrl: string; geo: [number, number] | null; look: 'heritage' | 'club' | 'street'; accent: string };
 export const shops: Shop[] = [
-  { id: 'hampton-vale', name: 'Hampton Vale', place: '110 Four Chimneys Crescent', directionsUrl: site.directionsUrl, geo: [site.geo.lat, site.geo.lng] },
-  { id: 'shop-2', name: 'Orton', place: 'Peterborough · address to come', directionsUrl: '', geo: null },
-  { id: 'shop-3', name: 'Rivergate', place: 'Peterborough · address to come', directionsUrl: '', geo: null },
+  { id: 'hampton-vale', path: 'hampton', name: 'Hampton Barbers', area: 'Hampton Vale', place: '110 Four Chimneys Crescent, Hampton Vale, Peterborough PE7 8FH', phone: site.phone, hours: '', directionsUrl: site.directionsUrl, geo: [site.geo.lat, site.geo.lng], look: 'heritage', accent: '#d9b76e' },
+  { id: 'kings', path: 'kings', name: 'Kings Barbers', area: 'Orton', place: 'Orton, Peterborough', phone: '', hours: '', directionsUrl: '', geo: null, look: 'club', accent: '#e0a15f' },
+  { id: 'rivergate', path: 'rivergate', name: 'Rivergate Barbers', area: 'Rivergate', place: 'Rivergate Shopping Centre, Peterborough', phone: '', hours: '', directionsUrl: '', geo: null, look: 'street', accent: '#c8f542' },
 ];
+export const shopById = (id: string) => shops.find((s) => s.id === id) ?? shops[0];
 
 export const designs = [
   { id: 'heritage', name: 'Heritage', blurb: 'Old-fashioned barber’s card: centred, charcoal and brass, framed photo plates and slow ink-like motion.' },

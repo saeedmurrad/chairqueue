@@ -12,10 +12,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const joinUrl = new URL(`${base}/queue/${shop.id}/?here=1`, Astro.site).href;
 const qr = await QRCode.toString(joinUrl, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
 ---
-<Base noindex title={`Hampton Barbers ${shop.name}: now serving`} description="The shop screen: ticket numbers in the chairs, who is next and how long the wait is." themeColor="#0c0e0d">
+<Base noindex title={`${shop.name}: now serving`} description="The shop screen: ticket numbers in the chairs, who is next and how long the wait is." themeColor="#0c0e0d">
   <main id="main" class="tv" data-shop={shop.id} data-level="1">
     <header class="tv__top">
-      <p class="tv__name"><b>Hampton Barbers</b><span>{shop.name}</span></p>
+      <p class="tv__name"><b data-s={`${shop.id}:name`}>{shop.name}</b><span>{shop.area}</span></p>
       <p class="tv__wait" data-wait></p>
       <p class="tv__clock" data-clock></p>
     </header>
@@ -131,7 +131,7 @@ const qr = await QRCode.toString(joinUrl, { type: 'svg', margin: 1, errorCorrect
     note.textContent = v.note;
     note.hidden = !v.note;
     const conn = $('[data-conn]');
-    conn.textContent = source === 'cloud' ? (live && navigator.onLine ? 'Live' : 'Reconnecting…') : source === 'closed' ? 'The queue opens when the shop opens' : 'Demo on this screen';
+    conn.textContent = source === 'cloud' ? (live && navigator.onLine ? 'Live' : 'Reconnecting…') : 'The queue opens when the shop opens';
     conn.dataset.ok = String(source !== 'cloud' || (live && navigator.onLine));
 
     // Announce a newly called number (but not an old call that was already made before this page opened).

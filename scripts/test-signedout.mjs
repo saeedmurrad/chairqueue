@@ -17,8 +17,8 @@ await walk(DIST);
 pages.sort();
 
 // Staff pages, and the only controls a signed-out visitor may see on them.
-const STAFF = ['/admin/', '/admin/live/', '/admin/reports/', '/barber/'];
-const ALLOWED = /^(Skip to content|Continue with Google|Sign in|Forgot password|Queue desk|Reports|Prices|Open the queue desk|HB ?Hampton Barbers.*|Email|Password)$/;
+const STAFF = ['/admin/', '/admin/live/', '/admin/reports/', '/barber/', '/super/'];
+const ALLOWED = /^(Skip to content|Continue with Google|Sign in|Forgot password|Queue desk|Reports|Prices|Open the queue desk|HB ?Hampton Barbers.*|★ ?Owner.*|Email|Password)$/;
 // Words that belong to the system behind the login.
 const INSIDE = /Publish|Delete|Add walk-in|Finish|Call \d|\bSeat\b|£\d|Gents Cut|Skin Fade|draft|demo|example|Barber \d|Chair \d|Download|percentage|Customers \d|Cash £|Online £|Add a login/i;
 
@@ -55,7 +55,7 @@ try {
       await pg.close();
     }
     // Signing in and out again must put the wall back, with no reload.
-    for (const [p, form, inside] of [['/admin/', '#signin', '#editor'], ['/admin/live/', '#qd-signin', '[data-add]'], ['/admin/reports/', '#rp-signin', '[data-tiles]'], ['/barber/', '#bp-signin', '[data-setup]']]) {
+    for (const [p, form, inside] of [['/admin/', '#signin', '#editor'], ['/admin/live/', '#qd-signin', '[data-add]'], ['/admin/reports/', '#rp-signin', '[data-tiles]'], ['/barber/', '#bp-signin', '[data-setup]'], ['/super/', '#su-signin', '[data-body]']]) {
       const pg = await open(ctx, `${p}?emulator`, vp, `${p} in-out ${size}`);
       await pg.waitForSelector(form, { timeout: 15000 });
       await signIn(pg, form);

@@ -381,3 +381,9 @@ main { overflow-x: clip; }
 
 /* Queue with ticket numbers: numbers in the waiting line */
 .live__queue li b { font: 800 .82rem/1 system-ui, sans-serif; letter-spacing: -.01em; }
+/* A pointer to a quieter branch when this shop is busy. */
+.live__hint { border-style: dashed; }
+.live__shop-name a { color: inherit; text-decoration: none; }
+.live__shop-name a:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* Anything marked hidden stays hidden (a phone button with no number, hours not yet given). */
+[hidden] { display: none !important; }

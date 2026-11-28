@@ -74,7 +74,7 @@ const junk = Q.cleanBoard({ seq: 'x', staff: { b1: { name: 'A very long barber n
 ok(junk.seq === 0 && junk.staff.b1.chair === 30 && junk.staff.b1.name.length === 20 && junk.t.ok1.s === 'here' && !junk.t['bad id!'] && junk.mode === 'auto' && junk.call === null, 'bad saved data is cleaned before use');
 ok(JSON.stringify(Q.cleanBoard(JSON.parse(JSON.stringify(b)))) === JSON.stringify(b), 'a saved board reads back exactly as it was');
 
-const levels = ['hampton-vale', 'shop-2', 'shop-3'].map((k) => Q.boardView(Q.exampleBoard(k, now), now));
+const levels = ['hampton-vale', 'kings', 'rivergate'].map((k) => Q.boardView(Q.exampleBoard(k, now), now));
 ok(levels.map((x) => x.level).join() === '3,4,1', 'the three example shops look busy, very busy and quiet', levels.map((x) => `${x.level}:${x.headline}`).join(' '));
 ok(levels[0].line.map((x) => `${x.n}${x.s[0]}`).join() === '26h,27w,28h', 'the Hampton Vale example has numbers 26 to 28 waiting, 27 on the way', levels[0].line.map((x) => `${x.n}${x.s[0]}`).join());
 ok(levels[0].line.map((x) => x.mins).join() === '0,14,6', 'in that example 26 goes now, 28 after 6 minutes and 27 after 14', levels[0].line.map((x) => x.mins).join());

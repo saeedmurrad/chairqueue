@@ -156,10 +156,10 @@ export async function amOwner(): Promise<boolean> {
 }
 
 // ---------- staff logins ----------
-export type StaffInfo = { uid: string; email: string; name: string; shop: string; b: string; role: 'barber' | 'desk'; at: number };
+export type StaffInfo = { uid: string; email: string; name: string; shop: string; b: string; role: 'admin' | 'barber' | 'desk'; at: number };
 export type Role = 'owner' | 'staff' | 'new' | 'none';
 const staffOf = (uid: string, d: Record<string, unknown>): StaffInfo => ({
-  uid, email: String(d.email ?? ''), name: String(d.name ?? ''), shop: String(d.shop ?? ''), b: String(d.b ?? ''), role: d.role === 'barber' ? 'barber' : 'desk', at: Number(d.at ?? 0),
+  uid, email: String(d.email ?? ''), name: String(d.name ?? ''), shop: String(d.shop ?? ''), b: String(d.b ?? ''), role: d.role === 'admin' ? 'admin' : d.role === 'barber' ? 'barber' : 'desk', at: Number(d.at ?? 0),
 });
 // What the signed-in account is to the shop: the owner, a staff login the owner added, the
 // first login on a site nobody owns yet ('new'), or an account that has not been added ('none').
@@ -178,15 +178,17 @@ export async function whoAmI(): Promise<{ role: Role; staff: StaffInfo | null }>
   } catch { /* not a staff login */ }
   return { role: 'none', staff: null };
 }
-export async function listStaff(): Promise<StaffInfo[]> {
-  const snap = await getDocs(collection(fb().db, 'staff'));
+// Every staff login (the owner), or one shop's barber and front-desk logins (that shop's admin).
+export async function listStaff(shop?: string): Promise<StaffInfo[]> {
+  const all = collection(fb().db, 'staff');
+  const snap = await getDocs(shop ? query(all, where('shop', '==', shop), where('role', 'in', ['barber', 'desk'])) : all);
   const out: StaffInfo[] = [];
   snap.forEach((d) => out.push(staffOf(d.id, d.data())));
   return out.sort((x, y) => x.name.localeCompare(y.name));
 }
 // The owner makes a login for a barber or for the shop tablet. The new account is created on
 // a second, temporary connection, so the owner stays signed in. No email is sent to anyone.
-export async function createStaffLogin(input: { email: string; password: string; name: string; shop: string; b: string }): Promise<StaffInfo> {
+export async function createStaffLogin(input: { email: string; password: string; name: string; shop: string; b: string; admin?: boolean }): Promise<StaffInfo> {
   const { auth, db } = fb();
   const second = initializeApp(cfg, `staff-maker-${Date.now()}`);
   try {
@@ -202,7 +204,7 @@ export async function createStaffLogin(input: { email: string; password: string;
     }
     await signOut(a2);
     if (uid === auth.currentUser?.uid) throw Object.assign(new Error('own'), { code: 'own-login' });
-    const info = { email: input.email.slice(0, 120), name: input.name.trim().slice(0, 30), shop: input.b ? input.shop : '', b: input.b, role: input.b ? 'barber' as const : 'desk' as const, at: Date.now() };
+    const info = { email: input.email.slice(0, 120), name: input.name.trim().slice(0, 30), shop: input.shop, b: input.admin ? '' : input.b, role: input.admin ? 'admin' as const : input.b ? 'barber' as const : 'desk' as const, at: Date.now() };
     await setDoc(doc(db, 'staff', uid), info);
     return { ...info, uid };
   } finally {
@@ -317,3 +319,16 @@ export async function deleteMine(shops: string[]): Promise<void> {
   await deleteDoc(doc(db, 'customers', u.uid));
   await deleteUser(u);
 }
+
+// ---------- who may see money, and the shops' own details ----------
+// The shops whose takings the signed-in account may open: all of them for the owner, one for
+// a shop admin, none for anyone else.
+export async function moneyShops(all: string[]): Promise<string[]> {
+  const who = await whoAmI();
+  if (who.role === 'owner') return all;
+  return who.role === 'staff' && who.staff?.role === 'admin' ? all.filter((s) => s === who.staff!.shop) : [];
+}
+export type ShopDetails = { name: string; place: string; phone: string; hours: string; directionsUrl: string };
+export const saveShopDetails = (shop: string, d: ShopDetails) => setDoc(doc(fb().db, 'shops', shop), {
+  name: d.name.trim().slice(0, 40), place: d.place.trim().slice(0, 160), phone: d.phone.trim().slice(0, 24), hours: d.hours.trim().slice(0, 200), directionsUrl: d.directionsUrl.trim().slice(0, 300), updatedAt: Date.now(),
+});

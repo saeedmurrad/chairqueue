@@ -442,3 +442,5 @@ select.u-input { appearance: none; padding-right: 2.2rem; background-image: line
 .ui.is-out .u-acct { margin-top: clamp(1rem, 6vh, 4rem); padding: clamp(1.2rem, 4vw, 2rem); }
 .u-shopbar__acct { flex: none; }
 @media (max-width: 479px) { .u-shopbar > [data-hi] { display: none; } }
+.u-banner--tip { background: rgb(61 220 132 / .08); border-color: rgb(61 220 132 / .35); font-weight: 500; }
+.u-shopcard p > span { display: block; }

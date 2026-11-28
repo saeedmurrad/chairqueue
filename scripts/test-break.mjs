@@ -206,9 +206,9 @@ try {
   await submit(Q, '[data-join-form]');
   ok(await waitText(Q, '[data-ticket]', /Your ticket/) && /Hi, Quinn/.test(await txt(Q, '[data-hi]')), 'ticket page: the link from the website opens the join step and gives a ticket', (await txt(Q, '[data-ticket]')).slice(0, 60));
   const held = (await tickets()).length;
-  const Q2 = await open(qctx, '/queue/shop-2/?join=1&emulator', PHONE, 'other-shop');
-  ok(await waitText(Q2, '[data-elsewhere]', /You have a ticket at Hampton Vale/) && (await Q2.$eval('[data-elsewhere]', (a) => a.getAttribute('href'))).includes('/queue/hampton-vale/'), 'ticket page: another shop’s page points to the ticket already held', await txt(Q2, '[data-elsewhere]'));
-  ok(await Q2.$eval('[data-join]', (b) => b.disabled) && !(await Q2.$eval('#join-dialog', (d) => d.open)) && /already have a ticket at Hampton Vale/.test(await txt(Q2, '[data-join-hint]')), 'ticket page: and does not hand out a second ticket', await txt(Q2, '[data-join-hint]'));
+  const Q2 = await open(qctx, '/queue/kings/?join=1&emulator', PHONE, 'other-shop');
+  ok(await waitText(Q2, '[data-elsewhere]', /You have a ticket at Hampton Barbers/) && (await Q2.$eval('[data-elsewhere]', (a) => a.getAttribute('href'))).includes('/queue/hampton-vale/'), 'ticket page: another shop’s page points to the ticket already held', await txt(Q2, '[data-elsewhere]'));
+  ok(await Q2.$eval('[data-join]', (b) => b.disabled) && !(await Q2.$eval('#join-dialog', (d) => d.open)) && /already have a ticket at Hampton Barbers/.test(await txt(Q2, '[data-join-hint]')), 'ticket page: and does not hand out a second ticket', await txt(Q2, '[data-join-hint]'));
   const Q3 = await open(qctx, '/queue/hampton-vale/?join=1&emulator', PHONE, 'ticket-again');
   ok(await waitText(Q3, '[data-ticket]', /Your ticket/) && !(await Q3.$eval('#join-dialog', (d) => d.open)), 'ticket page: someone who already has a ticket is not asked to join again');
   await tap(Q3, '[data-leave]');

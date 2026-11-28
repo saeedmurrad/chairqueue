@@ -7,16 +7,15 @@ import '@fontsource-variable/fraunces/wght.css';
 import '@fontsource-variable/fraunces/wght-italic.css';
 import '@fontsource/bebas-neue/index.css';
 import '../styles/global.css';
-import { site, designs } from '../data/site';
+import { site } from '../data/site';
 
-interface Props { title: string; description?: string; design?: string; themeColor?: string; noindex?: boolean; }
-const { title, description = site.description, design, themeColor = '#12100e', noindex = false } = Astro.props;
+interface Props { title: string; description?: string; design?: string; themeColor?: string; noindex?: boolean; shop?: string; }
+const { title, description = site.description, design, themeColor = '#12100e', noindex = false, shop = 'hampton-vale' } = Astro.props;
+// Search-engine details describe the Hampton Vale shop only: the other shops' are not confirmed yet.
+const described = Boolean(design) && shop === 'hampton-vale';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const isDemo = import.meta.env.PUBLIC_DEMO !== 'false';
 const canonical = new URL(!isDemo && design ? `${base}/` : Astro.url.pathname, Astro.site).href;
-const n = designs.findIndex((d) => d.id === design);
-const prev = designs[(n + designs.length - 1) % designs.length];
-const next = designs[(n + 1) % designs.length];
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -52,7 +51,7 @@ const jsonLd = {
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    {design && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    {described && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
     <script is:inline>document.documentElement.classList.add('js');</script>
   </head>
   <body class={design} id="top">
@@ -60,25 +59,19 @@ const jsonLd = {
     <slot />
     {design && (
       <nav class="fab" aria-label="Quick contact">
-        <a class="fab__dir" href={site.directionsUrl} rel="noopener" aria-label="Get directions to the shop">
+        <a class="fab__dir" href={site.directionsUrl} data-s-href={`${shop}:dir`} rel="noopener" aria-label="Get directions to the shop">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" /></svg>
         </a>
-        <a class="fab__call" href={site.phoneHref} aria-label={`Call the shop on ${site.phone}`}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1L6.6 10.8Z" /></svg>
+        <a class="fab__call" href={site.phoneHref} data-s-href={`${shop}:tel`} data-s-show={`${shop}:phone`} aria-label="Call the shop">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1Z" /></svg>
           <span>Call</span>
         </a>
       </nav>
     )}
-    {isDemo && design && (
-      <nav class="designs" aria-label="Design options">
-        <a href={`${base}/${prev.id}/`} aria-label={`Previous design: ${prev.name}`}>‹</a>
-        <span><i class="designs__long">Design </i>{n + 1}<i class="designs__long"> of {designs.length}</i><i class="designs__short">/{designs.length}</i>: {designs[n].name}</span>
-        <a href={`${base}/${next.id}/`} aria-label={`Next design: ${next.name}`}>›</a>
-        <a href={`${base}/`}>All</a>
-        <a class="designs__admin" href={`${base}/admin/`}>Edit prices</a>
-        <a class="designs__admin" href={`${base}/admin/live/`}>Queue desk</a>
-      </nav>
-    )}
+    <script>
+      import { startShops } from '../lib/shops';
+      startShops();
+    </script>
     <script>
       import { renderMenu, STORE_KEY, fetchLive } from '../lib/menu';
 

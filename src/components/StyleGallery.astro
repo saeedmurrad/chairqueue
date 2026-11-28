@@ -51,7 +51,7 @@ const roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'
   </div>
 )}
 
-<p class="sg-credit">Style and atmosphere photos are examples from Unsplash, not taken at Hampton Barbers. Photos by {people.map((c, i) => <><a href={`${c.byUrl}?utm_source=hampton_barbers&utm_medium=referral`} rel="noopener">{c.by}</a>{i < people.length - 2 ? ', ' : i === people.length - 2 ? ' and ' : '.'}</>)} Shop photos are Hampton Barbers’ own.</p>
+<p class="sg-credit">Style and atmosphere photos are examples from Unsplash, not taken in our shops. Photos by {people.map((c, i) => <><a href={`${c.byUrl}?utm_source=hampton_barbers&utm_medium=referral`} rel="noopener">{c.by}</a>{i < people.length - 2 ? ', ' : i === people.length - 2 ? ' and ' : '.'}</>)}</p>
 
 <script>
   // Street: the photo follows the pointer over the style list (desktop only).

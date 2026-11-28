@@ -30,6 +30,16 @@ service cloud.firestore {
     function isStaff() {
       return isAccount() && exists(staffPath());
     }
+    // Every staff login belongs to one shop. It can work that shop's queue and no other.
+    // A shop admin is a staff login with the role 'admin': it also sees that shop's takings,
+    // sets its barbers' percentages and manages its staff logins. The owner (the super admin)
+    // can do all of this at every shop.
+    function worksAt(shop) {
+      return isOwner() || (isStaff() && get(staffPath()).data.shop == shop);
+    }
+    function runsShop(shop) {
+      return isOwner() || (isStaff() && get(staffPath()).data.shop == shop && get(staffPath()).data.role == 'admin');
+    }
 
     // The owner alone: the account that set the site up. Money (takings, percentages) is for
     // the owner only; other staff logins can run the queue and record sales but not read them back.
@@ -124,23 +134,23 @@ service cloud.firestore {
           && before().t[me()].s in ['way', 'here'];
       }
       allow read: if true;
-      allow create: if isAdmin() && shop in ['hampton-vale', 'shop-2', 'shop-3'] && validBoard();
-      allow update: if (isAdmin() && validBoard())
+      allow create: if worksAt(shop) && shop in ['hampton-vale', 'kings', 'rivergate'] && validBoard();
+      allow update: if (worksAt(shop) && validBoard())
         || (request.auth != null && (joins() || changesOwn() || leaves()));
       allow delete: if false;
 
       // First names, kept apart from the public board. A visitor can see and remove only
       // their own; staff can see them all. Removed when the cut is done.
       match /names/{id} {
-        allow get: if request.auth != null && (request.auth.uid == id || isAdmin());
-        allow list: if isAdmin();
-        allow create, update: if request.auth != null && (request.auth.uid == id || isAdmin())
+        allow get: if request.auth != null && (request.auth.uid == id || worksAt(shop));
+        allow list: if worksAt(shop);
+        allow create, update: if request.auth != null && (request.auth.uid == id || worksAt(shop))
           && request.resource.data.keys().hasOnly(['name', 'at'])
           && request.resource.data.name is string
           && request.resource.data.name.size() >= 1
           && request.resource.data.name.size() <= 24
           && request.resource.data.at is int;
-        allow delete: if request.auth != null && (request.auth.uid == id || isAdmin());
+        allow delete: if request.auth != null && (request.auth.uid == id || worksAt(shop));
       }
 
       // Sales: one record per finished cut (what they had, the price, cash or online, which
@@ -162,18 +172,18 @@ service cloud.firestore {
             && sale().pay in ['cash', 'online', 'none']
             && sale().wait is int && sale().mins is int;
         }
-        allow create: if isAdmin() && validSale()
+        allow create: if worksAt(shop) && validSale()
           && sale().by == request.auth.uid
           && !('void' in sale()) && !('was' in sale())
           && sale().ts == request.time; // stamped by the server, not by the phone's clock
-        allow get: if isOwner() || (isAdmin() && resource.data.by == request.auth.uid);
-        // The owner sees every sale. A barber's own login can list that barber's own sales
-        // (to show "your takings today"), and nobody else's.
-        allow list: if isOwner()
+        allow get: if runsShop(shop) || (worksAt(shop) && resource.data.by == request.auth.uid);
+        // The owner and the shop's admin see every sale at the shop. A barber's own login can
+        // list that barber's own sales (to show "your takings today"), and nobody else's.
+        allow list: if runsShop(shop)
           || (isStaff() && get(staffPath()).data.shop == shop && resource.data.b == get(staffPath()).data.b);
         allow update: if validSale()
-          && ((isOwner() && sale().diff(resource.data).affectedKeys().hasOnly(['svc', 'price', 'pay', 'was', 'void']))
-            || (isAdmin() && resource.data.by == request.auth.uid
+          && ((runsShop(shop) && sale().diff(resource.data).affectedKeys().hasOnly(['svc', 'price', 'pay', 'was', 'void']))
+            || (worksAt(shop) && resource.data.by == request.auth.uid
               && request.time < resource.data.ts + duration.value(10, 'm')
               && !('void' in resource.data)
               && sale().diff(resource.data).affectedKeys().hasOnly(['svc', 'price', 'pay', 'was'])));
@@ -182,7 +192,7 @@ service cloud.firestore {
 
       // The owner's private settings for this shop, such as each barber's percentage.
       match /private/{doc} {
-        allow read, write: if isOwner();
+        allow read, write: if runsShop(shop);
       }
     }
 
@@ -203,23 +213,44 @@ service cloud.firestore {
     // Staff logins. Only the owner can add, change, list or remove them. A staff member can
     // read their own record, which says which shop and barber profile the login belongs to.
     match /staff/{uid} {
-      allow get: if request.auth != null && (request.auth.uid == uid || isOwner());
-      allow list: if isOwner();
-      allow create, update: if isOwner()
-        && uid != request.auth.uid
-        && request.resource.data.keys().hasOnly(['email', 'name', 'shop', 'b', 'role', 'at'])
-        && request.resource.data.email is string && request.resource.data.email.size() <= 120
-        && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 30
-        && request.resource.data.shop in ['', 'hampton-vale', 'shop-2', 'shop-3']
-        && request.resource.data.b is string && request.resource.data.b.size() <= 40
-        && request.resource.data.role in ['barber', 'desk']
-        && request.resource.data.at is int;
-      allow delete: if isOwner();
+      function mine() { return get(staffPath()).data; }
+      // A shop admin manages the barber and front-desk logins of their own shop only. They
+      // cannot make, change or remove an admin, and cannot touch another shop's logins.
+      function myShopStaff(d) { return isStaff() && mine().role == 'admin' && d.shop == mine().shop && d.role in ['barber', 'desk']; }
+      function validStaff() {
+        return request.resource.data.keys().hasOnly(['email', 'name', 'shop', 'b', 'role', 'at'])
+          && request.resource.data.email is string && request.resource.data.email.size() <= 120
+          && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 30
+          && request.resource.data.shop in ['hampton-vale', 'kings', 'rivergate']
+          && request.resource.data.b is string && request.resource.data.b.size() <= 40
+          && request.resource.data.role in ['admin', 'barber', 'desk']
+          && request.resource.data.at is int;
+      }
+      allow get: if request.auth != null && (request.auth.uid == uid || isOwner() || myShopStaff(resource.data));
+      allow list: if isOwner() || myShopStaff(resource.data);
+      allow create: if uid != request.auth.uid && validStaff() && (isOwner() || myShopStaff(request.resource.data));
+      allow update: if uid != request.auth.uid && validStaff() && (isOwner() || (myShopStaff(resource.data) && myShopStaff(request.resource.data)));
+      allow delete: if isOwner() || myShopStaff(resource.data);
     }
 
     // A customer's own details: first name, email and mobile, nothing else. Only the customer
     // can write or delete them. Staff can open one customer's record (to ring someone who is
     // in the queue) but can never list customers.
+    // Each shop's public details: its name, address, phone and opening hours. Everyone can
+    // read them. Only the owner (the super admin) can change them.
+    match /shops/{shop} {
+      allow read: if true;
+      allow create, update: if isOwner() && shop in ['hampton-vale', 'kings', 'rivergate']
+        && request.resource.data.keys().hasOnly(['name', 'place', 'phone', 'hours', 'directionsUrl', 'updatedAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 40
+        && request.resource.data.place is string && request.resource.data.place.size() <= 160
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 24
+        && request.resource.data.hours is string && request.resource.data.hours.size() <= 200
+        && request.resource.data.directionsUrl is string && request.resource.data.directionsUrl.size() <= 300
+        && request.resource.data.updatedAt is int;
+      allow delete: if false;
+    }
+
     match /customers/{uid} {
       // Kept for 24 months after the customer last signed in, then removed. The owner's queue
       // desk does the removing, and may see and delete only records that are past that date.

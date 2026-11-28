@@ -16,14 +16,13 @@ import heroImg from '../assets/pro/heritage-hero.jpg';
 import chairImg from '../assets/pro/heritage-chair.jpg';
 import caseImg from '../assets/pro/heritage-case.jpg';
 
-const isDemo = import.meta.env.PUBLIC_DEMO !== 'false';
 ---
-<Base title="Hampton Barbers | Walk-in barber shop in Hampton Vale, Peterborough" design="heritage" themeColor="#12100e">
-  <div class="top"><div class="wrap"><span>Open seven days. Late until 8pm on weekdays.</span><a href={site.phoneHref}>{site.phone}</a></div></div>
+<Base title="Hampton Barbers | Walk-in barber shop in Hampton Vale, Peterborough" design="heritage" shop="hampton-vale" themeColor="#12100e">
+  <div class="top"><div class="wrap"><span>Open seven days. Late until 8pm on weekdays.</span><a href={site.phoneHref} data-s-href="hampton-vale:tel"><span data-s="hampton-vale:phone">{site.phone}</span></a></div></div>
   <header class="head">
     <div class="wrap head__in">
       <nav aria-label="Main"><a href="#story">Our story</a><a href="#prices">Price list</a></nav>
-      <a class="crest" href="#top"><span>Hampton Barbers</span><small>Established {site.since}</small></a>
+      <a class="crest" href="#top"><span data-s="hampton-vale:name">Hampton Barbers</span><small>Established {site.since}</small></a>
       <nav aria-label="More"><a href="#work">Styles</a><a href="#visit">Find us</a></nav>
     </div>
   </header>
@@ -35,14 +34,14 @@ const isDemo = import.meta.env.PUBLIC_DEMO !== 'false';
         <p class="place up">Hampton Vale, Peterborough</p>
         <span class="rule up" aria-hidden="true"></span>
         <h1 class="up" style="--i:1">Walk-in barbers <em>in Hampton Vale</em></h1>
-        <LiveChip design="heritage" class="up" />
+        <LiveChip design="heritage" shop="hampton-vale" class="up" />
         <p class="sub up" style="--i:2">No appointment required. Come in during opening hours and we’ll see you as soon as a chair is free.</p>
-        <div class="btns up" style="--i:3"><a class="btn" href={site.phoneHref}>Call {site.phone}</a><a class="btn btn--line" href={site.directionsUrl} rel="noopener">Get directions</a></div>
+        <div class="btns up" style="--i:3"><a class="btn" href={site.phoneHref} data-s-href="hampton-vale:tel">Call <span data-s="hampton-vale:phone">{site.phone}</span></a><a class="btn btn--line" href={site.directionsUrl} data-s-href="hampton-vale:dir" rel="noopener">Get directions</a></div>
         <Status class="up" />
       </div>
     </section>
 
-    <LiveNow design="heritage" title="How busy are we right now?" />
+    <LiveNow design="heritage" shop="hampton-vale" title="How busy are we right now?" />
 
     <section class="story wrap" id="story">
       <div class="story__img" data-reveal="img"><Image src={chairImg} alt="A classic red leather barber’s chair" widths={[360, 640, 900]} sizes="(max-width: 900px) 90vw, 25vw" /></div>
@@ -60,7 +59,7 @@ const isDemo = import.meta.env.PUBLIC_DEMO !== 'false';
         <h2>Price List</h2>
         <p class="card__sub">Something for everyone</p>
         <div data-menu="heritage" set:html={renderMenu('heritage', menu)} />
-        {isDemo && <p class="demo">Suggested prices, based on typical Peterborough barber prices in 2026. Final prices will be confirmed by the shop.</p>}
+        <p class="suggested">Suggested prices, based on typical Peterborough barber prices in 2026. Final prices will be confirmed by the shop.</p>
       </div>
     </section>
 
@@ -86,10 +85,10 @@ const isDemo = import.meta.env.PUBLIC_DEMO !== 'false';
         </div>
         <div data-reveal style="--d:1">
           <h2>Where we are</h2>
-          <address>{site.address.street}<br />{site.address.locality}, {site.address.city}<br />{site.address.postcode}</address>
+          <address data-s="hampton-vale:place">{site.address.street}, {site.address.locality}, {site.address.city} {site.address.postcode}</address>
           <p class="note">In the centre of Hampton Vale, with public parking directly opposite.</p>
-          <a class="tel" href={site.phoneHref}>{site.phone}</a>
-          <div class="btns"><a class="btn" href={site.directionsUrl} rel="noopener">Get directions</a></div>
+          <a class="tel" href={site.phoneHref} data-s-href="hampton-vale:tel" data-s="hampton-vale:phone">{site.phone}</a>
+          <div class="btns"><a class="btn" href={site.directionsUrl} data-s-href="hampton-vale:dir" rel="noopener">Get directions</a></div>
         </div>
       </div>
       <div class="wrap" data-reveal><Map class="vmap" /></div>
@@ -97,7 +96,7 @@ const isDemo = import.meta.env.PUBLIC_DEMO !== 'false';
   </main>
 
   <footer class="foot">
-    <p class="foot__name">Hampton Barbers</p>
+    <p class="foot__name" data-s="hampton-vale:name">Hampton Barbers</p>
     <p><a href={site.facebook} rel="noopener">Facebook</a><a href={site.instagram} rel="noopener">Instagram</a><a href={site.reviewsUrl} rel="noopener">Google reviews</a></p>
     <p class="small">© {new Date().getFullYear()} {site.company}</p>
   </footer>
@@ -156,7 +155,7 @@ const isDemo = import.meta.env.PUBLIC_DEMO !== 'false';
     .cols li p { color: var(--muted); font-size: .9rem; margin-top: .2rem; }
     .vmap { margin-top: clamp(2.5rem, 6vw, 4.5rem); min-height: clamp(18rem, 40vw, 26rem); border: 1px solid var(--accent); outline: 1px solid var(--accent); outline-offset: 6px; }
     .vmap iframe { filter: grayscale(.5) invert(.92) hue-rotate(180deg) sepia(.25) contrast(.95); }
-    .demo { margin-top: 2.5rem; font-size: .82rem; color: var(--muted); }
+    .suggested { margin-top: 2.5rem; font-size: .82rem; color: var(--muted); }
 
     .work { padding-block: clamp(3.5rem, 7vw, 6rem); text-align: center; }
     .work h2 { font-size: clamp(2.2rem, 5vw, 4rem); margin-bottom: 3rem; }

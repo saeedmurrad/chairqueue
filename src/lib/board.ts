@@ -31,7 +31,7 @@ export type Board = {
   updatedAt: number;
 };
 
-export const SHOP_IDS = ['hampton-vale', 'shop-2', 'shop-3'];
+export const SHOP_IDS = ['hampton-vale', 'kings', 'rivergate'];
 export const GRACE_MIN = 10;      // an online place lapses this long after the stated arrival time
 export const MAX_LINE = 40;       // most places a shop's queue can hold
 export const CALLING_MS = 90_000; // how long a newly called number shows as "calling"
@@ -366,8 +366,8 @@ export function clearQueue(b: Board, now: number): Board {
 // ---------- example boards for the demo ----------
 const PLANS: Record<string, { staff: number; first: number; chair: number[]; wait: ('h' | 'w')[] }> = {
   'hampton-vale': { staff: 3, first: 24, chair: [14, 6], wait: ['h', 'w', 'h'] },
-  'shop-2': { staff: 2, first: 31, chair: [17, 9], wait: ['h', 'h', 'w', 'h'] },
-  'shop-3': { staff: 3, first: 12, chair: [8], wait: [] },
+  'kings': { staff: 2, first: 31, chair: [17, 9], wait: ['h', 'h', 'w', 'h'] },
+  'rivergate': { staff: 3, first: 12, chair: [8], wait: [] },
   quiet: { staff: 3, first: 9, chair: [], wait: [] },
   steady: { staff: 3, first: 18, chair: [15, 9, 4], wait: ['h'] },
   busy: { staff: 3, first: 27, chair: [16, 11, 5], wait: ['h', 'h', 'w', 'h', 'w', 'h'] },
