@@ -12,7 +12,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const joinUrl = new URL(`${base}/queue/${shop.id}/?here=1`, Astro.site).href;
 const qr = await QRCode.toString(joinUrl, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
 ---
-<Base noindex title={`${shop.name}: now serving`} description="The shop screen: ticket numbers in the chairs, who is next and how long the wait is." themeColor="#0c0e0d">
+<Base noindex credit={false} title={`${shop.name}: now serving`} description="The shop screen: ticket numbers in the chairs, who is next and how long the wait is." themeColor="#0c0e0d">
   <main id="main" class="tv" data-shop={shop.id} data-level="1">
     <header class="tv__top">
       <p class="tv__name"><b data-s={`${shop.id}:name`}>{shop.name}</b><span>{shop.area}</span></p>

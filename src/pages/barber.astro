@@ -9,7 +9,7 @@ import { penceOf } from '../lib/sales';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: penceOf(i.price) })));
 ---
-<Base noindex title="Hampton Barbers: barber panel" description="Each barber’s own screen: your chair, who is next, and your cuts today." themeColor="#0a0c0b">
+<Base noindex title="Hampton Barbers: barber panel" description="Each barber’s own screen: your chair, who is next, and your cuts today." themeColor="#f5f4f0">
   <main id="main" class="ui" data-barber-app data-base={base} data-shops={JSON.stringify(shops.map((s) => ({ id: s.id, name: s.name })))} data-services={JSON.stringify(services)}>
     <div class="u-phone">
       <h1 class="sr">Barber panel</h1>
@@ -115,6 +115,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
     // Any other staff login (front desk, shop admin) stays at its own shop.
     const home = desk.role() === 'staff' ? desk.me()?.shop : undefined;
     if (home && me.shop !== home) { me = { shop: home, id: '' }; write(BARBER_KEY, me); }
+    root.dataset.accent = desk.email() ? me.shop : '';
     const b = desk.board(me.shop, now);
     const v = boardView(b, now);
     const s = b.staff[me.id];

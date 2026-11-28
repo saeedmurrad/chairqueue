@@ -14,8 +14,8 @@ const others = shops.filter((s) => s.id !== shop.id);
 const etas: [number, string][] = [[5, '5 min'], [10, '10 min'], [20, '20 min'], [30, '30 min']];
 const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.geo]));
 ---
-<Base title={`${shop.name}: the queue`} description="See the wait, take a ticket number and follow your place in the queue." themeColor="#0a0c0b">
-  <main id="main" class="ui" data-queue-page={shop.id} data-base={base} data-level="0" data-geo={JSON.stringify(geo)} data-shops={JSON.stringify(shops.map((s) => ({ id: s.id, name: s.name })))}>
+<Base title={`${shop.name}: the queue`} description="See the wait, take a ticket number and follow your place in the queue." themeColor="#f5f4f0">
+  <main id="main" class="ui" data-accent={shop.id} data-queue-page={shop.id} data-base={base} data-level="0" data-geo={JSON.stringify(geo)} data-shops={JSON.stringify(shops.map((s) => ({ id: s.id, name: s.name })))}>
     <div class="u-queue">
       <h1 class="sr">The queue at <span data-s={`${shop.id}:name`}>{shop.name}</span></h1>
       <header class="u-shopbar">

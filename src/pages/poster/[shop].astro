@@ -11,7 +11,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const joinUrl = new URL(`${base}/queue/${shop.id}/?here=1`, Astro.site).href;
 const qr = await QRCode.toString(joinUrl, { type: 'svg', margin: 0, errorCorrectionLevel: 'Q' });
 ---
-<Base noindex title={`${shop.name}: door poster`} description="A poster with the code customers scan to join the queue or check in." themeColor="#ffffff">
+<Base noindex credit={false} title={`${shop.name}: door poster`} description="A poster with the code customers scan to join the queue or check in." themeColor="#ffffff">
   <main id="main" class="pst">
     <p class="pst__tools"><button type="button" onclick="window.print()">Print this poster</button><span>A4, portrait. Put it on the door and by the till.</span></p>
     <article class="pst__sheet">

@@ -9,7 +9,7 @@ import { penceOf } from '../../lib/sales';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: penceOf(i.price) })));
 ---
-<Base noindex title="Hampton Barbers: takings and reports" description="Takings by day, week and month for each barber and shop, split into cash and online." themeColor="#0a0c0b">
+<Base noindex title="Hampton Barbers: takings and reports" description="Takings by day, week and month for each barber and shop, split into cash and online." themeColor="#f5f4f0">
   <main id="main" class="ui rp" data-shops={JSON.stringify(shops.map((s) => ({ id: s.id, name: s.name })))} data-services={JSON.stringify(services)}>
     <header class="u-top">
       <a class="u-brand" href={`${base}/`}><i>HB</i><span><b>Hampton Barbers</b><small>Takings and reports</small></span></a>
@@ -296,14 +296,14 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
   .rp [data-body] { display: grid; gap: 1rem; }
   .rp [data-body][hidden], .rp__card[hidden] { display: none; }
   .rp button, .rp input, .rp select { font: inherit; }
-  .rp button { min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--line2); border-radius: 12px; background: var(--s2); color: var(--text); font-weight: 650; cursor: pointer; }
+  .rp button { min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--line2); border-radius: 999px; background: var(--s1); color: var(--text); font-weight: 650; cursor: pointer; }
   .rp button:hover:not(:disabled) { background: var(--s3); }
   .rp button:disabled { opacity: .35; cursor: default; }
-  .rp .primary, .rp .u-btn--primary { background: var(--text); color: #0a0c0b; border-color: transparent; }
+  .rp .primary, .rp .u-btn--primary { background: var(--grad); color: #fff; border-color: transparent; }
   .rp .u-link { border: 0; background: none; min-height: 0; padding: 0; }
   .rp__signin-title { display: block; margin-bottom: .8rem; color: var(--text); font: 750 1.1rem/1.2 var(--display); letter-spacing: -.02em; }
   .rp .link { border: 0; background: none; min-height: auto; padding: 0 .2rem; text-decoration: underline; text-underline-offset: 3px; }
-  .rp input, .rp select { min-height: 2.75rem; padding: 0 .8rem; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg); color: var(--text); min-width: 0; }
+  .rp input, .rp select { min-height: 2.75rem; padding: 0 .8rem; border: 1px solid var(--line2); border-radius: 14px; background: #fff; color: var(--text); min-width: 0; }
   .rp__signin { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
   .rp__signin b { width: 100%; color: var(--text); font: 750 1.1rem/1.2 var(--display); letter-spacing: -.02em; }
   .rp__signin input { flex: 1 1 12rem; }
@@ -312,7 +312,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
   .rp__bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
   .rp__seg { display: inline-flex; padding: .22rem; border-radius: 14px; background: var(--s1); border: 1px solid var(--line); }
   .rp__seg button { border: 0; background: none; min-height: 2.4rem; border-radius: 10px; color: var(--muted); }
-  .rp__seg button[aria-pressed='true'] { background: var(--s3); color: var(--text); }
+  .rp__seg button[aria-pressed='true'] { background: var(--grad); color: #fff; }
   .rp__nav { display: flex; align-items: center; gap: .4rem; flex: 1 1 18rem; }
   .rp__nav b { flex: 1 1 auto; padding-inline: .4rem; font: 750 clamp(1rem, 4.2vw, 1.15rem)/1.2 var(--display); letter-spacing: -.02em; text-align: center; }
   @media (min-width: 760px) { .rp__nav b { flex: none; } }
@@ -323,7 +323,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
   .rp__tiles dt { font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
   .rp__tiles dd { margin: .3rem 0 0; font: 800 clamp(1.5rem, 4vw, 2rem)/1 var(--display); letter-spacing: -.035em; }
   .rp__tiles small { display: block; margin-top: .3rem; font-size: .78rem; color: var(--muted); }
-  .rp__card { background: linear-gradient(180deg, rgb(255 255 255 / .025), transparent 7rem), var(--s1); border: 1px solid var(--line); border-radius: 22px; padding: clamp(1rem, 2.4vw, 1.4rem); }
+  .rp__card { background: linear-gradient(180deg, rgb(var(--tint) / .025), transparent 7rem), var(--s1); border: 1px solid var(--line); border-radius: 22px; padding: clamp(1rem, 2.4vw, 1.4rem); }
   .rp__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .3rem 1rem; margin-bottom: .9rem; }
   .rp__head p { font-size: .85rem; color: var(--muted); max-width: 40rem; }
   .rp__tools { display: flex; flex-wrap: wrap; gap: .4rem; }
@@ -331,6 +331,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
   .rp__barbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .7rem; }
   .rp__barbers article { padding: 1rem 1.05rem; border-radius: 18px; background: var(--s2); }
   .rp__barbers h3 small { font: 600 .78rem/1 'Inter Variable', system-ui, sans-serif; color: var(--muted); letter-spacing: 0; }
+  .rp__barbers article { box-shadow: 0 14px 30px -22px rgb(var(--tint) / .35); }
   .rp__barbers .big { display: flex; align-items: baseline; gap: .6rem; margin: .4rem 0 .75rem; font: 800 2rem/1 var(--display); letter-spacing: -.035em; }
   .rp__barbers .big small { font: 600 .82rem/1 'Inter Variable', system-ui, sans-serif; color: var(--muted); letter-spacing: 0; }
   .rp__barbers dl { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem .8rem; margin: 0; }
@@ -343,7 +344,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
   .rp__table th:first-child { text-align: left; white-space: nowrap; }
   .rp__table thead th { font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
   .rp__table .bar { position: relative; min-width: 6.5rem; }
-  .rp__table .bar i { position: absolute; right: 0; top: 18%; bottom: 18%; border-radius: 6px; background: rgb(61 220 132 / .16); }
+  .rp__table .bar i { position: absolute; right: 0; top: 18%; bottom: 18%; border-radius: 6px; background: rgb(var(--ok-c) / .16); }
   .rp__table .bar b { position: relative; font-weight: 750; }
   .rp__svcs { display: grid; }
   .rp__svcs li { display: grid; grid-template-columns: minmax(0, 1fr) 3rem 5rem; gap: .6rem; padding: .5rem 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
@@ -354,9 +355,9 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
   .rp__sales .when { font-size: .82rem; color: var(--muted); }
   .rp__sales .what { display: grid; min-width: 0; }
   .rp__sales .what small { font-size: .8rem; color: var(--muted); }
-  .rp__sales .pay { font-size: .74rem; font-weight: 700; padding: .28rem .6rem; border-radius: 999px; background: rgb(134 185 255 / .14); color: var(--info); white-space: nowrap; }
-  .rp__sales .pay--cash { background: rgb(61 220 132 / .13); color: var(--ok); }
-  .rp__sales .pay--none { background: rgb(255 255 255 / .07); color: var(--muted); }
+  .rp__sales .pay { font-size: .74rem; font-weight: 700; padding: .28rem .6rem; border-radius: 999px; background: rgb(var(--info-c) / .14); color: var(--info); white-space: nowrap; }
+  .rp__sales .pay--cash { background: rgb(var(--ok-c) / .13); color: var(--ok); }
+  .rp__sales .pay--none { background: rgb(var(--tint) / .07); color: var(--muted); }
   .rp__sales .amt { text-align: right; font: 750 1rem/1 var(--display); }
   .rp__sales button { min-height: 2.2rem; padding: 0 .7rem; font-size: .8rem; border-radius: 10px; }
   .rp__sales li.void { opacity: .55; }

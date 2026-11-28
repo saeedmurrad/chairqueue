@@ -6,7 +6,7 @@ import Base from '../../layouts/Base.astro';
 import { shops } from '../../data/site';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-<Base noindex title="Hampton Barbers: my account" description="See, correct, download or delete the details Hampton Barbers holds about you." themeColor="#0a0c0b">
+<Base noindex title="Hampton Barbers: my account" description="See, correct, download or delete the details Hampton Barbers holds about you." themeColor="#f5f4f0">
   <main id="main" class="ui" data-account data-base={base} data-shops={JSON.stringify(shops.map((s) => s.id))}>
     <div class="u-phone">
       <header class="u-shopbar">

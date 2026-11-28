@@ -9,8 +9,8 @@ import '@fontsource/bebas-neue/index.css';
 import '../styles/global.css';
 import { site } from '../data/site';
 
-interface Props { title: string; description?: string; design?: string; themeColor?: string; noindex?: boolean; shop?: string; }
-const { title, description = site.description, design, themeColor = '#12100e', noindex = false, shop = 'hampton-vale' } = Astro.props;
+interface Props { title: string; description?: string; design?: string; themeColor?: string; noindex?: boolean; shop?: string; credit?: boolean; }
+const { title, description = site.description, design, themeColor = '#12100e', noindex = false, shop = 'hampton-vale', credit = true } = Astro.props;
 // Search-engine details describe the Hampton Vale shop only: the other shops' are not confirmed yet.
 const described = Boolean(design) && shop === 'hampton-vale';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -57,6 +57,7 @@ const jsonLd = {
   <body class={design} id="top">
     <a class="skip" href="#main">Skip to content</a>
     <slot />
+    {credit && <aside class="madeby" aria-label="Site credit">Proudly developed and maintained by <a href="https://snatech.co.uk" rel="noopener" target="_blank">SNATECH</a></aside>}
     {design && (
       <nav class="fab" aria-label="Quick contact">
         <a class="fab__dir" href={site.directionsUrl} data-s-href={`${shop}:dir`} rel="noopener" aria-label="Get directions to the shop">

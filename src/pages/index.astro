@@ -5,7 +5,7 @@ import Base from '../layouts/Base.astro';
 import { shops } from '../data/site';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-<Base title="Our barber shops in Peterborough" description="Three walk-in barber shops in Peterborough. See how busy each one is right now and join the queue from your phone." themeColor="#0a0c0b">
+<Base title="Our barber shops in Peterborough" description="Three walk-in barber shops in Peterborough. See how busy each one is right now and join the queue from your phone." themeColor="#f5f4f0">
   <main id="main" class="ui" data-home data-shops={JSON.stringify(shops.map((s) => s.id))}>
     <div class="u-home">
       <header class="u-home__head">
@@ -15,7 +15,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       </header>
       <div class="u-home__shops">
         {shops.map((s) => (
-          <article class="u-panel u-hshop" data-shop={s.id} style={`--shop:${s.accent}`}>
+          <article class="u-panel u-hshop" data-shop={s.id} data-accent={s.id}>
             <div class="u-hshop__top"><div><h2 data-s={`${s.id}:name`}>{s.name}</h2><p class="u-hint" data-s={`${s.id}:place`}>{s.place}</p></div><span class="u-chip u-chip--ok u-chip--plain" data-best hidden>Quickest now</span></div>
             <p class="u-hshop__wait"><b class="u-num" data-n="headline">…</b><small data-n="unit"></small></p>
             <p class="u-hint" data-n="label">Checking the queue…</p>
@@ -67,7 +67,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .u-home__head { display: grid; gap: .5rem; max-width: 40rem; }
   .u-home__head h1 { font: 800 clamp(2.2rem, 8vw, 3.6rem)/1 var(--display); letter-spacing: -.04em; }
   .u-home__shops { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
-  .u-hshop { display: grid; gap: .7rem; align-content: start; border-top: 3px solid var(--shop, var(--brass)); }
+  .u-hshop { display: grid; gap: .7rem; align-content: start; border: 2px solid transparent; background: linear-gradient(var(--s1), var(--s1)) padding-box, var(--grad) border-box; transition: transform .2s, box-shadow .2s; }
+  .u-hshop:hover { transform: translateY(-3px); box-shadow: 0 26px 50px -26px rgb(var(--a1-c) / .7); }
+  .u-hshop h2, .u-hshop__wait b { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .u-home__head h1 { background: linear-gradient(120deg, #7c3aed, #be185d 55%, #c2410c); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .1em; }
   .u-hshop__top { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; }
   .u-hshop h2 { font: 800 1.5rem/1.1 var(--display); letter-spacing: -.03em; }
   .u-hshop__wait { display: flex; align-items: baseline; gap: .4rem; }

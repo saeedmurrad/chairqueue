@@ -387,3 +387,8 @@ main { overflow-x: clip; }
 .live__shop-name a:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* Anything marked hidden stays hidden (a phone button with no number, hours not yet given). */
 [hidden] { display: none !important; }
+/* The maker's credit at the foot of every page. */
+.madeby { margin: 0; padding: 1.1rem 1rem calc(1.1rem + env(safe-area-inset-bottom)); text-align: center; font: 500 .8rem/1.4 'Inter Variable', system-ui, sans-serif; letter-spacing: .01em; color: #4d5650; background: #f5f4f0; }
+.madeby a { color: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+body[class] .madeby { background: var(--bg); color: var(--muted); }
+@media (max-width: 999px) { body:has(.u-tabbar) .madeby { padding-bottom: 5.6rem; } }
