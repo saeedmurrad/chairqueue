@@ -2,7 +2,7 @@
 // src/data/site.ts; the super admin can change them in the owner's panel, and they are then
 // read from the database by every page. A copy is kept on the device so pages do not flicker.
 import { shops as START } from '../data/site';
-import { read, write, useEmulator } from './store';
+import { read, write, useEmulator, emulatorPorts } from './store';
 
 export type ShopInfo = { name: string; place: string; phone: string; hours: string; directionsUrl: string };
 const KEY = 'hb-shops-v1';
@@ -40,7 +40,7 @@ export async function loadShops(): Promise<boolean> {
   const project = import.meta.env.PUBLIC_FB_PROJECT_ID;
   if (!project) return false;
   try {
-    const host = useEmulator() ? 'http://127.0.0.1:8080' : 'https://firestore.googleapis.com';
+    const host = useEmulator() ? `http://127.0.0.1:${emulatorPorts().fs}` : 'https://firestore.googleapis.com';
     const r = await fetch(`${host}/v1/projects/${project}/databases/(default)/documents/shops?pageSize=10`, { cache: 'no-store' });
     if (!r.ok) return false;
     const next: Record<string, Partial<ShopInfo>> = {};

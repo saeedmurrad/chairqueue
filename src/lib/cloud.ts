@@ -5,7 +5,7 @@ import { getAuth, connectAuthEmulator, signInWithEmailAndPassword, signOut, onAu
 import { getFirestore, connectFirestoreEmulator, doc, collection, onSnapshot, runTransaction, setDoc, deleteDoc, deleteField, getDoc, getDocs, query, where, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { cleanBoard, londonDay, openToday, QueueError, type Board } from './board';
 import { cleanRules, cleanSale, type PayRules, type Sale } from './sales';
-import { useEmulator } from './store';
+import { useEmulator, emulatorPorts } from './store';
 
 const cfg = {
   apiKey: import.meta.env.PUBLIC_FB_API_KEY, authDomain: import.meta.env.PUBLIC_FB_AUTH_DOMAIN,
@@ -19,8 +19,8 @@ function fb() {
   const auth = getAuth(app);
   const db = getFirestore(app);
   if (useEmulator()) {
-    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-    connectFirestoreEmulator(db, '127.0.0.1', 8080);
+    connectAuthEmulator(auth, `http://127.0.0.1:${emulatorPorts().auth}`, { disableWarnings: true });
+    connectFirestoreEmulator(db, '127.0.0.1', emulatorPorts().fs);
     // Local testing only (the emulator, never the real site): stands in for Google's own sign-in window.
     (window as unknown as Record<string, unknown>).__hbGoogle = (email: string, name = '') =>
       signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({ sub: `g-${email}`, email, email_verified: true, name })));
@@ -193,7 +193,7 @@ export async function createStaffLogin(input: { email: string; password: string;
   const second = initializeApp(cfg, `staff-maker-${Date.now()}`);
   try {
     const a2 = initializeAuth(second, { persistence: inMemoryPersistence });
-    if (useEmulator()) connectAuthEmulator(a2, 'http://127.0.0.1:9099', { disableWarnings: true });
+    if (useEmulator()) connectAuthEmulator(a2, `http://127.0.0.1:${emulatorPorts().auth}`, { disableWarnings: true });
     let uid: string;
     try {
       uid = (await createUserWithEmailAndPassword(a2, input.email, input.password)).user.uid;

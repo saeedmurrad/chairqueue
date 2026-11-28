@@ -4,14 +4,13 @@
 // rely on it: see the notes Saeed was given with this page.
 import '../../styles/ui.css';
 import Base from '../../layouts/Base.astro';
-import { site } from '../../data/site';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-<Base title="Hampton Barbers: privacy notice" description="What Hampton Barbers keeps when you join the queue, why, who sees it and how to have it removed." themeColor="#f5f4f0">
+<Base title="ChairQueue: privacy notice" description="What ChairQueue keeps when you join a barber shop’s queue, why, who sees it and how to have it removed." themeColor="#f5f4f0">
   <main id="main" class="ui">
     <div class="u-phone u-prose">
       <header class="u-shopbar">
-        <a class="u-brand" href={`${base}/queue/hampton-vale/`}><i>HB</i><span><b>Hampton Barbers</b><small>Privacy notice</small></span></a>
+        <a class="u-brand" href={`${base}/`}><i>CQ</i><span><b>ChairQueue</b><small>Privacy notice</small></span></a>
       </header>
       <h1>Privacy notice</h1>
       <p class="u-hint">Last updated 28 November 2026</p>
@@ -54,7 +53,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <section class="u-panel">
         <h2>Your choices</h2>
         <p>On <a class="u-link" href={`${base}/account/`}>My account</a> you can see and correct your details, download a copy of everything we hold about you, or delete your account.</p>
-        <p>You can also ask the shop: {site.name}, {site.address.street}, {site.address.locality}, {site.address.city} {site.address.postcode}, <a class="u-link" href={site.phoneHref}>{site.phone}</a>.</p>
+        <p>You can also ask the barber shop whose queue you joined. The shops on ChairQueue are listed on the <a class="u-link" href={`${base}/#partners`}>front page</a>. ChairQueue is provided to those shops by <a class="u-link" href="https://snatech.co.uk" rel="noopener">SNATECH</a>.</p>
         <p>If you are unhappy with how your details are handled, you can complain to the Information Commissioner’s Office at <a class="u-link" href="https://ico.org.uk/make-a-complaint/" rel="noopener">ico.org.uk</a>.</p>
       </section>
 

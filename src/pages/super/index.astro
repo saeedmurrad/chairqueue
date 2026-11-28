@@ -7,10 +7,10 @@ import Base from '../../layouts/Base.astro';
 import { shops } from '../../data/site';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-<Base noindex title="Owner’s panel: all shops" description="All three shops on one screen, for the owner." themeColor="#f5f4f0">
+<Base noindex title="ChairQueue: owner’s panel" description="All three shops on one screen, for the owner." themeColor="#f5f4f0">
   <main id="main" class="ui is-out" data-super data-base={base} data-shops={JSON.stringify(shops.map((s) => ({ id: s.id, path: s.path, area: s.area })))}>
     <header class="u-top">
-      <a class="u-brand" href={`${base}/`}><i>★</i><span><b>Owner’s panel</b><small>All three shops</small></span></a>
+      <a class="u-brand" href={`${base}/`}><i>CQ</i><span><b>ChairQueue</b><small>Owner’s panel</small></span></a>
       <div class="u-top__right"><span class="u-hint" data-who></span></div>
     </header>
     <div class="u-desk__body">

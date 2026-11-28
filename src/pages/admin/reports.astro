@@ -9,10 +9,10 @@ import { penceOf } from '../../lib/sales';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: penceOf(i.price) })));
 ---
-<Base noindex title="Hampton Barbers: takings and reports" description="Takings by day, week and month for each barber and shop, split into cash and online." themeColor="#f5f4f0">
+<Base noindex title="ChairQueue: takings and reports" description="Takings by day, week and month for each barber and shop, split into cash and online." themeColor="#f5f4f0">
   <main id="main" class="ui rp" data-shops={JSON.stringify(shops.map((s) => ({ id: s.id, name: s.name })))} data-services={JSON.stringify(services)}>
     <header class="u-top">
-      <a class="u-brand" href={`${base}/`}><i>HB</i><span><b>Hampton Barbers</b><small>Takings and reports</small></span></a>
+      <a class="u-brand" href={`${base}/`}><i>CQ</i><span><b>ChairQueue</b><small>Takings and reports</small></span></a>
       <div class="u-top__right">
         <nav class="u-nav u-nav--always" aria-label="Sections"><a href={`${base}/admin/live/`}>Queue desk</a><a href={`${base}/admin/reports/`} aria-current="page">Reports</a><a href={`${base}/admin/`}>Prices</a></nav>
       </div>

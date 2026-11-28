@@ -1,22 +1,45 @@
 ---
-// The front door: the three shops, how busy each one is right now, and where to go next.
+// ChairQueue's front page: what it is, the barber shops on it right now (with how busy each
+// one is), how it works for customers, and what a barber shop gets.
 import '../styles/ui.css';
 import Base from '../layouts/Base.astro';
-import { shops } from '../data/site';
+import { shops, product } from '../data/site';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const steps = [
+  ['See the wait', 'Check how busy your barber is right now, before you leave the house.'],
+  ['Take your place', 'Join the queue from your phone and get a ticket number.'],
+  ['Walk in on time', 'Follow your place live and arrive when it is nearly your turn.'],
+];
+const gets = [
+  ['Your own website', 'Your name, your colors, your prices and opening hours.'],
+  ['A live queue', 'Customers join from their phones. Walk-ins are added in one tap.'],
+  ['A shop TV screen', 'Ticket numbers and chairs on the wall, never a customer’s name.'],
+  ['Staff logins', 'Each barber has a phone panel: who is next, call, finish.'],
+  ['Takings and reports', 'By day, week and month, per barber, cash and online.'],
+  ['One panel for every branch', 'Owners with several shops see them all on one screen.'],
+];
 ---
-<Base title="Our barber shops in Peterborough" description="Three walk-in barber shops in Peterborough. See how busy each one is right now and join the queue from your phone." themeColor="#f5f4f0">
-  <main id="main" class="ui" data-home data-shops={JSON.stringify(shops.map((s) => s.id))}>
-    <div class="u-home">
-      <header class="u-home__head">
-        <p class="u-label">Peterborough</p>
-        <h1>Our barber shops</h1>
-        <p class="u-hint">Walk in at any of our three shops. See which one is quickest right now and take a ticket from your phone.</p>
-      </header>
-      <div class="u-home__shops">
+<Base title={`${product.name}: skip the wait at your barber`} description={`${product.name} shows how busy your barber is right now and lets you join the queue from your phone.`} themeColor="#f5f4f0">
+  <main id="main" class="ui cq" data-home data-shops={JSON.stringify(shops.map((s) => s.id))}>
+    <header class="cq__top">
+      <a class="cq__logo" href={`${base}/`}><i>CQ</i>{product.name}</a>
+      <nav aria-label="Main"><a href="#partners">Barber shops</a><a href="#barbers">For barbers</a><a class="u-btn u-btn--sm" href={`${base}/account/`}>Sign in</a></nav>
+    </header>
+
+    <section class="cq__hero">
+      <p class="cq__kicker">For walk-in barber shops</p>
+      <h1>Skip the wait<br /><span>at your barber.</span></h1>
+      <p class="cq__lead">See how busy the shop is right now, take your place from your phone, and walk in when it is nearly your turn.</p>
+      <div class="cq__cta"><a class="u-btn u-btn--primary u-btn--lg" href="#partners">Find a barber shop</a><a class="u-btn u-btn--lg" href="#barbers">I run a barber shop</a></div>
+    </section>
+
+    <section class="cq__block" id="partners" aria-labelledby="cq-partners">
+      <p class="u-label">Our current partners</p>
+      <h2 id="cq-partners">Barber shops on {product.name}</h2>
+      <div class="cq__shops">
         {shops.map((s) => (
           <article class="u-panel u-hshop" data-shop={s.id} data-accent={s.id}>
-            <div class="u-hshop__top"><div><h2 data-s={`${s.id}:name`}>{s.name}</h2><p class="u-hint" data-s={`${s.id}:place`}>{s.place}</p></div><span class="u-chip u-chip--ok u-chip--plain" data-best hidden>Quickest now</span></div>
+            <div class="u-hshop__top"><div><h3 data-s={`${s.id}:name`}>{s.name}</h3><p class="u-hint" data-s={`${s.id}:place`}>{s.place}</p></div><span class="u-chip u-chip--ok u-chip--plain" data-best hidden>Quickest now</span></div>
             <p class="u-hshop__wait"><b class="u-num" data-n="headline">…</b><small data-n="unit"></small></p>
             <p class="u-hint" data-n="label">Checking the queue…</p>
             <div class="u-links">
@@ -26,13 +49,31 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           </article>
         ))}
       </div>
-      <footer class="u-home__foot">
-        <a class="u-link" href={`${base}/barber/`}>Staff sign-in</a>
-        <a class="u-link" href={`${base}/admin/live/`}>Shop admin</a>
-        <a class="u-link" href={`${base}/super/`}>Owner</a>
-        <a class="u-link" href={`${base}/privacy/`}>Privacy</a>
-      </footer>
-    </div>
+    </section>
+
+    <section class="cq__block" aria-labelledby="cq-how">
+      <p class="u-label">For customers</p>
+      <h2 id="cq-how">How it works</h2>
+      <ol class="cq__steps">
+        {steps.map(([t, d], i) => <li class="u-panel"><b class="cq__n">{i + 1}</b><h3>{t}</h3><p>{d}</p></li>)}
+      </ol>
+    </section>
+
+    <section class="cq__block cq__biz" id="barbers" aria-labelledby="cq-biz">
+      <p class="u-label">For barber shops</p>
+      <h2 id="cq-biz">Everything a walk-in shop needs, in one place</h2>
+      <ul class="cq__gets">
+        {gets.map(([t, d]) => <li class="u-panel"><h3>{t}</h3><p>{d}</p></li>)}
+      </ul>
+      <div class="cq__cta"><a class="u-btn u-btn--primary u-btn--lg" href={product.byUrl} rel="noopener" target="_blank">Talk to {product.by}</a></div>
+    </section>
+
+    <footer class="u-home__foot">
+      <a class="u-link" href={`${base}/barber/`}>Staff sign-in</a>
+      <a class="u-link" href={`${base}/admin/live/`}>Shop admin</a>
+      <a class="u-link" href={`${base}/super/`}>Owner</a>
+      <a class="u-link" href={`${base}/privacy/`}>Privacy</a>
+    </footer>
   </main>
 </Base>
 
@@ -63,19 +104,39 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 </script>
 
 <style is:global>
-  .u-home { display: grid; gap: 1.4rem; width: min(100% - 2rem, 68rem); margin-inline: auto; padding-block: clamp(1.5rem, 6vw, 4rem) 3rem; }
-  .u-home__head { display: grid; gap: .5rem; max-width: 40rem; }
-  .u-home__head h1 { font: 800 clamp(2.2rem, 8vw, 3.6rem)/1 var(--display); letter-spacing: -.04em; }
-  .u-home__shops { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+  .cq { --wide: min(100% - 2rem, 70rem); }
+  .cq > * { width: var(--wide); margin-inline: auto; }
+  .cq__top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1rem; }
+  .cq__logo { display: inline-flex; align-items: center; gap: .6rem; font: 800 1.35rem/1 var(--display); letter-spacing: -.03em; color: var(--text); text-decoration: none; }
+  .cq__logo i { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 12px; background: var(--grad); color: #fff; font: 800 .9rem/1 var(--display); font-style: normal; box-shadow: 0 10px 22px -10px rgb(var(--a1-c) / .9); }
+  .cq__top nav { display: flex; align-items: center; gap: .3rem 1.1rem; font-size: .92rem; font-weight: 650; }
+  .cq__top nav a:not(.u-btn) { color: var(--muted); text-decoration: none; }
+  .cq__top nav a:not(.u-btn):hover { color: var(--text); }
+  .cq__hero { display: grid; gap: 1.1rem; padding-block: clamp(2rem, 8vw, 5.5rem) clamp(2rem, 6vw, 4rem); }
+  .cq__kicker { justify-self: start; padding: .4rem .9rem; border-radius: 999px; background: rgb(var(--a1-c) / .1); color: var(--a1); font-size: .8rem; font-weight: 750; letter-spacing: .04em; }
+  .cq__hero h1 { font: 800 clamp(2.7rem, 11vw, 6rem)/.95 var(--display); letter-spacing: -.05em; }
+  .cq__hero h1 span { background: linear-gradient(110deg, #7c3aed, #be185d 50%, #c2410c); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .12em; display: inline-block; }
+  .cq__lead { max-width: 36rem; font-size: clamp(1.05rem, 2.4vw, 1.3rem); color: var(--muted); }
+  .cq__cta { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .4rem; }
+  .cq__block { display: grid; gap: .7rem; padding-block: clamp(1.6rem, 5vw, 3rem); }
+  .cq__block h2 { font: 800 clamp(1.7rem, 5.5vw, 2.6rem)/1.05 var(--display); letter-spacing: -.035em; margin-bottom: .6rem; }
+  .cq__shops { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
   .u-hshop { display: grid; gap: .7rem; align-content: start; border: 2px solid transparent; background: linear-gradient(var(--s1), var(--s1)) padding-box, var(--grad) border-box; transition: transform .2s, box-shadow .2s; }
   .u-hshop:hover { transform: translateY(-3px); box-shadow: 0 26px 50px -26px rgb(var(--a1-c) / .7); }
-  .u-hshop h2, .u-hshop__wait b { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .u-home__head h1 { background: linear-gradient(120deg, #7c3aed, #be185d 55%, #c2410c); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .1em; }
   .u-hshop__top { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; }
-  .u-hshop h2 { font: 800 1.5rem/1.1 var(--display); letter-spacing: -.03em; }
+  .u-hshop h3 { font: 800 1.5rem/1.1 var(--display); letter-spacing: -.03em; }
+  .u-hshop h3, .u-hshop__wait b { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .u-hshop__wait { display: flex; align-items: baseline; gap: .4rem; }
   .u-hshop__wait b { font-size: clamp(2.6rem, 9vw, 3.4rem); }
   .u-hshop__wait small { font: 750 1.1rem/1 var(--display); color: var(--muted); }
-  .u-home__foot { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: .88rem; }
+  .cq__steps, .cq__gets { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+  .cq__steps li, .cq__gets li { display: grid; gap: .4rem; align-content: start; }
+  .cq__steps h3, .cq__gets h3 { font: 750 1.15rem/1.2 var(--display); letter-spacing: -.02em; }
+  .cq__steps p, .cq__gets p { color: var(--muted); font-size: .95rem; }
+  .cq__n { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--grad); color: #fff; font: 800 1.05rem/1 var(--display); box-shadow: 0 10px 22px -10px rgb(var(--a1-c) / .9); }
+  .cq__gets li { border-left: 4px solid transparent; background: linear-gradient(var(--s1), var(--s1)) padding-box, var(--grad) border-box; }
+  .u-home__foot { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; margin-top: 1rem; padding-block: 1.2rem 2rem; border-top: 1px solid var(--line); font-size: .88rem; }
   .u-home__foot .u-link { color: var(--muted); }
+  @media (max-width: 520px) { .cq__top nav a:not(.u-btn) { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .u-hshop, .u-hshop:hover { transition: none; transform: none; } }
 </style>

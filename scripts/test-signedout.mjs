@@ -18,7 +18,7 @@ pages.sort();
 
 // Staff pages, and the only controls a signed-out visitor may see on them.
 const STAFF = ['/admin/', '/admin/live/', '/admin/reports/', '/barber/', '/super/'];
-const ALLOWED = /^(Skip to content|SNATECH|Continue with Google|Sign in|Forgot password|Queue desk|Reports|Prices|Open the queue desk|HB ?Hampton Barbers.*|★ ?Owner.*|Email|Password)$/;
+const ALLOWED = /^(Skip to content|SNATECH|Continue with Google|Sign in|Forgot password|Queue desk|Reports|Prices|Open the queue desk|CQ ?ChairQueue.*|Barber shops|Email|Password)$/;
 // Words that belong to the system behind the login.
 const INSIDE = /Publish|Delete|Add walk-in|Finish|Call \d|\bSeat\b|£\d|Gents Cut|Skin Fade|draft|demo|example|Barber \d|Chair \d|Download|percentage|Customers \d|Cash £|Online £|Add a login/i;
 

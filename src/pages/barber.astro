@@ -9,11 +9,11 @@ import { penceOf } from '../lib/sales';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: penceOf(i.price) })));
 ---
-<Base noindex title="Hampton Barbers: barber panel" description="Each barber’s own screen: your chair, who is next, and your cuts today." themeColor="#f5f4f0">
+<Base noindex title="ChairQueue: barber panel" description="Each barber’s own screen: your chair, who is next, and your cuts today." themeColor="#f5f4f0">
   <main id="main" class="ui" data-barber-app data-base={base} data-shops={JSON.stringify(shops.map((s) => ({ id: s.id, name: s.name })))} data-services={JSON.stringify(services)}>
     <div class="u-phone">
       <h1 class="sr">Barber panel</h1>
-      <header class="u-me" data-who><span class="u-avatar u-avatar--lg">HB</span><span><b>Barber panel</b><small>Staff</small></span></header>
+      <header class="u-me" data-who><span class="u-avatar u-avatar--lg">CQ</span><span><b>Barber panel</b><small>ChairQueue</small></span></header>
       <p class="u-status" id="bp-status" role="status" aria-live="polite">Loading…</p>
 
       <section class="u-panel u-stack" data-setup hidden></section>
@@ -54,7 +54,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
   const statusEl = $('#bp-status'), whoEl = $('[data-who]'), setupEl = $('[data-setup]'), chairEl = $('[data-chair]'), todayEl = $('[data-today]'), dockEl = $('[data-dock]');
   const waitingEl = $('[data-waiting]'), queueEl = $('[data-queue]'), summaryEl = $('[data-summary]'), account = $('#bp-account');
   const fill = (el: HTMLElement, html: string) => { if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; } };
-  const plainHead = '<span class="u-avatar u-avatar--lg">HB</span><span><b>Barber panel</b><small>Staff</small></span>';
+  const plainHead = '<span class="u-avatar u-avatar--lg">CQ</span><span><b>Barber panel</b><small>ChairQueue</small></span>';
 
   // Which shop and barber this phone belongs to. Remembered, so the panel opens ready to use.
   type Me = { shop: string; id: string };

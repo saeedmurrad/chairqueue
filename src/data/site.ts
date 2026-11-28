@@ -292,6 +292,8 @@ export const shops: Shop[] = [
   { id: 'kings', path: 'kings', name: 'Kings Barbers', area: 'Orton', place: 'Orton, Peterborough', phone: '', hours: '', directionsUrl: '', geo: null, look: 'club', accent: '#e0a15f' },
   { id: 'rivergate', path: 'rivergate', name: 'Rivergate Barbers', area: 'Rivergate', place: 'Rivergate Shopping Centre, Peterborough', phone: '', hours: '', directionsUrl: '', geo: null, look: 'street', accent: '#c8f542' },
 ];
+// The product the shops run on, and who makes it.
+export const product = { name: 'ChairQueue', mark: 'CQ', by: 'SNATECH', byUrl: 'https://snatech.co.uk' };
 export const shopById = (id: string) => shops.find((s) => s.id === id) ?? shops[0];
 
 export const designs = [

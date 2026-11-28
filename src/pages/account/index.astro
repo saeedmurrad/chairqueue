@@ -6,12 +6,12 @@ import Base from '../../layouts/Base.astro';
 import { shops } from '../../data/site';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-<Base noindex title="Hampton Barbers: my account" description="See, correct, download or delete the details Hampton Barbers holds about you." themeColor="#f5f4f0">
+<Base noindex title="ChairQueue: my account" description="See, correct, download or delete the details ChairQueue holds about you." themeColor="#f5f4f0">
   <main id="main" class="ui" data-account data-base={base} data-shops={JSON.stringify(shops.map((s) => s.id))}>
     <div class="u-phone">
       <header class="u-shopbar">
-        <a class="u-brand" href={`${base}/queue/hampton-vale/`}><i>HB</i><span><b>Hampton Barbers</b><small>My account</small></span></a>
-        <a class="u-link" href={`${base}/queue/hampton-vale/`}>Queue</a>
+        <a class="u-brand" href={`${base}/`}><i>CQ</i><span><b>ChairQueue</b><small>My account</small></span></a>
+        <a class="u-link" href={`${base}/#partners`}>Barber shops</a>
       </header>
       <h1 class="u-acc__h">My account</h1>
       <p class="u-status" data-status role="status" aria-live="polite">Loading…</p>
@@ -86,7 +86,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         try {
           const a = document.createElement('a');
           a.href = URL.createObjectURL(new Blob([JSON.stringify(await api.exportMine(shops), null, 2)], { type: 'application/json' }));
-          a.download = 'hampton-barbers-my-details.json';
+          a.download = 'chairqueue-my-details.json';
           a.click();
           URL.revokeObjectURL(a.href);
           tell('Your details were downloaded as a file.');

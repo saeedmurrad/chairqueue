@@ -1,0 +1,32 @@
+{
+  "firestore": {
+    "database": "(default)",
+    "location": "europe-west2",
+    "rules": "firestore.rules"
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "anonymous": true
+    }
+  },
+  "emulators": {
+    "auth": {
+      "port": 9391
+    },
+    "firestore": {
+      "port": 8391,
+      "websocketPort": 9392
+    },
+    "hub": {
+      "port": 4491
+    },
+    "logging": {
+      "port": 4591
+    },
+    "ui": {
+      "enabled": false
+    },
+    "singleProjectMode": true
+  }
+}
