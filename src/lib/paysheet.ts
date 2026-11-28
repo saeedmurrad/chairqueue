@@ -2,7 +2,8 @@
 // in cash or online? It only writes the payment down. No money moves through this screen.
 import { serving } from './board';
 import { fetchLive } from './menu';
-import { money, penceOf, type PayMethod, type Sale, type SaleInput } from './sales';
+import { discounted, money, penceOf, type PayMethod, type Sale, type SaleInput } from './sales';
+import { loadShops, shopInfo } from './shops';
 import { esc } from './store';
 import type { Desk } from './desk';
 
@@ -16,7 +17,8 @@ export async function loadServices(builtIn: Service[]): Promise<Service[]> {
   return list.length ? list : builtIn;
 }
 
-export function askPayment(opts: { title: string; services: Service[]; preset?: SaleInput }): Promise<SaleInput | null> {
+// `member` is the percentage off for a member's first visit, when this customer is due one.
+export function askPayment(opts: { title: string; services: Service[]; preset?: SaleInput; member?: number }): Promise<SaleInput | null> {
   return new Promise((resolve) => {
     const dlg = document.createElement('dialog');
     dlg.className = 'pay';
@@ -26,6 +28,7 @@ export function askPayment(opts: { title: string; services: Service[]; preset?: 
       <fieldset class="pay__set"><legend>What did they have?</legend>
         <div class="pay__svcs">${opts.services.map((s, i) => `<button type="button" data-svc="${i}" aria-pressed="false"><b>${esc(s.name)}</b><small>${money(s.price)}</small></button>`).join('')}</div>
       </fieldset>
+      ${opts.member ? `<label class="pay__member"><input type="checkbox" data-member checked /><span><b>Member’s first visit: ${opts.member}% off</b><small>Taken off the price below. Untick if the shop is not giving it.</small></span></label>` : ''}
       <label class="pay__price">Price<span><i>£</i><input name="price" inputmode="decimal" autocomplete="off" placeholder="0" /></span></label>
       <fieldset class="pay__set"><legend>How did they pay?</legend>
         <div class="pay__how">
@@ -44,6 +47,8 @@ export function askPayment(opts: { title: string; services: Service[]; preset?: 
     document.body.append(dlg);
     const priceEl = dlg.querySelector<HTMLInputElement>('input[name="price"]')!;
     const errEl = dlg.querySelector<HTMLElement>('.pay__err')!;
+    const memberEl = dlg.querySelector<HTMLInputElement>('[data-member]');
+    const off = () => (memberEl?.checked ? opts.member ?? 0 : 0);
     const chosen = new Set<number>();
     let pay: PayMethod | '' = '';
     let typed = false; // once a price is typed by hand, tapping services no longer changes it
@@ -53,7 +58,7 @@ export function askPayment(opts: { title: string; services: Service[]; preset?: 
     const paint = () => {
       dlg.querySelectorAll<HTMLElement>('[data-svc]').forEach((b) => b.setAttribute('aria-pressed', String(chosen.has(Number(b.dataset.svc)))));
       dlg.querySelectorAll<HTMLElement>('[data-pay]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pay === pay)));
-      if (!typed) { const sum = [...chosen].reduce((a, i) => a + opts.services[i].price, 0); priceEl.value = sum ? money(sum).slice(1).replace(/,/g, '') : ''; }
+      if (!typed) { const sum = discounted([...chosen].reduce((a, i) => a + opts.services[i].price, 0), off()); priceEl.value = sum ? money(sum).slice(1).replace(/,/g, '') : ''; }
     };
     if (opts.preset) {
       const had = opts.preset.svc.split(' + ');
@@ -72,6 +77,7 @@ export function askPayment(opts: { title: string; services: Service[]; preset?: 
       else if (t.dataset.free !== undefined) end({ svc: names(), price: 0, pay: 'none' });
     });
     priceEl.addEventListener('input', () => { typed = priceEl.value.trim() !== ''; errEl.hidden = true; });
+    memberEl?.addEventListener('change', paint);
     dlg.querySelector('form')!.addEventListener('submit', (e) => {
       e.preventDefault();
       // A plain amount only: up to £999.99, with a dot or a comma before the pence.
@@ -81,7 +87,7 @@ export function askPayment(opts: { title: string; services: Service[]; preset?: 
       const problem = typedText && !plain ? 'Type the price as a number, like 17 or 17.50.'
         : !price ? 'Tap what they had or type the price. For a free cut, tap “No charge”.' : !pay ? 'Tap Cash or Online.' : '';
       if (problem) { errEl.textContent = problem; errEl.hidden = false; return; }
-      end({ svc: names(), price, pay: pay as PayMethod });
+      end({ svc: names(), price, pay: pay as PayMethod, ...(off() ? { disc: off() } : {}) });
     });
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); end(null); });
     dlg.tabIndex = -1; // focus lands on the step itself, not on the first service
@@ -90,7 +96,7 @@ export function askPayment(opts: { title: string; services: Service[]; preset?: 
   });
 }
 
-const paid = (x: Sale) => (x.pay === 'none' ? 'no charge' : `${money(x.price)} ${x.pay}`);
+const paid = (x: Sale) => (x.pay === 'none' ? 'no charge' : `${money(x.price)} ${x.pay}${x.disc ? `, ${x.disc}% member discount` : ''}`);
 
 // Used by the queue desk and the barber panel: ask what was sold and how it was paid, finish
 // the cut, then offer a "Change" button for a few seconds in case of a wrong tap.
@@ -99,9 +105,14 @@ export async function finishAndPay(desk: Desk, shop: string, barberId: string, s
   const cur = serving(b, barberId);
   const s = b.staff[barberId];
   if (!cur || !s) return;
-  const input = await askPayment({ title: `Number ${cur[1].n} · Chair ${s.chair}${s.name ? ` · ${s.name}` : ''}`, services });
+  // A customer who joined with their account gets the shop's member discount on their first visit.
+  // The desk may have been open since before the owner changed the discount: read it afresh.
+  if (cur[1].src !== 'desk') await loadShops();
+  const offer = shopInfo(shop).offer;
+  const member = offer && cur[1].src !== 'desk' && !(await desk.memberUsed(shop, cur[0])) ? offer : 0;
+  const input = await askPayment({ title: `Number ${cur[1].n} · Chair ${s.chair}${s.name ? ` · ${s.name}` : ''}`, services, member });
   if (!input) return;
-  const sale = await desk.finishSale(shop, barberId, input);
+  const sale = await desk.finishSale(shop, barberId, input, input.disc ? { uid: cur[0], pct: input.disc } : undefined);
   if (!sale) return;
   const tell = (x: Sale) => toast(`Number ${x.n} finished: ${paid(x)}`, {
     label: 'Change',

@@ -125,12 +125,12 @@ export function createDesk(shops: string[], onChange: () => void) {
       }
     },
     // Finishes the cut in a barber's chair and writes down what was sold and how it was paid.
-    async finishSale(shop: string, barberId: string, input: SaleInput): Promise<Sale | null> {
+    async finishSale(shop: string, barberId: string, input: SaleInput, member?: { uid: string; pct: number }): Promise<Sale | null> {
       try {
         let sale: Sale;
         if (email) {
           say('Saving…');
-          const r = await cloud.finishSale(shop, (b, now) => { const cur = expire(b, now); return { board: finish(cur, barberId, now), sale: saleFor(cur, shop, barberId, now, input) }; });
+          const r = await cloud.finishSale(shop, (b, now) => { const cur = expire(b, now); return { board: finish(cur, barberId, now), sale: saleFor(cur, shop, barberId, now, input) }; }, member);
           boards[shop] = r.board;
           sale = r.sale;
           say(`Live for everyone ✓ ${stamp()}`);
@@ -150,6 +150,11 @@ export function createDesk(shops: string[], onChange: () => void) {
         say(e instanceof QueueError && e.code === 'none' ? 'That cut was already finished on another screen.' : explain(e));
         return null;
       }
+    },
+    // True when this customer has already had their member discount here (or it cannot be checked).
+    async memberUsed(shop: string, uid: string): Promise<boolean> {
+      if (!email) return true;
+      try { return await cloud.memberUsed(shop, uid); } catch { return true; }
     },
     // Corrects a sale that was just recorded. The first version is kept on the record.
     async fixSale(sale: Sale, input: SaleInput): Promise<Sale | null> {

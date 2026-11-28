@@ -42,6 +42,7 @@ const gets = [
             <div class="u-hshop__top"><div><h3 data-s={`${s.id}:name`}>{s.name}</h3><p class="u-hint" data-s={`${s.id}:place`}>{s.place}</p></div><span class="u-chip u-chip--ok u-chip--plain" data-best hidden>Quickest now</span></div>
             <p class="u-hshop__wait"><b class="u-num" data-n="headline">…</b><small data-n="unit"></small></p>
             <p class="u-hint" data-n="label">Checking the queue…</p>
+            <p class="u-offer" data-s-show={`${s.id}:offer`} hidden>Members get <b><span data-s={`${s.id}:offer`}></span>% off</b> their first visit</p>
             <div class="u-links">
               <a class="u-btn u-btn--primary" href={`${base}/queue/${s.id}/`}>Join the queue</a>
               <a class="u-btn" href={`${base}/${s.path}/`}>Visit the website</a>

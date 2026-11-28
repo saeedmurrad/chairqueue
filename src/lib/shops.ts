@@ -4,16 +4,18 @@
 import { shops as START } from '../data/site';
 import { read, write, useEmulator, emulatorPorts } from './store';
 
-export type ShopInfo = { name: string; place: string; phone: string; hours: string; directionsUrl: string };
+// `offer` is the member discount on a customer's first visit to this shop, in percent (0 = none).
+export type ShopInfo = { name: string; place: string; phone: string; hours: string; directionsUrl: string; offer: number };
 const KEY = 'hb-shops-v1';
 const FIELDS = ['name', 'place', 'phone', 'hours', 'directionsUrl'] as const;
 let saved: Record<string, Partial<ShopInfo>> = read<Record<string, Partial<ShopInfo>>>(KEY) ?? {};
+const pct = (x: unknown) => { const n = Math.round(Number(x)); return Number.isFinite(n) && n > 0 && n <= 50 ? n : 0; };
 
 export function shopInfo(id: string): ShopInfo {
   const d = START.find((s) => s.id === id) ?? START[0];
   const o = saved[id] ?? {};
   const pick = (k: (typeof FIELDS)[number]) => (typeof o[k] === 'string' && (k !== 'name' || o[k]) ? o[k]! : d[k]);
-  return { name: pick('name'), place: pick('place'), phone: pick('phone'), hours: pick('hours'), directionsUrl: pick('directionsUrl') };
+  return { name: pick('name'), place: pick('place'), phone: pick('phone'), hours: pick('hours'), directionsUrl: pick('directionsUrl'), offer: pct(o.offer) };
 }
 export const shopName = (id: string) => shopInfo(id).name;
 const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
@@ -28,7 +30,8 @@ export function paintShops(root: ParentNode = document) {
     if (field === 'name1') return words[0];
     if (field === 'name2') return words.slice(1).join(' ');
     if (field === 'initials') return words.map((w) => w[0]).join('').slice(0, 2).toUpperCase();
-    return (i as Record<string, string>)[field] ?? '';
+    if (field === 'offer') return i.offer ? String(i.offer) : '';
+    return (i as unknown as Record<string, string>)[field] ?? '';
   };
   root.querySelectorAll<HTMLElement>('[data-s]').forEach((el) => { const [id, f] = el.dataset.s!.split(':'); const t = value(id, f); if (el.textContent !== t) el.textContent = t; });
   root.querySelectorAll<HTMLAnchorElement>('[data-s-href]').forEach((el) => { const [id, f] = el.dataset.sHref!.split(':'); const i = shopInfo(id); el.href = f === 'tel' ? telHref(i.phone) : directionsHref(i); });
@@ -47,6 +50,7 @@ export async function loadShops(): Promise<boolean> {
     for (const d of ((await r.json()).documents ?? []) as { name: string; fields?: Record<string, Record<string, unknown>> }[]) {
       const o: Partial<ShopInfo> = {};
       for (const k of FIELDS) if (d.fields?.[k]) o[k] = dec(d.fields[k]).slice(0, 300);
+      if (d.fields?.offer) o.offer = pct((d.fields.offer as Record<string, unknown>).integerValue);
       next[d.name.split('/').pop()!] = o;
     }
     const changed = JSON.stringify(next) !== JSON.stringify(saved);

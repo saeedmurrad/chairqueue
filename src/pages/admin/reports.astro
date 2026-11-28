@@ -165,8 +165,9 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
 
     const rep = summarize(sales, rules);
     const a = rep.all;
+    const given = sales.filter((s) => !s.void && s.disc).length; // member discounts given in this period
     fill($('[data-tiles]'), [
-      tile('Customers', String(a.count), rep.free ? `${rep.free} at no charge` : ''),
+      tile('Customers', String(a.count), [rep.free ? `${rep.free} at no charge` : '', given ? `${given} member discount${given > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ')),
       tile('Takings', money(a.total), rep.voided ? `${rep.voided} cancelled sale${rep.voided > 1 ? 's' : ''} left out` : ''),
       tile('Cash', money(a.cash)),
       tile('Online', money(a.online)),

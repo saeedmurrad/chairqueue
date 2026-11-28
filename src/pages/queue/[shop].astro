@@ -27,6 +27,7 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
       <div class="u-queue__main">
         <a class="u-banner u-banner--link" data-elsewhere hidden></a>
         <a class="u-banner u-banner--link u-banner--tip" data-suggest hidden></a>
+        <p class="u-offer" data-offer hidden></p>
         <p class="u-banner u-banner--note" data-live="note" hidden></p>
         <div data-ticket aria-live="polite" hidden></div>
 
@@ -180,6 +181,7 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
   let profileKnown = false;
   let editing = false;
   let acctKnown = false;
+  let usedOffer: boolean | null = null; // whether this member has already had their first-visit discount here
   let watching = false;
   const pick = (k: string) => pickBoard(k, cloud[k]);
   // This page shows a ticket for its own shop only. One held at another shop gets a link instead.
@@ -393,6 +395,12 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
     const t = paintTicket(now);
     paintLine(view, pending, t.id);
     paintShops(now, view.minutes, pending, view.level);
+    // The shop's member discount: shown until this member has used it here.
+    const offer = shopInfo(shop).offer;
+    const offerEl = $('[data-offer]');
+    offerEl.hidden = !offer || usedOffer === true;
+    say(offerEl, !offer ? '' : !acct ? `Members get ${offer}% off their first visit here. Sign in when you join the queue.`
+      : t.id ? `You get ${offer}% off this visit as a new member. Your barber will take it off at the till.` : `You get ${offer}% off your first visit here as a member.`);
     say(lineSum, pending ? '' : t.sum || (view.waiting ? `${view.waiting} waiting` : 'Nobody waiting'));
     say(lineNote, t.lineNote || 'Only people in the shop are called, in number order.');
 
@@ -468,7 +476,7 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
       a.onAccount(async (x) => {
         acct = x; acctKnown = true; profile = null; profileKnown = !x; editing = false;
         showStep();
-        if (x) { try { profile = await a.loadProfile(); if (profile) profile = await a.noteSeen(profile).catch(() => profile); } catch { /* treated as not filled in yet */ } if (acct?.uid === x.uid) { profileKnown = true; adopt(); } }
+        if (x) { try { profile = await a.loadProfile(); if (profile) profile = await a.noteSeen(profile).catch(() => profile); } catch { /* treated as not filled in yet */ } if (acct?.uid === x.uid) { profileKnown = true; adopt(); } usedOffer = await a.memberUsed(shop, x.uid).catch(() => null); } else usedOffer = null;
         showStep();
         render();
       });

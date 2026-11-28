@@ -86,6 +86,15 @@ ok(S.period('week', '2026-11-23').from === '2026-11-23' && S.period('week', '202
 const online0 = S.saleFor(Q.callNext(Q.arrive(Q.join(Q.openToday(null, now), 'web1', now, 10, 'web'), 'web1', now + 9 * M), 'b1', now + 15 * M), 'hampton-vale', 'b1', now + 30 * M, { svc: 'Gents Cut', price: 1700, pay: 'cash' });
 ok(online0.src === 'web' && online0.wait === 6 && online0.mins === 15, 'an online customer’s wait counts from when they arrived, not from when they joined', JSON.stringify(online0));
 
+// ---------- member discount ----------
+ok(S.discounted(1700, 10) === 1530 && S.discounted(1750, 10) === 1575 && S.discounted(1999, 15) === 1699 && S.discounted(2000, 0) === 2000, 'a discount is taken off to the nearest penny', `${S.discounted(1700, 10)} ${S.discounted(1750, 10)} ${S.discounted(1999, 15)}`);
+ok(S.cleanInput({ svc: 'Cut', price: 1530, pay: 'cash', disc: 10 }).disc === 10, 'a sale keeps the member discount that was given');
+ok(!('disc' in S.cleanInput({ svc: 'Cut', price: 1700, pay: 'cash' })) && !('disc' in S.cleanInput({ svc: 'Cut', price: 1700, pay: 'cash', disc: 0 })), 'a sale with no discount carries none');
+ok(S.cleanInput({ svc: 'Cut', price: 1700, pay: 'cash', disc: 99 }).disc === 50 && !('disc' in S.cleanInput({ svc: 'Cut', price: 1700, pay: 'cash', disc: -5 })) && !('disc' in S.cleanInput({ svc: 'Cut', price: 1700, pay: 'cash', disc: 'lots' })), 'a discount is kept between 1 and 50 percent, and junk is dropped');
+ok(!('disc' in S.cleanInput({ svc: 'Cut', price: 0, pay: 'none', disc: 10 })), 'a free cut records no discount');
+ok(S.cleanSale({ shop: 'kings', day: '2026-11-28', at: now, b: 'b1', bn: 'A', chair: 1, n: 3, src: 'web', svc: 'Cut', price: 1530, pay: 'cash', disc: 10, wait: 1, mins: 2 }, 'x').disc === 10, 'a saved sale reads its discount back');
+ok(/Member discount %$/.test(S.toCsv([], {}, (x) => x).split('\r\n')[0]), 'the spreadsheet has a member discount column');
+
 console.log(res.join('\n'));
 console.log(`\n${res.filter((r) => r.startsWith('PASS')).length} of ${res.length} passed`);
 process.exit(res.some((r) => !r.startsWith('PASS')) ? 1 : 0);

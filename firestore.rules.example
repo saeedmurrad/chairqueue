@@ -160,7 +160,7 @@ service cloud.firestore {
       match /sales/{id} {
         function sale() { return request.resource.data; }
         function validSale() {
-          return sale().keys().hasOnly(['shop', 'day', 'at', 'ts', 'b', 'bn', 'chair', 'n', 'src', 'svc', 'price', 'pay', 'wait', 'mins', 'by', 'was', 'void'])
+          return sale().keys().hasOnly(['shop', 'day', 'at', 'ts', 'b', 'bn', 'chair', 'n', 'src', 'svc', 'price', 'pay', 'wait', 'mins', 'by', 'was', 'void', 'disc'])
             && sale().shop == shop
             && sale().day is string && sale().day.size() == 10
             && sale().at is int
@@ -170,7 +170,8 @@ service cloud.firestore {
             && sale().svc is string && sale().svc.size() >= 1 && sale().svc.size() <= 80
             && sale().price is int && sale().price >= 0 && sale().price <= 100000
             && sale().pay in ['cash', 'online', 'none']
-            && sale().wait is int && sale().mins is int;
+            && sale().wait is int && sale().mins is int
+            && (!('disc' in sale()) || (sale().disc is int && sale().disc >= 1 && sale().disc <= 50));
         }
         allow create: if worksAt(shop) && validSale()
           && sale().by == request.auth.uid
@@ -188,6 +189,19 @@ service cloud.firestore {
               && !('void' in resource.data)
               && sale().diff(resource.data).affectedKeys().hasOnly(['svc', 'price', 'pay', 'was'])));
         allow delete: if false;
+      }
+
+      // Member discounts: one record per customer per shop, saying they have had their
+      // first-visit discount here. The shop's staff write it when the cut is paid for. It
+      // can never be changed or removed, so the discount cannot be claimed twice.
+      match /members/{uid} {
+        allow get: if request.auth != null && (request.auth.uid == uid || worksAt(shop));
+        allow list: if false;
+        allow create: if worksAt(shop)
+          && request.resource.data.keys().hasOnly(['at', 'pct'])
+          && request.resource.data.at is int
+          && request.resource.data.pct is int && request.resource.data.pct >= 1 && request.resource.data.pct <= 50;
+        allow update, delete: if false;
       }
 
       // The owner's private settings for this shop, such as each barber's percentage.
@@ -241,12 +255,13 @@ service cloud.firestore {
     match /shops/{shop} {
       allow read: if true;
       allow create, update: if isOwner() && shop in ['hampton-vale', 'kings', 'rivergate']
-        && request.resource.data.keys().hasOnly(['name', 'place', 'phone', 'hours', 'directionsUrl', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'place', 'phone', 'hours', 'directionsUrl', 'offer', 'updatedAt'])
         && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 40
         && request.resource.data.place is string && request.resource.data.place.size() <= 160
         && request.resource.data.phone is string && request.resource.data.phone.size() <= 24
         && request.resource.data.hours is string && request.resource.data.hours.size() <= 200
         && request.resource.data.directionsUrl is string && request.resource.data.directionsUrl.size() <= 300
+        && request.resource.data.get('offer', 0) is int && request.resource.data.get('offer', 0) >= 0 && request.resource.data.get('offer', 0) <= 50
         && request.resource.data.updatedAt is int;
       allow delete: if false;
     }

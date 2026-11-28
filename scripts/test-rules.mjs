@@ -263,6 +263,30 @@ refused(await put(owner, 'shops/kings', info({ owner: 'me' })), 'shop details: n
 refused(await put(owner, 'shops/made-up', info()), 'shop details: no made-up shops');
 refused(await del(owner, 'shops/kings'), 'shop details: they cannot be deleted');
 
+// ---------- member discount ----------
+const MEM = (uid) => `${KINGS}/members/${uid}`;
+allowed(await put(owner, 'shops/kings', info({ offer: 10 })), 'discount: the owner sets a member discount for a shop');
+refused(await put(owner, 'shops/kings', info({ offer: 80 })), 'discount: it cannot be more than 50 percent');
+refused(await put(owner, 'shops/kings', info({ offer: -1 })), 'discount: or less than nothing');
+refused(await put(kadmin, 'shops/kings', info({ offer: 25 })), 'discount: a shop admin cannot change it');
+refused(await put(a, MEM(a.uid), { at: now, pct: 10 }), 'discount: a customer cannot mark it themselves');
+refused(await put(other, MEM(a.uid), { at: now, pct: 10 }), 'discount: staff from another shop cannot record it here');
+refused(await put(kbarber, MEM(a.uid), { at: now, pct: 10, note: 'x' }), 'discount: no extra fields on the record');
+refused(await put(kbarber, MEM(a.uid), { at: now, pct: 90 }), 'discount: the recorded percentage must be sensible');
+allowed(await put(kbarber, MEM(a.uid), { at: now, pct: 10 }), 'discount: the shop’s barber records that the customer has had it');
+allowed(await get(a, MEM(a.uid)), 'discount: the customer can see that they have had it');
+refused(await get(b, MEM(a.uid)), 'discount: another customer cannot');
+allowed(await get(kbarber, MEM(a.uid)), 'discount: the shop’s staff can check a customer');
+refused(await get(other, MEM(a.uid)), 'discount: staff from another shop cannot');
+refused(await put(kbarber, MEM(a.uid), { at: now + 1, pct: 20 }), 'discount: the record cannot be changed');
+refused(await del(a, MEM(a.uid)), 'discount: the customer cannot remove it to claim again');
+refused(await del(kadmin, MEM(a.uid)), 'discount: nor can the shop');
+refused(await del(owner, MEM(a.uid)), 'discount: nor can the owner');
+const kSale = (who, extra = {}) => ({ shop: 'kings', day: '2026-11-28', at: Date.now(), b: 'b1', bn: 'Barber 1', chair: 1, n: 1, src: 'web', svc: 'Cut', price: 1530, pay: 'cash', wait: 5, mins: 20, by: who.uid, ...extra });
+allowed(await putSale(kbarber, `${KINGS}/sales/d1`, kSale(kbarber, { disc: 10 })), 'discount: a sale can carry the discount given');
+refused(await putSale(kbarber, `${KINGS}/sales/d2`, kSale(kbarber, { disc: 75 })), 'discount: but not a silly one');
+refused(await putSale(kbarber, `${KINGS}/sales/d3`, kSale(kbarber, { disc: 'ten' })), 'discount: and it must be a number');
+
 console.log(res.join('\n'));
 console.log(`\n${res.filter((r) => r.startsWith('PASS')).length} of ${res.length} passed`);
 process.exit(res.some((r) => !r.startsWith('PASS')) ? 1 : 0);

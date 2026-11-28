@@ -52,6 +52,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                 <label class="u-field">Phone <input class="u-input" name="phone" type="tel" maxlength="24" /></label>
                 <label class="u-field">Opening hours <input class="u-input" name="hours" maxlength="200" placeholder="e.g. Mon to Sat 9am to 6pm, Sun 10am to 4pm" /></label>
                 <label class="u-field">Map link for directions (optional) <input class="u-input" name="directionsUrl" type="url" maxlength="300" placeholder="Leave empty to use the address" /></label>
+                <label class="u-field">Member discount on a customer’s first visit, in percent (0 for none) <input class="u-input" name="offer" type="number" min="0" max="50" step="1" inputmode="numeric" /></label>
+                <p class="u-hint">The shop gives this discount at the till. ChairQueue shows it to members and records each time it is used, once per customer.</p>
                 <p class="u-msg" data-msg role="status" hidden></p>
                 <button type="submit" class="u-btn u-btn--primary">Save this shop’s details</button>
               </form>
@@ -83,8 +85,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   const fillForms = () => shops.forEach((s) => {
     const form = $<HTMLFormElement>(`[data-details="${s.id}"]`);
     if (form.contains(document.activeElement)) return;
-    const i = shopInfo(s.id) as Record<string, string>;
-    form.querySelectorAll<HTMLInputElement>('input').forEach((el) => { el.value = i[el.name] ?? ''; });
+    const i = shopInfo(s.id) as unknown as Record<string, string | number>;
+    form.querySelectorAll<HTMLInputElement>('input').forEach((el) => { el.value = String(i[el.name] ?? ''); });
   });
   fillForms();
   document.addEventListener('hb-shops', fillForms);
@@ -161,10 +163,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       e.preventDefault();
       const msg = $('[data-msg]', form);
       const f = new FormData(form);
-      const d = { name: String(f.get('name') ?? '').trim(), place: String(f.get('place') ?? '').trim(), phone: String(f.get('phone') ?? '').trim(), hours: String(f.get('hours') ?? '').trim(), directionsUrl: String(f.get('directionsUrl') ?? '').trim() };
+      const d = { name: String(f.get('name') ?? '').trim(), place: String(f.get('place') ?? '').trim(), phone: String(f.get('phone') ?? '').trim(), hours: String(f.get('hours') ?? '').trim(), directionsUrl: String(f.get('directionsUrl') ?? '').trim(), offer: Math.round(Number(f.get('offer') ?? 0)) || 0 };
       const tell = (t: string) => { msg.textContent = t; msg.hidden = !t; };
       if (!d.name) return tell('The shop needs a name.');
       if (d.directionsUrl && !/^https:\/\//.test(d.directionsUrl)) return tell('The map link must start with https://');
+      if (d.offer < 0 || d.offer > 50) return tell('The member discount must be between 0 and 50 percent.');
       tell('Saving…');
       try { await api.saveShopDetails(id, d); rememberShop(id, d); tell('Saved. The website, the customer page and the shop TV now show these details.'); }
       catch (err) { tell(api.denied(err) ? 'Only the owner can change a shop’s details.' : 'Could not save. Check the connection and try again.'); }

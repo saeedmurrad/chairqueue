@@ -115,7 +115,91 @@ try {
   ok(!(await shown(QQ, '[data-suggest]')), 'suggestion: the quiet shop does not send customers away');
   const H = await open(await browser.createBrowserContext(), '/?emulator', PHONE, 'front-page');
   ok(await waitText(H, '[data-shop="kings"]', /Quickest now/) && await shown(H, '[data-shop="kings"] [data-best]') && await waitText(H, '[data-shop="rivergate"]', /not open yet today/), 'front page: lists the three shops, marks the quickest, and says which is not open', (await H.$eval('[data-shop="kings"]', (e) => e.innerText)).replace(/\s+/g, ' ').slice(0, 90));
-  const all = [S, W, WR, WH, QK, A, K, KB, C, WB, H];
+  const all = [S, A, K, KB, H];
+  // ---------- member discount: 10% off a member's first visit at Kings, once ----------
+  for (const pg of [W, WR, WH, QK, C, WB, QQ, AH]) await pg.close().catch(() => {}); // the local emulator allows few open connections
+  const kingsSales = async () => ((await (await fetch(`${DOCS}/boards/kings/sales?pageSize=50`, { headers: ADMIN })).json()).documents ?? []).map((d) => ({ n: Number(d.fields.n.integerValue), price: Number(d.fields.price.integerValue), disc: d.fields.disc ? Number(d.fields.disc.integerValue) : 0 }));
+  await setValue(S, `${form} input[name=offer]`, '80');
+  await submit(S, form);
+  ok(await waitText(S, `${form} [data-msg]`, /between 0 and 50/), 'discount: the owner cannot set more than 50 percent', await txt(S, `${form} [data-msg]`));
+  await setValue(S, `${form} input[name=offer]`, '10');
+  await submit(S, form);
+  ok(await waitText(S, `${form} [data-msg]`, /^Saved/), 'discount: the owner switches on 10% for Kings');
+  await H.reload({ waitUntil: 'load' });
+  ok(await waitText(H, '[data-shop="kings"] .u-offer', /Members get 10 % off their first visit/) && await shown(H, '[data-shop="kings"] .u-offer') && !(await shown(H, '[data-shop="rivergate"] .u-offer')), 'discount: the front page shows it for Kings only', await txt(H, '[data-shop="kings"] .u-offer'));
+  const M = await open(await browser.createBrowserContext(), '/queue/kings/?join=1&emulator', PHONE, 'member');
+  ok(await waitText(M, '[data-offer]', /Members get 10% off their first visit here/) && await shown(M, '[data-offer]'), 'discount: a visitor is told members get 10% off', await txt(M, '[data-offer]'));
+  await M.waitForSelector('#join-dialog [data-step="signin"]:not([hidden])', { timeout: 15000 });
+  await tap(M, '#join-dialog [data-si="mode"]');
+  await setValue(M, '#join-dialog [data-si-form] input[name=email]', 'member@test.local');
+  await setValue(M, '#join-dialog [data-si-form] input[name=password]', 'test-pass-1');
+  await submit(M, '#join-dialog [data-si-form]');
+  await M.waitForSelector('#join-dialog [data-step="profile"]:not([hidden])', { timeout: 15000 });
+  await setValue(M, '[data-profile-form] input[name=name]', 'Mo');
+  await setValue(M, '[data-profile-form] input[name=mobile]', '07700 900321');
+  await submit(M, '[data-profile-form]');
+  await M.waitForSelector('#join-dialog [data-step="join"]:not([hidden])', { timeout: 15000 });
+  await submit(M, '[data-join-form]');
+  ok(await waitText(M, '[data-ticket]', /Your ticket/) && await waitText(M, '[data-offer]', /You get 10% off this visit as a new member/), 'discount: the member’s ticket says they get 10% off this visit', await txt(M, '[data-offer]'));
+  // The shop admin serves the walk-in first: no member discount is offered for a walk-in.
+  await K.bringToFront(); // a background tab does not run visibility polling
+  await view(K, 'queue');
+  await K.waitForSelector('[data-call="b1"]', { visible: true, timeout: 15000 });
+  await tap(K, '[data-call="b1"]');
+  await K.waitForSelector('[data-finish="b1"]', { visible: true, timeout: 15000 });
+  await tap(K, '[data-finish="b1"]');
+  await K.waitForSelector('dialog.pay[open]', { timeout: 8000 });
+  ok((await K.$$('.pay [data-member]')).length === 0, 'discount: a walk-in is not offered the member discount');
+  await tap(K, '.pay [data-svc="0"]'); await tap(K, '.pay [data-pay="cash"]'); await tap(K, '.pay [data-save]');
+  await waitText(K, '.staff-toast', /Number 1 finished: £17 cash/);
+  // Then the member: marked as arrived, called, and finished with the discount.
+  await K.waitForSelector('[data-queue] [data-arrived]', { visible: true, timeout: 15000 });
+  await tap(K, '[data-queue] [data-arrived]');
+  await waitText(K, '[data-queue]', /Mo .*In the shop/);
+  await K.waitForSelector('[data-call="b1"]', { visible: true, timeout: 15000 });
+  await tap(K, '[data-call="b1"]');
+  await K.waitForSelector('[data-finish="b1"]', { visible: true, timeout: 15000 });
+  await tap(K, '[data-finish="b1"]');
+  await K.waitForSelector('dialog.pay[open]', { timeout: 8000 });
+  ok(/Member’s first visit: 10% off/.test(await txt(K, '.pay')) && await K.$eval('.pay [data-member]', (c) => c.checked), 'discount: the payment step offers the member’s 10% off, already ticked', (await txt(K, '.pay')).slice(0, 90));
+  await tap(K, '.pay [data-svc="0"]');
+  ok(await K.$eval('.pay input[name=price]', (i) => i.value) === '15.30', 'discount: £17 becomes £15.30', await K.$eval('.pay input[name=price]', (i) => i.value));
+  await tap(K, '.pay [data-member]');
+  ok(await K.$eval('.pay input[name=price]', (i) => i.value) === '17', 'discount: unticking it puts the full price back', await K.$eval('.pay input[name=price]', (i) => i.value));
+  await tap(K, '.pay [data-member]');
+  await tap(K, '.pay [data-pay="cash"]'); await tap(K, '.pay [data-save]');
+  ok(await waitText(K, '.staff-toast', /Number 2 finished: £15\.30 cash, 10% member discount/), 'discount: the cut is recorded at £15.30 with the discount', await txt(K, '.staff-toast'));
+  await sleep(1200);
+  const sold = await kingsSales();
+  ok(sold.some((x) => x.n === 2 && x.price === 1530 && x.disc === 10) && sold.some((x) => x.n === 1 && x.price === 1700 && x.disc === 0), 'discount: the saved sales are £15.30 with 10% and £17 with none', JSON.stringify(sold));
+  const KR2 = await open(kay, '/admin/reports/?emulator', LAPTOP, 'shop-admin-reports-2');
+  ok(await waitText(KR2, '[data-tiles]', /1 member discount/), 'discount: the shop admin’s report counts the discount given', (await txt(KR2, '[data-tiles]')).slice(0, 80));
+  await KR2.close();
+  // The same member comes back: no discount the second time.
+  await M.bringToFront();
+  await M.reload({ waitUntil: 'load' });
+  await sleep(1500);
+  await M.evaluate(() => document.querySelector('[data-done]')?.click());
+  ok(await M.waitForFunction(() => document.querySelector('[data-offer]')?.hidden === true, { timeout: 15000 }).then(() => true, () => false), 'discount: once used, the member is no longer shown the offer', await txt(M, '[data-offer]'));
+  await M.waitForSelector('[data-join]:not([disabled])', { timeout: 15000 });
+  await tap(M, '[data-join]');
+  await M.waitForSelector('#join-dialog [data-step="join"]:not([hidden])', { timeout: 15000 });
+  await submit(M, '[data-join-form]');
+  await waitText(M, '[data-ticket]', /Your ticket/);
+  await K.bringToFront();
+  await K.waitForSelector('[data-queue] [data-arrived]', { visible: true, timeout: 15000 });
+  await tap(K, '[data-queue] [data-arrived]');
+  await waitText(K, '[data-queue]', /Mo .*In the shop/);
+  await K.waitForSelector('[data-call="b1"]', { visible: true, timeout: 15000 });
+  await tap(K, '[data-call="b1"]');
+  await K.waitForSelector('[data-finish="b1"]', { visible: true, timeout: 15000 });
+  await tap(K, '[data-finish="b1"]');
+  await K.waitForSelector('dialog.pay[open]', { timeout: 8000 });
+  ok((await K.$$('.pay [data-member]')).length === 0, 'discount: on their second visit the payment step offers no discount');
+  await tap(K, '.pay [data-svc="0"]'); await tap(K, '.pay [data-pay="online"]'); await tap(K, '.pay [data-save]');
+  ok(await waitText(K, '.staff-toast', /Number 3 finished: £17 online$|Number 3 finished: £17 online Change/), 'discount: and the full price is recorded', await txt(K, '.staff-toast'));
+  all.push(M);
+
   let demo = '';
   for (const pg of all) { const t = await pg.evaluate(() => document.body.innerText); const m = t.match(/.{0,30}\bdemo\b.{0,30}/i); if (m) demo += `${pg.url().replace(/^.*chairqueue/, '')}: ${m[0]} | `; }
   ok(!demo, 'no page says "demo" anywhere', demo);

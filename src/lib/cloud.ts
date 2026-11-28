@@ -117,14 +117,18 @@ export async function actCustomer(shop: string, fn: (b: Board, id: string, now: 
 // ---------- money: sales and the barbers' percentages ----------
 // Finishing a cut and writing down the sale happen together, so a chair is never freed
 // without its sale being saved, and a sale is never saved twice.
-export async function finishSale(shop: string, make: (b: Board, now: number) => { board: Board; sale: Omit<Sale, 'id'> }): Promise<{ board: Board; sale: Sale }> {
+// `member` records that this customer has now had their first-visit member discount here.
+export async function finishSale(shop: string, make: (b: Board, now: number) => { board: Board; sale: Omit<Sale, 'id'> }, member?: { uid: string; pct: number }): Promise<{ board: Board; sale: Sale }> {
   const { auth, db } = fb();
   const ref = doc(db, 'boards', shop);
   const saleRef = doc(collection(db, 'boards', shop, 'sales'));
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
+    const memberRef = member ? doc(db, 'boards', shop, 'members', member.uid) : null;
+    const had = memberRef ? (await tx.get(memberRef)).exists() : false;
     const now = Date.now();
     const made = make(openToday(snap.exists() ? cleanBoard(snap.data()) : null, now), now);
+    if (memberRef && !had) tx.set(memberRef, { at: now, pct: member!.pct });
     const sale = { ...made.sale, by: auth.currentUser!.uid };
     tx.set(ref, made.board);
     tx.set(saleRef, { ...sale, ts: serverTimestamp() }); // the server's own time, used for the ten-minute correction window
@@ -328,7 +332,12 @@ export async function moneyShops(all: string[]): Promise<string[]> {
   if (who.role === 'owner') return all;
   return who.role === 'staff' && who.staff?.role === 'admin' ? all.filter((s) => s === who.staff!.shop) : [];
 }
-export type ShopDetails = { name: string; place: string; phone: string; hours: string; directionsUrl: string };
+export type ShopDetails = { name: string; place: string; phone: string; hours: string; directionsUrl: string; offer: number };
 export const saveShopDetails = (shop: string, d: ShopDetails) => setDoc(doc(fb().db, 'shops', shop), {
-  name: d.name.trim().slice(0, 40), place: d.place.trim().slice(0, 160), phone: d.phone.trim().slice(0, 24), hours: d.hours.trim().slice(0, 200), directionsUrl: d.directionsUrl.trim().slice(0, 300), updatedAt: Date.now(),
+  name: d.name.trim().slice(0, 40), place: d.place.trim().slice(0, 160), phone: d.phone.trim().slice(0, 24), hours: d.hours.trim().slice(0, 200), directionsUrl: d.directionsUrl.trim().slice(0, 300), offer: Math.min(50, Math.max(0, Math.round(d.offer) || 0)), updatedAt: Date.now(),
 });
+// Whether this customer has already had their first-visit member discount at this shop.
+// A customer can ask about themselves; the shop's staff can ask about a customer in their queue.
+export async function memberUsed(shop: string, uid: string): Promise<boolean> {
+  return (await getDoc(doc(fb().db, 'boards', shop, 'members', uid))).exists();
+}
