@@ -21,8 +21,8 @@ try {
   const names = await S.$$eval('[data-shop] h2', (hs) => hs.map((h) => h.textContent.trim()));
   ok(names.join() === 'Hampton Barbers,Kings Barbers,Rivergate Barbers', 'owner: sees all three shops on one screen', names.join());
   ok(await waitText(S, '[data-shop="kings"] [data-state]', /Not opened today/), 'owner: a shop whose queue is not open says so', await txt(S, '[data-shop="kings"] [data-state]'));
-  const links = await S.$$eval('[data-shop="kings"] .u-links a', (as) => as.map((a) => `${a.textContent.trim()}=${a.getAttribute('href').replace(/^.*hampton-barbers/, '')}`));
-  ok(links.join(' ') === 'Queue and barbers=/admin/live/?shop=kings Takings=/admin/reports/?shop=kings Website=/kings/ Customer page=/queue/kings/ Shop TV=/board/kings/ Door poster=/poster/kings/', 'owner: each shop has its own links', links.join(' '));
+  const links = await S.$$eval('[data-shop="kings"] .u-links a', (as) => as.map((a) => `${a.textContent.trim()}=${a.getAttribute('href').replace(/^.*chairqueue/, '')}`));
+  ok(links.join(' ') === 'Queue and barbers=/admin/live/?shop=kings Takings=/admin/reports/?shop=kings Website=/kings-barbers/ Customer page=/queue/kings/ Shop TV=/board/kings/ Door poster=/poster/kings/', 'owner: each shop has its own links', links.join(' '));
 
   // ---------- the owner changes a shop's details ----------
   await S.$eval('[data-shop="kings"] details', (d) => { d.open = true; });
@@ -38,13 +38,13 @@ try {
   ok(await waitText(S, `${form} [data-msg]`, /^Saved/), 'details: the owner saves a new name, address, phone and hours', await txt(S, `${form} [data-msg]`));
   ok(await waitText(S, '[data-shop="kings"] h2', /^Kings Barbers Orton$/), 'details: the panel shows the new name at once');
   const visitor = await browser.createBrowserContext();
-  const W = await open(visitor, '/kings/?emulator', PHONE, 'kings-website');
+  const W = await open(visitor, '/kings-barbers/?emulator', PHONE, 'kings-website');
   ok(await waitText(W, '#visit address', /12 Test Road, Orton/) && await waitText(W, 'footer.foot', /Kings Barbers Orton/), 'details: the shop’s website shows the new name and address', `${await txt(W, '#visit address')} | ${await txt(W, 'footer.foot')}`);
   ok(await shown(W, '#visit [data-s-show="kings:phone"]') && /01733 555000/.test(await txt(W, '#visit')) && /Mon to Sat 9am to 6pm/.test(await txt(W, '#visit')), 'details: and the phone and opening hours now appear', await txt(W, '#visit'));
   ok((await W.$eval('#visit [data-s-href="kings:tel"]', (a) => a.getAttribute('href'))) === 'tel:01733555000', 'details: the phone number is a working call link');
-  const WR = await open(visitor, '/rivergate/?emulator', PHONE, 'rivergate-website');
+  const WR = await open(visitor, '/rivergate-barbers/?emulator', PHONE, 'rivergate-website');
   ok(/Rivergate\s*Barbers/.test(await txt(WR, 'h1')) && !(await shown(WR, '#find [data-s-show="rivergate:phone"]')) && !/Hampton|2009|01733 247848/.test(await WR.evaluate(() => { const m = document.body.cloneNode(true); m.querySelector('#live')?.remove(); return m.innerText ?? m.textContent; })), 'websites: Rivergate has its own name and shows nothing borrowed from another shop', (await txt(WR, 'h1')));
-  const WH = await open(visitor, '/hampton/?emulator', PHONE, 'hampton-website');
+  const WH = await open(visitor, '/hampton-barbers/?emulator', PHONE, 'hampton-website');
   ok(/Hampton Barbers/.test(await txt(WH, '.crest')), 'websites: Hampton Barbers has its own site', await txt(WH, '.crest'));
   const QK = await open(visitor, '/queue/kings/?emulator', PHONE, 'kings-queue');
   ok(await waitText(QK, '.u-shopbar', /Kings Barbers Orton/) && await waitText(QK, '.u-shopcard', /12 Test Road/), 'details: the customer page shows the new name and address', await txt(QK, '.u-shopbar'));
@@ -107,7 +107,7 @@ try {
   ok(await waitText(C, '[data-suggest]', /Busy here right now\. Kings Barbers Orton has .*12 Test Road.*Join there/) && await shown(C, '[data-suggest]'), 'suggestion: a busy shop’s customer page points to the quieter branch', await txt(C, '[data-suggest]'));
   ok((await C.$eval('[data-suggest]', (a) => a.getAttribute('href'))).includes('/queue/kings/'), 'suggestion: and links straight to that branch’s queue');
   ok(await waitText(C, '[data-shop-key="kings"]', /Quicker/) && !/Quicker/.test(await C.$eval('[data-shop-key="rivergate"]', (e) => e.innerText)), 'suggestion: a branch that is not open today is never suggested', await C.$eval('[data-shop-key="rivergate"]', (e) => e.innerText.replace(/\s+/g, ' ')));
-  const WB = await open(await browser.createBrowserContext(), '/hampton/?emulator', LAPTOP, 'busy-website');
+  const WB = await open(await browser.createBrowserContext(), '/hampton-barbers/?emulator', LAPTOP, 'busy-website');
   ok(await waitText(WB, '#live [data-suggest]', /Busy here right now\. Kings Barbers Orton/) && await shown(WB, '#live [data-suggest]'), 'suggestion: the busy shop’s website says the same', await txt(WB, '#live [data-suggest]'));
   ok(await waitText(WB, '#live [data-shops-tip]', /Kings Barbers Orton is the quickest right now/), 'suggestion: and names the quickest of the three shops', await txt(WB, '#live [data-shops-tip]'));
   const QQ = await open(await browser.createBrowserContext(), '/queue/kings/?emulator', PHONE, 'quiet-customer');
@@ -117,7 +117,7 @@ try {
   ok(await waitText(H, '[data-shop="kings"]', /Quickest now/) && await shown(H, '[data-shop="kings"] [data-best]') && await waitText(H, '[data-shop="rivergate"]', /not open yet today/), 'front page: lists the three shops, marks the quickest, and says which is not open', (await H.$eval('[data-shop="kings"]', (e) => e.innerText)).replace(/\s+/g, ' ').slice(0, 90));
   const all = [S, W, WR, WH, QK, A, K, KB, C, WB, H];
   let demo = '';
-  for (const pg of all) { const t = await pg.evaluate(() => document.body.innerText); const m = t.match(/.{0,30}\bdemo\b.{0,30}/i); if (m) demo += `${pg.url().replace(/^.*hampton-barbers/, '')}: ${m[0]} | `; }
+  for (const pg of all) { const t = await pg.evaluate(() => document.body.innerText); const m = t.match(/.{0,30}\bdemo\b.{0,30}/i); if (m) demo += `${pg.url().replace(/^.*chairqueue/, '')}: ${m[0]} | `; }
   ok(!demo, 'no page says "demo" anywhere', demo);
 } catch (e) {
   ok(false, 'the test ran to the end', String(e.stack ?? e).slice(0, 500));

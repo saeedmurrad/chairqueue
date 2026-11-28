@@ -8,11 +8,11 @@ import sharp from 'sharp';
 import { readFile, stat, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
-const DIST = path.resolve('dist'), ORIGIN = 'http://dist.test', BASE = '/hampton-barbers';
+const DIST = path.resolve('dist'), ORIGIN = 'http://dist.test', BASE = '/chairqueue';
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' };
 const designs = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const LIVE = process.argv.includes('--live'); // check the published site instead of dist/
-const DESIGNS = designs.length ? designs : ['hampton', 'kings', 'rivergate'];
+const DESIGNS = designs.length ? designs : ['hampton-barbers', 'kings-barbers', 'rivergate-barbers'];
 const VIEWS = [
   { name: 'laptop', vp: { width: 1366, height: 900 }, band: 230 },
   { name: 'phone', vp: { width: 390, height: 844, isMobile: true, hasTouch: true }, band: 170 },

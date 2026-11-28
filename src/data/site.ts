@@ -288,9 +288,9 @@ export const pageCredits: Record<string, { by: string; byUrl: string }[]> = {
 // `geo` (latitude, longitude) lets a customer's phone check itself in when it reaches the shop.
 export type Shop = { id: string; path: string; name: string; area: string; place: string; phone: string; hours: string; directionsUrl: string; geo: [number, number] | null; look: 'heritage' | 'club' | 'street'; accent: string };
 export const shops: Shop[] = [
-  { id: 'hampton-vale', path: 'hampton', name: 'Hampton Barbers', area: 'Hampton Vale', place: '110 Four Chimneys Crescent, Hampton Vale, Peterborough PE7 8FH', phone: site.phone, hours: '', directionsUrl: site.directionsUrl, geo: [site.geo.lat, site.geo.lng], look: 'heritage', accent: '#d9b76e' },
-  { id: 'kings', path: 'kings', name: 'Kings Barbers', area: 'Orton', place: 'Orton, Peterborough', phone: '', hours: '', directionsUrl: '', geo: null, look: 'club', accent: '#e0a15f' },
-  { id: 'rivergate', path: 'rivergate', name: 'Rivergate Barbers', area: 'Rivergate', place: 'Rivergate Shopping Centre, Peterborough', phone: '', hours: '', directionsUrl: '', geo: null, look: 'street', accent: '#c8f542' },
+  { id: 'hampton-vale', path: 'hampton-barbers', name: 'Hampton Barbers', area: 'Hampton Vale', place: '110 Four Chimneys Crescent, Hampton Vale, Peterborough PE7 8FH', phone: site.phone, hours: '', directionsUrl: site.directionsUrl, geo: [site.geo.lat, site.geo.lng], look: 'heritage', accent: '#d9b76e' },
+  { id: 'kings', path: 'kings-barbers', name: 'Kings Barbers', area: 'Orton', place: 'Orton, Peterborough', phone: '', hours: '', directionsUrl: '', geo: null, look: 'club', accent: '#e0a15f' },
+  { id: 'rivergate', path: 'rivergate-barbers', name: 'Rivergate Barbers', area: 'Rivergate', place: 'Rivergate Shopping Centre, Peterborough', phone: '', hours: '', directionsUrl: '', geo: null, look: 'street', accent: '#c8f542' },
 ];
 // The product the shops run on, and who makes it.
 export const product = { name: 'ChairQueue', mark: 'CQ', by: 'SNATECH', byUrl: 'https://snatech.co.uk' };

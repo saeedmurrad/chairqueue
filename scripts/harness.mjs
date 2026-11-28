@@ -4,7 +4,7 @@ import puppeteer from 'puppeteer-core';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 
-export const DIST = path.resolve('dist'), ORIGIN = 'http://dist.test', BASE = '/hampton-barbers';
+export const DIST = path.resolve('dist'), ORIGIN = 'http://dist.test', BASE = '/chairqueue';
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
 export const PHONE = { width: 390, height: 844, isMobile: true, hasTouch: true };
 export const LAPTOP = { width: 1366, height: 900 };

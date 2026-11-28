@@ -4,12 +4,12 @@
 import puppeteer from 'puppeteer-core';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-const DIST = path.resolve('dist'), ORIGIN = 'http://dist.test', BASE = '/hampton-barbers';
+const DIST = path.resolve('dist'), ORIGIN = 'http://dist.test', BASE = '/chairqueue';
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' };
 const b = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
 let failures = 0;
 for (const vp of [{ width: 390, height: 844, isMobile: true, hasTouch: true }, { width: 1366, height: 900 }]) {
-  for (const d of ['hampton', 'kings', 'rivergate']) {
+  for (const d of ['hampton-barbers', 'kings-barbers', 'rivergate-barbers']) {
     const p = await b.newPage(); await p.setViewport(vp);
     await p.setRequestInterception(true);
     p.on('request', async (req) => {

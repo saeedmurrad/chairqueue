@@ -245,7 +245,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
   const download = () => {
     const p = period(kind, anchor);
     const url = URL.createObjectURL(new Blob([`﻿${toCsv(shown, rules, shopName)}`], { type: 'text/csv;charset=utf-8' }));
-    Object.assign(document.createElement('a'), { href: url, download: `hampton-barbers-sales-${p.from}${p.to === p.from ? '' : `-to-${p.to}`}.csv` }).click();
+    Object.assign(document.createElement('a'), { href: url, download: `chairqueue-sales-${p.from}${p.to === p.from ? '' : `-to-${p.to}`}.csv` }).click();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   };
 

@@ -234,7 +234,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   document.getElementById('export')!.addEventListener('click', () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(tidy(state), null, 2)], { type: 'application/json' }));
-    a.download = 'hampton-barbers-prices.json';
+    a.download = 'chairqueue-prices.json';
     a.click();
     URL.revokeObjectURL(a.href);
   });

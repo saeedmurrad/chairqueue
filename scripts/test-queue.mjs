@@ -6,7 +6,7 @@ import puppeteer from 'puppeteer-core';
 import { readFile, stat, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
-const DIST = path.resolve('dist'), ORIGIN = 'http://dist.test', BASE = '/hampton-barbers';
+const DIST = path.resolve('dist'), ORIGIN = 'http://dist.test', BASE = '/chairqueue';
 const OUT = path.resolve(process.argv[2] ?? '.check');
 await mkdir(OUT, { recursive: true });
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
@@ -116,7 +116,7 @@ try {
 
   // ---------- a customer looks at the website on their phone, then takes a ticket ----------
   const custCtx = await browser.createBrowserContext();
-  const W = await open(custCtx, '/hampton/?emulator', PHONE, 'website');
+  const W = await open(custCtx, '/hampton-barbers/?emulator', PHONE, 'website');
   ok(await waitText(W, '#live [data-live="waiting"]', /^1$/), 'website: sees 1 person waiting', await txt(W, '#live [data-live="waiting"]'));
   ok(/~20/.test(await txt(W, '#live [data-live="headline"]')), 'website: sees about 20 minutes', await txt(W, '#live [data-live="headline"]'));
   ok((await W.$$('[data-shop-key]')).length === 3, 'website: sees all three shops');
@@ -319,7 +319,7 @@ try {
   const CO = await open(out, '/queue/kings/?join=1&emulator', PHONE, 'closed-customer');
   ok(await waitText(CO, '[data-join-hint]', /not opened today’s queue yet/) && await CO.$eval('[data-join]', (b) => b.disabled) && !(await CO.$eval('#join-dialog', (d) => d.open)), 'not open: a customer cannot join a shop whose queue is not open', await txt(CO, '[data-join-hint]'));
   ok(/^Sign in$/.test(await txt(CO, '[data-acct-btn]')) && (await CO.$eval('[data-acct-btn]', (a) => a.getAttribute('href'))).endsWith('/account/'), 'customer: a "Sign in" button is always at the top of the page', await txt(CO, '[data-acct-btn]'));
-  const WO = await open(out, '/hampton/?emulator', LAPTOP, 'website');
+  const WO = await open(out, '/hampton-barbers/?emulator', LAPTOP, 'website');
   ok(await waitText(WO, '#live [data-live="ago"]', /Updated/) && !/Example|demo/i.test(await txt(WO, '#live .live__head')), 'website: shows the real queue, with no example status', await txt(WO, '#live [data-live="ago"]'));
 } catch (e) {
   res.push('CRASH ' + String(e.stack ?? e.message).slice(0, 400));
