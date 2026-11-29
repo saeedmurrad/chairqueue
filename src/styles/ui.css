@@ -537,3 +537,13 @@ select.u-input { appearance: none; padding-right: 2.2rem; background-image: line
 /* a shop's member discount */
 .u-offer { padding: .7rem .95rem; border-radius: 14px; background: linear-gradient(135deg, rgb(var(--a1-c) / .14), rgb(var(--a2-c) / .1)); color: var(--text); font-size: .92rem; font-weight: 600; }
 .u-offer b { color: var(--a1); }
+/* ChairQueue's own icon, wherever the product's name is shown. */
+.cq-mark { flex: none; display: block; border-radius: 23%; }
+.u-brand .cq-mark, .cq__logo .cq-mark { width: 2.5rem; height: 2.5rem; box-shadow: 0 8px 18px -8px rgb(var(--a1-c) / .8); }
+.u-avatar.cq-mark { padding: 0; border: 0; background: none; object-fit: cover; }
+/* Haircut try-on: the link on the queue page, and what the customer picked on the barber's screen. */
+.u-tryon { display: grid; gap: .15rem; background: linear-gradient(var(--s1), var(--s1)) padding-box, var(--grad) border-box; border: 2px solid transparent; }
+.u-tryon b { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; font: 800 1.05rem/1.2 var(--display); letter-spacing: -.02em; }
+.u-tryon span { color: var(--muted); font-size: .88rem; font-weight: 500; }
+.u-hero__want { font-size: .98rem; color: var(--muted); }
+.u-hero__want b { color: var(--text); }

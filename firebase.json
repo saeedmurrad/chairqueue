@@ -9,5 +9,17 @@
       "emailPassword": true,
       "anonymous": true
     }
-  }
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "*.local",
+        "firebase-debug.log"
+      ]
+    }
+  ]
 }

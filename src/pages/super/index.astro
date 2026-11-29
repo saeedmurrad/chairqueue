@@ -10,7 +10,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 <Base noindex title="ChairQueue: owner’s panel" description="All three shops on one screen, for the owner." themeColor="#f5f4f0">
   <main id="main" class="ui is-out" data-super data-base={base} data-shops={JSON.stringify(shops.map((s) => ({ id: s.id, path: s.path, area: s.area })))}>
     <header class="u-top">
-      <a class="u-brand" href={`${base}/`}><i>CQ</i><span><b>ChairQueue</b><small>Owner’s panel</small></span></a>
+      <a class="u-brand" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" /><span><b>ChairQueue</b><small>Owner’s panel</small></span></a>
       <div class="u-top__right"><span class="u-hint" data-who></span></div>
     </header>
     <div class="u-desk__body">
@@ -54,6 +54,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                 <label class="u-field">Map link for directions (optional) <input class="u-input" name="directionsUrl" type="url" maxlength="300" placeholder="Leave empty to use the address" /></label>
                 <label class="u-field">Member discount on a customer’s first visit, in percent (0 for none) <input class="u-input" name="offer" type="number" min="0" max="50" step="1" inputmode="numeric" /></label>
                 <p class="u-hint">The shop gives this discount at the till. ChairQueue shows it to members and records each time it is used, once per customer.</p>
+                <label class="u-field">Haircut try-on at this shop <select class="u-input" name="tryOn"><option value="0">Off</option><option value="1">On</option></select></label>
+                <label class="u-field">Haircut try-on: most pictures this shop can make in a month (0 for the usual limit of 100) <input class="u-input" name="tryCap" type="number" min="0" max="5000" step="1" inputmode="numeric" /></label>
+                <p class="u-hint">Each member gets 3 free previews in total, across all shops, and is then told more previews are a paid feature. Each picture costs you about $0.08 at the picture service. When the shop reaches its monthly limit, try-on stops there until next month. <span data-try-usage></span></p>
                 <p class="u-msg" data-msg role="status" hidden></p>
                 <button type="submit" class="u-btn u-btn--primary">Save this shop’s details</button>
               </form>
@@ -72,6 +75,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   import { money } from '../../lib/sales';
   import { signInHtml, wireSignIn } from '../../lib/signin';
   import { shopInfo, rememberShop } from '../../lib/shops';
+  import { PICTURE_USD } from '../../lib/tryon';
 
   const root = document.querySelector<HTMLElement>('[data-super]')!;
   const shops = JSON.parse(root.dataset.shops!) as { id: string; path: string; area: string }[];
@@ -87,6 +91,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     if (form.contains(document.activeElement)) return;
     const i = shopInfo(s.id) as unknown as Record<string, string | number>;
     form.querySelectorAll<HTMLInputElement>('input').forEach((el) => { el.value = String(i[el.name] ?? ''); });
+    form.querySelector<HTMLSelectElement>('select[name=tryOn]')!.value = i.tryOn ? '1' : '0';
   });
   fillForms();
   document.addEventListener('hb-shops', fillForms);
@@ -126,6 +131,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         } catch { /* shown as a dash */ }
       }
     };
+    const loadTryOn = async () => {
+      for (const s of shops) {
+        try { const n = await api.tryOnMade(s.id); say($('[data-try-usage]', card(s.id)), `This month so far: ${n} ${n === 1 ? 'picture' : 'pictures'}, about $${(n * PICTURE_USD).toFixed(2)}.`); }
+        catch { /* left empty */ }
+      }
+    };
     api.onAccount(async (a) => {
       stops.forEach((stop) => stop());
       stops = [];
@@ -153,6 +164,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       body.hidden = false;
       for (const s of shops) stops.push(api.watchBoard(s.id, (b) => { boards[s.id] = b; paint(); }));
       loadMoney();
+      loadTryOn();
       moneyTimer = window.setInterval(loadMoney, 60_000);
     });
     account.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-out]')) api.accountSignOut(); });
@@ -163,11 +175,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       e.preventDefault();
       const msg = $('[data-msg]', form);
       const f = new FormData(form);
-      const d = { name: String(f.get('name') ?? '').trim(), place: String(f.get('place') ?? '').trim(), phone: String(f.get('phone') ?? '').trim(), hours: String(f.get('hours') ?? '').trim(), directionsUrl: String(f.get('directionsUrl') ?? '').trim(), offer: Math.round(Number(f.get('offer') ?? 0)) || 0 };
+      const d = { name: String(f.get('name') ?? '').trim(), place: String(f.get('place') ?? '').trim(), phone: String(f.get('phone') ?? '').trim(), hours: String(f.get('hours') ?? '').trim(), directionsUrl: String(f.get('directionsUrl') ?? '').trim(), offer: Math.round(Number(f.get('offer') ?? 0)) || 0, tryOn: Math.round(Number(f.get('tryOn') ?? 0)) || 0, tryCap: Math.round(Number(f.get('tryCap') ?? 0)) || 0 };
       const tell = (t: string) => { msg.textContent = t; msg.hidden = !t; };
       if (!d.name) return tell('The shop needs a name.');
       if (d.directionsUrl && !/^https:\/\//.test(d.directionsUrl)) return tell('The map link must start with https://');
       if (d.offer < 0 || d.offer > 50) return tell('The member discount must be between 0 and 50 percent.');
+      if (d.tryCap < 0 || d.tryCap > 5000) return tell('The monthly limit must be between 0 and 5000 pictures.');
       tell('Saving…');
       try { await api.saveShopDetails(id, d); rememberShop(id, d); tell('Saved. The website, the customer page and the shop TV now show these details.'); }
       catch (err) { tell(api.denied(err) ? 'Only the owner can change a shop’s details.' : 'Could not save. Check the connection and try again.'); }

@@ -39,20 +39,21 @@ const steps = ['Quiet', 'Short wait', 'Busy', 'Very busy'];
     <div class="live__grid">
       <div class="live__wait" aria-live="polite">
         <p class="live__label" data-live="label">{v.label}</p>
-        <p class="live__big"><b data-live="headline">{v.headline}</b><small data-live="unit">{v.unit}</small></p>
-        <p class="live__range">Estimated wait: <span data-live="range">{v.range}</span></p>
-        <div class="live__meter" data-live-meter role="img" aria-label="How busy the shop is">
+        <p class="live__off" data-queue-off>The shop has not started today’s online queue yet. Walk in as normal. The wait, the chairs and the line appear here as soon as it starts.</p>
+        <p class="live__big" data-queue-on hidden><b data-live="headline">{v.headline}</b><small data-live="unit">{v.unit}</small></p>
+        <p class="live__range" data-queue-on hidden>Estimated wait: <span data-live="range">{v.range}</span></p>
+        <div class="live__meter" data-queue-on hidden data-live-meter role="img" aria-label="How busy the shop is">
           {steps.map((t, i) => <i class:list={[{ on: v.level > 0 && i < v.level }]}><span>{t}</span></i>)}
         </div>
         <p class="live__note" data-live="note" hidden={!v.note}>{v.note}</p>
-        <div class="live__join">
+        <div class="live__join" data-queue-on hidden>
           <a class="btn" data-join href={`${base}/queue/${shop}/?join=1`}>Join the queue</a>
           <p class="live__join-none">Save your place from home. No booking needed.</p>
           <p class="live__join-mine">You have a place in the queue: your ticket is just above.</p>
         </div>
       </div>
 
-      <div class="live__floor">
+      <div class="live__floor" data-queue-on hidden>
         <div class="live__block">
           <h3>Barber chairs</h3>
           <ul class="live__chairs" data-live-chairs set:html={chairsHtml(v)} />
@@ -135,10 +136,11 @@ const steps = ['Quiet', 'Short wait', 'Busy', 'Very busy'];
         li.classList.toggle('best', k === best && open.length > 1);
         say(li.querySelector('[data-sw="headline"]'), views[k].headline);
         say(li.querySelector('[data-sw="unit"]'), views[k].unit);
-        say(li.querySelector('[data-sw="label"]'), pick(k).source === 'cloud' ? views[k].label : 'Not open yet today');
+        say(li.querySelector('[data-sw="label"]'), pick(k).source === 'cloud' ? views[k].label : 'Online queue not started yet');
+        say(li.querySelector('[data-queue-link]'), pick(k).source === 'cloud' ? 'Join this queue →' : 'See this queue →');
       });
       const bv = views[best || shop];
-      say(panel.querySelector('[data-shops-tip]'), !open.length ? 'None of our shops has opened its queue yet today.' : open.length === 1 ? `${shopName(best)} is open now.` : best === shop
+      say(panel.querySelector('[data-shops-tip]'), !open.length ? 'None of our shops has started its online queue yet today. Walk in as normal.' : open.length === 1 ? `${shopName(best)} has its online queue running now.` : best === shop
         ? 'This shop is the quickest right now.'
         : `${shopName(best)} is the quickest right now: ${bv.headline === 'No wait' ? 'no wait' : `${bv.headline} ${bv.unit}`}.`);
       // This shop is busy and another branch is open and quicker: say so, with a way to join there.
@@ -189,10 +191,17 @@ const steps = ['Quiet', 'Short wait', 'Busy', 'Very busy'];
       const m = myTicket();
       paintLive(panel, view, cur.board.updatedAt, m?.shop === shop ? m.id : undefined);
       chips.forEach((c) => paintLive(c, view, cur.board.updatedAt));
-      // The shop has not opened today's queue: say that plainly, here and on the first-screen card.
-      if (cur.source !== 'cloud') [panel, ...chips].forEach((el) => {
-        el.querySelectorAll('[data-live="label"]').forEach((x) => say(x, 'Not open yet today'));
-        el.querySelectorAll('[data-live="range"]').forEach((x) => say(x, 'the queue opens when the shop opens'));
+      // Staff have not started today's online queue. That says nothing about whether the shop is
+      // open (its opening hours do), so the wording is about the queue only, and no "0 waiting"
+      // or "0 chairs free" is shown, because nobody is counting yet.
+      const started = cur.source === 'cloud';
+      [panel, ...chips].forEach((el) => {
+        el.querySelectorAll<HTMLElement>('[data-queue-on]').forEach((x) => { x.hidden = !started; });
+        el.querySelectorAll<HTMLElement>('[data-queue-off]').forEach((x) => { x.hidden = started; });
+        if (started) return;
+        el.querySelectorAll('[data-live="label"]').forEach((x) => say(x, 'Online queue not started yet'));
+        el.querySelectorAll('[data-live="range"]').forEach((x) => say(x, 'shown once the shop starts today’s online queue. Walk in as normal'));
+        el.querySelectorAll('[data-live="barbers"], [data-live="free"], [data-live="waiting"]').forEach((x) => say(x, '–'));
       });
       paintShops(now);
       paintMine(now);

@@ -8,6 +8,7 @@ const shop = shopById('rivergate');
 const R = shop.id;
 import { renderMenu } from '../lib/menu';
 import LiveNow from '../components/LiveNow.astro';
+import TryOnStrip from '../components/TryOnStrip.astro';
 import LiveChip from '../components/LiveChip.astro';
 import StyleGallery from '../components/StyleGallery.astro';
 import heroImg from '../assets/pro/street-hero.jpg';
@@ -42,6 +43,7 @@ const tape = ['Skin fades', 'Beard trims', 'Cut throat', 'Kids cuts', 'No bookin
     </div>
 
     <LiveNow design="street" shop={R} title="Right now in the shop" />
+    <TryOnStrip shop={R} design="street" />
 
     <section class="prices" id="prices">
       <h2 data-reveal>Prices</h2>

@@ -30,3 +30,9 @@ pnpm-debug.log*
 
 # coverage report from "npm run coverage"
 coverage/
+
+# haircut try-on trial: face photos and a private key, never to be published
+tryon-trial/
+
+# drawing drafts for the ChairQueue icon (the finished files are in brand/chairqueue)
+brand-drafts/

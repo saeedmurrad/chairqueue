@@ -8,6 +8,7 @@ import { site, menu } from '../data/site';
 import { renderMenu } from '../lib/menu';
 import Map from '../components/Map.astro';
 import LiveNow from '../components/LiveNow.astro';
+import TryOnStrip from '../components/TryOnStrip.astro';
 import LiveChip from '../components/LiveChip.astro';
 import Reviews from '../components/Reviews.astro';
 import StyleGallery from '../components/StyleGallery.astro';
@@ -36,12 +37,13 @@ import caseImg from '../assets/pro/heritage-case.jpg';
         <h1 class="up" style="--i:1">Walk-in barbers <em>in Hampton Vale</em></h1>
         <LiveChip design="heritage" shop="hampton-vale" class="up" />
         <p class="sub up" style="--i:2">No appointment required. Come in during opening hours and we’ll see you as soon as a chair is free.</p>
-        <div class="btns up" style="--i:3"><a class="btn" href={site.phoneHref} data-s-href="hampton-vale:tel">Call <span data-s="hampton-vale:phone">{site.phone}</span></a><a class="btn btn--line" href={site.directionsUrl} data-s-href="hampton-vale:dir" rel="noopener">Get directions</a></div>
+        <div class="btns up" style="--i:3"><a class="btn" href={site.phoneHref} data-s-href="hampton-vale:tel"><span>Call <span data-s="hampton-vale:phone">{site.phone}</span></span></a><a class="btn btn--line" href={site.directionsUrl} data-s-href="hampton-vale:dir" rel="noopener">Get directions</a></div>
         <Status class="up" />
       </div>
     </section>
 
     <LiveNow design="heritage" shop="hampton-vale" title="How busy are we right now?" />
+    <TryOnStrip shop="hampton-vale" design="heritage" />
 
     <section class="story wrap" id="story">
       <div class="story__img" data-reveal="img"><Image src={chairImg} alt="A classic red leather barber’s chair" widths={[360, 640, 900]} sizes="(max-width: 900px) 90vw, 25vw" /></div>

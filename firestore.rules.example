@@ -145,11 +145,14 @@ service cloud.firestore {
         allow get: if request.auth != null && (request.auth.uid == id || worksAt(shop));
         allow list: if worksAt(shop);
         allow create, update: if request.auth != null && (request.auth.uid == id || worksAt(shop))
-          && request.resource.data.keys().hasOnly(['name', 'at'])
+          && request.resource.data.keys().hasOnly(['name', 'at', 'want'])
           && request.resource.data.name is string
           && request.resource.data.name.size() >= 1
           && request.resource.data.name.size() <= 24
-          && request.resource.data.at is int;
+          && request.resource.data.at is int
+          // The haircut the customer picked on the try-on page, for the barber to see.
+          && request.resource.data.get('want', '') is string
+          && request.resource.data.get('want', '').size() <= 80;
         allow delete: if request.auth != null && (request.auth.uid == id || worksAt(shop));
       }
 
@@ -255,7 +258,11 @@ service cloud.firestore {
     match /shops/{shop} {
       allow read: if true;
       allow create, update: if isOwner() && shop in ['hampton-vale', 'kings', 'rivergate']
-        && request.resource.data.keys().hasOnly(['name', 'place', 'phone', 'hours', 'directionsUrl', 'offer', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'place', 'phone', 'hours', 'directionsUrl', 'offer', 'tryOn', 'tryCap', 'updatedAt'])
+        // Haircut try-on: free tries per member each month (0 = switched off), and the most
+        // pictures the shop can make in a month.
+        && request.resource.data.get('tryOn', 0) is int && request.resource.data.get('tryOn', 0) >= 0 && request.resource.data.get('tryOn', 0) <= 20
+        && request.resource.data.get('tryCap', 0) is int && request.resource.data.get('tryCap', 0) >= 0 && request.resource.data.get('tryCap', 0) <= 5000
         && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 40
         && request.resource.data.place is string && request.resource.data.place.size() <= 160
         && request.resource.data.phone is string && request.resource.data.phone.size() <= 24
@@ -280,6 +287,21 @@ service cloud.firestore {
         && request.resource.data.mobile is string && request.resource.data.mobile.matches('^[+]?[0-9]{9,15}$')
         && request.resource.data.at is int && request.resource.data.seen is int;
       allow delete: if request.auth != null && (request.auth.uid == uid || (isOwner() && expired()));
+    }
+
+    // Haircut try-on counters. Only the server function writes them; no photo or picture is
+    // ever stored. A member can see their own count of tries, and can remove a month's count
+    // once that month is over (so "Delete my account" clears them). The count for the month
+    // in progress stays, or the free tries could be reset by deleting it.
+    match /tryonUsers/{uid}/months/{month} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow delete: if request.auth != null && request.auth.uid == uid && resource.data.until < request.time.toMillis();
+      allow create, update: if false;
+    }
+    // How many try-on pictures each shop has made each month: the owner and that shop's admin.
+    match /tryonShops/{shop}/months/{month} {
+      allow read: if runsShop(shop);
+      allow write: if false;
     }
 
     match /{document=**} {

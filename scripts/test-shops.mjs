@@ -114,7 +114,7 @@ try {
   await sleep(1500);
   ok(!(await shown(QQ, '[data-suggest]')), 'suggestion: the quiet shop does not send customers away');
   const H = await open(await browser.createBrowserContext(), '/?emulator', PHONE, 'front-page');
-  ok(await waitText(H, '[data-shop="kings"]', /Quickest now/) && await shown(H, '[data-shop="kings"] [data-best]') && await waitText(H, '[data-shop="rivergate"]', /not open yet today/), 'front page: lists the three shops, marks the quickest, and says which is not open', (await H.$eval('[data-shop="kings"]', (e) => e.innerText)).replace(/\s+/g, ' ').slice(0, 90));
+  ok(await waitText(H, '[data-shop="kings"]', /Quickest now/) && await shown(H, '[data-shop="kings"] [data-best]') && await waitText(H, '[data-shop="rivergate"]', /Online queue not started yet/), 'front page: lists the three shops, marks the quickest, and says which is not open', (await H.$eval('[data-shop="kings"]', (e) => e.innerText)).replace(/\s+/g, ' ').slice(0, 90));
   const all = [S, A, K, KB, H];
   // ---------- member discount: 10% off a member's first visit at Kings, once ----------
   for (const pg of [W, WR, WH, QK, C, WB, QQ, AH]) await pg.close().catch(() => {}); // the local emulator allows few open connections

@@ -67,6 +67,7 @@ try {
   const B = await open(await browser.createBrowserContext(), '/barber/?shop=hampton-vale&emulator', PHONE, 'barber');
   await signIn(B, '#bp-signin');
   await waitText(B, '#bp-account', /Signed in/);
+  await B.waitForSelector('[data-me="b2"]', { timeout: 20000 });
   await tap(B, '[data-me="b2"]');
   await addWalkIn(A, 'Solo');
   await waitText(B, '[data-chair]', /Next for you 1/);
@@ -171,7 +172,7 @@ try {
   // ---------- the next morning ----------
   await editBoard({ day: '2020-01-01', updatedAt: Date.now() });
   ok(await waitText(A, '[data-banner]', /not open yet/), 'new day: yesterday’s queue is not carried over as today’s', await txt(A, '[data-banner]'));
-  ok(await waitText(T, '[data-conn]', /Demo on this screen|opens when the shop opens/), 'new day: the shop TV stops showing yesterday’s queue', await txt(T, '[data-conn]'));
+  ok(await waitText(T, '[data-conn]', /Online queue not started yet today/), 'new day: the shop TV stops showing yesterday’s queue', await txt(T, '[data-conn]'));
   await tap(A, '[data-open]');
   await waitText(A, '#qd-status', /Live for everyone/);
   await addWalkIn(A, 'First');
@@ -252,7 +253,7 @@ try {
 
   // ---------- my account: see, correct, download, delete ----------
   const M = await open(gctx, '/account/?emulator', PHONE, 'my-account');
-  ok(await waitText(M, '[data-status]', /Signed in as gina@test.local/) && await M.$eval('[data-details] input[name=mobile]', (i) => i.value) === '07700900789', 'my account: shows the details held', await txt(M, '[data-status]'));
+  ok(await waitText(M, '[data-status]', /Signed in as gina@test.local/) && await M.waitForFunction(() => document.querySelector('[data-details] input[name=mobile]')?.value === '07700900789', { timeout: 15000 }).then(() => true, () => false), 'my account: shows the details held', `${await txt(M, '[data-status]')} | ${await M.$eval('[data-details] input[name=mobile]', (i) => i.value)}`);
   await setValue(M, '[data-details] input[name=mobile]', 'x');
   await submit(M, '[data-details]');
   ok(await waitText(M, '[data-msg]', /mobile number/), 'my account: a bad mobile number is refused', await txt(M, '[data-msg]'));

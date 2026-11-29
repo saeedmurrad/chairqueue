@@ -45,6 +45,9 @@ const jsonLd = {
     {(isDemo || noindex || Astro.url.pathname.endsWith('/admin/') || Boolean(design && Astro.url.pathname !== `${base}/`)) && <meta name="robots" content="noindex" />}
     <meta name="theme-color" content={themeColor} />
     <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
+    <link rel="icon" type="image/png" sizes="32x32" href={`${base}/favicon-32.png`} />
+    <link rel="apple-touch-icon" href={`${base}/apple-touch-icon.png`} />
+    <link rel="manifest" href={`${base}/manifest.webmanifest`} />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="en_GB" />
     <meta property="og:site_name" content={site.name} />
@@ -57,7 +60,7 @@ const jsonLd = {
   <body class={design} id="top">
     <a class="skip" href="#main">Skip to content</a>
     <slot />
-    {credit && <aside class="madeby" aria-label="Site credit">Proudly developed and maintained by <a href="https://snatech.co.uk" rel="noopener" target="_blank">SNATECH</a></aside>}
+    {credit && <aside class="madeby" aria-label="Site credit"><span>Proudly developed and maintained by</span><a href="https://snatech.co.uk" rel="noopener" target="_blank" aria-label="SNA Tech"><img src={`${base}/brand/${design ? 'sna-tech-light' : 'sna-tech-header'}.svg`} alt="SNA Tech" width="122" height="36" /></a></aside>}
     {design && (
       <nav class="fab" aria-label="Quick contact">
         <a class="fab__dir" href={site.directionsUrl} data-s-href={`${shop}:dir`} rel="noopener" aria-label="Get directions to the shop">

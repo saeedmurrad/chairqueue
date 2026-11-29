@@ -8,6 +8,7 @@ const shop = shopById('kings');
 const K = shop.id;
 import { renderMenu } from '../lib/menu';
 import LiveNow from '../components/LiveNow.astro';
+import TryOnStrip from '../components/TryOnStrip.astro';
 import LiveChip from '../components/LiveChip.astro';
 import StyleGallery from '../components/StyleGallery.astro';
 import heroImg from '../assets/pro/club-hero.jpg';
@@ -39,6 +40,7 @@ import capImg from '../assets/pro/club-cap.jpg';
     </section>
 
     <LiveNow design="club" shop={K} title="The shop, right now" />
+    <TryOnStrip shop={K} design="club" />
 
     <section class="about wrap" id="about">
       <div class="about__text" data-reveal>

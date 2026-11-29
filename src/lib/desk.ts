@@ -106,6 +106,8 @@ export function createDesk(shops: string[], onChange: () => void) {
     opened: (shop: string) => !email || boards[shop]?.day === londonDay(Date.now()),
     offline: (shop: string) => Boolean(email) && online[shop] === false,
     name: (shop: string, id: string): string => email ? names[shop]?.[id]?.name ?? '' : localNames(shop)[id] ?? '',
+    // The haircut the customer picked on the try-on page, if any.
+    want: (shop: string, id: string): string => (email ? names[shop]?.[id]?.want ?? '' : ''),
     async act(shop: string, fn: (b: Board, now: number) => Board): Promise<boolean> {
       const run = (b: Board, now: number) => fn(expire(b, now), now);
       try {

@@ -10,6 +10,17 @@ const steps = [
   ['Take your place', 'Join the queue from your phone and get a ticket number.'],
   ['Walk in on time', 'Follow your place live and arrive when it is nearly your turn.'],
 ];
+// What a customer gets. A third entry names a perk that is shown only when at least one shop
+// offers it: 'offer' (a member discount) or 'tryon' (the haircut try-on).
+const perks: [string, string, string?][] = [
+  ['See the wait before you leave home', 'Open any shop’s page to see how busy it is right now. You do not need an account for this.'],
+  ['Join the queue from your phone', 'Take a ticket number wherever you are, and come in when it is nearly your turn.'],
+  ['Follow your place live', 'Watch your place move up, press “Running late” to hold it a little longer, or leave the queue at any time.'],
+  ['One account for every shop', 'Sign in once with Google or your email. The same account works at every barber shop on ChairQueue.'],
+  ['Member discount on a first visit', 'Some shops give members money off their first visit. Look for the offer on the shop’s card above.', 'offer'],
+  ['Try a haircut on your own photo', 'A premium feature at shops that offer it: pick a haircut, a fade and a beard style, and see it on your own face. Members get 3 free previews.', 'tryon'],
+  ['Your details stay yours', 'We keep your first name, email and mobile, and nothing else. You can download or delete them yourself at any time.'],
+];
 const gets = [
   ['Your own website', 'Your name, your colors, your prices and opening hours.'],
   ['A live queue', 'Customers join from their phones. Walk-ins are added in one tap.'],
@@ -22,8 +33,8 @@ const gets = [
 <Base title={`${product.name}: skip the wait at your barber`} description={`${product.name} shows how busy your barber is right now and lets you join the queue from your phone.`} themeColor="#f5f4f0">
   <main id="main" class="ui cq" data-home data-shops={JSON.stringify(shops.map((s) => s.id))}>
     <header class="cq__top">
-      <a class="cq__logo" href={`${base}/`}><i>CQ</i>{product.name}</a>
-      <nav aria-label="Main"><a href="#partners">Barber shops</a><a href="#barbers">For barbers</a><a class="u-btn u-btn--sm" href={`${base}/account/`}>Sign in</a></nav>
+      <a class="cq__logo" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" />{product.name}</a>
+      <nav aria-label="Main"><a href="#partners">Barber shops</a><a href="#customers">For customers</a><a href="#barbers">For barbers</a><a class="u-btn u-btn--sm" href={`${base}/account/`}>Sign in</a></nav>
     </header>
 
     <section class="cq__hero">
@@ -60,13 +71,32 @@ const gets = [
       </ol>
     </section>
 
+    <section class="cq__block" id="customers" aria-labelledby="cq-cust">
+      <p class="u-label">For customers</p>
+      <h2 id="cq-cust">A free account, and what it gets you</h2>
+      <p class="cq__sub">Anyone can see how busy a shop is. To take a place in the queue you need a free ChairQueue account. It takes about a minute, and you only do it once.</p>
+      <ul class="cq__gets">
+        {perks.map(([t, d, only]) => <li class="u-panel" data-perk={only} hidden={Boolean(only)}><h3>{t}</h3><p>{d}</p></li>)}
+      </ul>
+      <div class="u-panel cq__need">
+        <h3>What we ask for when you sign up</h3>
+        <ul>
+          <li><b>Your first name</b>, so the barber knows who is next.</li>
+          <li><b>Your email</b>, or your Google account, to sign in.</li>
+          <li><b>Your mobile number</b>, so the shop can reach you about your place in the queue.</li>
+        </ul>
+        <p class="u-hint">Nothing else: no date of birth, no home address, no card details. <a class="u-link" href={`${base}/privacy/`}>Privacy notice</a></p>
+      </div>
+      <div class="cq__cta"><a class="u-btn u-btn--primary u-btn--lg" href={`${base}/account/`}>Create my free account</a><a class="u-btn u-btn--lg" href="#partners">Find a barber shop</a></div>
+    </section>
+
     <section class="cq__block cq__biz" id="barbers" aria-labelledby="cq-biz">
       <p class="u-label">For barber shops</p>
       <h2 id="cq-biz">Everything a walk-in shop needs, in one place</h2>
       <ul class="cq__gets">
         {gets.map(([t, d]) => <li class="u-panel"><h3>{t}</h3><p>{d}</p></li>)}
       </ul>
-      <div class="cq__cta"><a class="u-btn u-btn--primary u-btn--lg" href={product.byUrl} rel="noopener" target="_blank">Talk to {product.by}</a></div>
+      <div class="cq__cta"><a class="u-btn u-btn--primary u-btn--lg cq__talk" href={product.byUrl} rel="noopener" target="_blank"><img src={`${base}/brand/sna-tech-icon.svg`} alt="" width="28" height="28" />Talk to {product.by}</a></div>
     </section>
 
     <footer class="u-home__foot">
@@ -81,6 +111,7 @@ const gets = [
 <script>
   import { boardView, type Board } from '../lib/board';
   import { fetchBoards, pickBoard } from '../lib/store';
+  import { shopInfo } from '../lib/shops';
 
   const root = document.querySelector<HTMLElement>('[data-home]')!;
   const ids = JSON.parse(root.dataset.shops!) as string[];
@@ -95,10 +126,16 @@ const gets = [
       const c = root.querySelector<HTMLElement>(`[data-shop="${x.id}"]`)!;
       say(c.querySelector('[data-n="headline"]'), x.open ? x.v.headline : '—');
       say(c.querySelector('[data-n="unit"]'), x.open ? x.v.unit : '');
-      say(c.querySelector('[data-n="label"]'), x.open ? x.v.label : 'Queue not open yet today');
+      say(c.querySelector('[data-n="label"]'), x.open ? x.v.label : 'Online queue not started yet');
       c.querySelector<HTMLElement>('[data-best]')!.hidden = x.id !== best;
     }
   };
+  // A perk that only some shops offer is listed only while at least one shop offers it.
+  const perks = () => root.querySelectorAll<HTMLElement>('[data-perk]').forEach((el) => {
+    el.hidden = !ids.some((id) => (el.dataset.perk === 'offer' ? shopInfo(id).offer : shopInfo(id).tryOn) > 0);
+  });
+  perks();
+  document.addEventListener('hb-shops', perks);
   const refresh = async () => { const got = await fetchBoards(); if (got) cloud = got; paint(); };
   refresh();
   setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, 60_000);
@@ -109,7 +146,6 @@ const gets = [
   .cq > * { width: var(--wide); margin-inline: auto; }
   .cq__top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1rem; }
   .cq__logo { display: inline-flex; align-items: center; gap: .6rem; font: 800 1.35rem/1 var(--display); letter-spacing: -.03em; color: var(--text); text-decoration: none; }
-  .cq__logo i { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 12px; background: var(--grad); color: #fff; font: 800 .9rem/1 var(--display); font-style: normal; box-shadow: 0 10px 22px -10px rgb(var(--a1-c) / .9); }
   .cq__top nav { display: flex; align-items: center; gap: .3rem 1.1rem; font-size: .92rem; font-weight: 650; }
   .cq__top nav a:not(.u-btn) { color: var(--muted); text-decoration: none; }
   .cq__top nav a:not(.u-btn):hover { color: var(--text); }
@@ -119,6 +155,8 @@ const gets = [
   .cq__hero h1 span { background: linear-gradient(110deg, #7c3aed, #be185d 50%, #c2410c); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .12em; display: inline-block; }
   .cq__lead { max-width: 36rem; font-size: clamp(1.05rem, 2.4vw, 1.3rem); color: var(--muted); }
   .cq__cta { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .4rem; }
+  .cq__talk { gap: .65rem; }
+  .cq__talk img { width: 1.75rem; height: 1.75rem; border-radius: 7px; display: block; }
   .cq__block { display: grid; gap: .7rem; padding-block: clamp(1.6rem, 5vw, 3rem); }
   .cq__block h2 { font: 800 clamp(1.7rem, 5.5vw, 2.6rem)/1.05 var(--display); letter-spacing: -.035em; margin-bottom: .6rem; }
   .cq__shops { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
@@ -135,6 +173,11 @@ const gets = [
   .cq__steps h3, .cq__gets h3 { font: 750 1.15rem/1.2 var(--display); letter-spacing: -.02em; }
   .cq__steps p, .cq__gets p { color: var(--muted); font-size: .95rem; }
   .cq__n { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--grad); color: #fff; font: 800 1.05rem/1 var(--display); box-shadow: 0 10px 22px -10px rgb(var(--a1-c) / .9); }
+  .cq__sub { max-width: 40rem; color: var(--muted); font-size: 1.05rem; margin-bottom: .4rem; }
+  .cq__need { display: grid; gap: .7rem; }
+  .cq__need h3 { font: 750 1.15rem/1.2 var(--display); letter-spacing: -.02em; }
+  .cq__need ul { display: grid; gap: .45rem; padding-left: 1.2rem; color: var(--muted); }
+  .cq__need b { color: var(--text); }
   .cq__gets li { border-left: 4px solid transparent; background: linear-gradient(var(--s1), var(--s1)) padding-box, var(--grad) border-box; }
   .u-home__foot { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; margin-top: 1rem; padding-block: 1.2rem 2rem; border-top: 1px solid var(--line); font-size: .88rem; }
   .u-home__foot .u-link { color: var(--muted); }

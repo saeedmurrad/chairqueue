@@ -10,10 +10,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <main id="main" class="ui">
     <div class="u-phone u-prose">
       <header class="u-shopbar">
-        <a class="u-brand" href={`${base}/`}><i>CQ</i><span><b>ChairQueue</b><small>Privacy notice</small></span></a>
+        <a class="u-brand" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" /><span><b>ChairQueue</b><small>Privacy notice</small></span></a>
       </header>
       <h1>Privacy notice</h1>
-      <p class="u-hint">Last updated 28 November 2026</p>
+      <p class="u-hint">Last updated 29 November 2026</p>
 
       <section class="u-panel">
         <h2>What we keep</h2>
@@ -51,10 +51,22 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         </ul>
       </section>
 
+      <section class="u-panel" id="try-on">
+        <h2>Trying a haircut on your photo</h2>
+        <p>Some shops let members see a haircut on their own photo. It is optional, and nothing here happens unless you choose to use it.</p>
+        <ul>
+          <li><b>Your photo</b> is sent, with the haircut you picked, to an AI picture service (fal.ai, which uses a Google model) to make the preview. That service is outside the UK. We ask it not to keep your photo or the picture. If you ask to see the side and back, the picture of your new look is sent the same way; that view is the AI’s impression, because it has never seen the back of your head.</li>
+          <li><b>ChairQueue does not store</b> your photo or the picture. They exist on your own phone while the page is open, and you can save the picture yourself.</li>
+          <li><b>We keep a count</b> of how many previews you have used, and when you first agreed to this. The count is kept so that the free previews cannot be claimed twice; it holds no photo and no name.</li>
+          <li><b>The haircut you pick</b> (its name only, for example “Skin fade”) is shown to your barber with your ticket, if you press “I want this one”. It is removed with your ticket.</li>
+          <li>Use a photo of yourself only, and only if you are 18 or over.</li>
+        </ul>
+      </section>
+
       <section class="u-panel">
         <h2>Your choices</h2>
         <p>On <a class="u-link" href={`${base}/account/`}>My account</a> you can see and correct your details, download a copy of everything we hold about you, or delete your account.</p>
-        <p>You can also ask the barber shop whose queue you joined. The shops on ChairQueue are listed on the <a class="u-link" href={`${base}/#partners`}>front page</a>. ChairQueue is provided to those shops by <a class="u-link" href="https://snatech.co.uk" rel="noopener">SNATECH</a>.</p>
+        <p>You can also ask the barber shop whose queue you joined. The shops on ChairQueue are listed on the <a class="u-link" href={`${base}/#partners`}>front page</a>. ChairQueue is provided to those shops by <a class="u-link" href="https://snatech.co.uk" rel="noopener">SNA Tech</a>.</p>
         <p>If you are unhappy with how your details are handled, you can complain to the Information Commissioner’s Office at <a class="u-link" href="https://ico.org.uk/make-a-complaint/" rel="noopener">ico.org.uk</a>.</p>
       </section>
 

@@ -180,6 +180,10 @@ main { overflow-x: clip; }
 .live__big b { font-family: var(--display); font-weight: var(--dw, 600); font-size: clamp(4.2rem, 13vw, 8.5rem); letter-spacing: -.03em; }
 .live__big small { font-family: var(--display); font-size: clamp(1.4rem, 3.5vw, 2.4rem); color: var(--muted); }
 .live__range { position: relative; color: var(--muted); font-size: 1rem; }
+/* Shown while staff have not started today's online queue (the shop itself may well be open). */
+/* Before the queue starts only the message shows, so it takes the middle rather than half the panel. */
+.live__grid:has(> .live__floor[hidden]) { grid-template-columns: minmax(0, 44rem); justify-content: center; }
+.live__off { position: relative; max-width: 34rem; margin-top: .8rem; color: var(--text); font-size: 1.08rem; line-height: 1.5; }
 .live__range span { color: var(--text); font-weight: 600; }
 .live__meter { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; margin-top: 1.6rem; }
 .live__meter i { position: relative; display: block; height: .7rem; border-radius: 999px; background: color-mix(in srgb, var(--text) 14%, transparent); overflow: hidden; }
@@ -389,6 +393,10 @@ main { overflow-x: clip; }
 [hidden] { display: none !important; }
 /* The maker's credit at the foot of every page. */
 .madeby { margin: 0; padding: 1.1rem 1rem calc(1.1rem + env(safe-area-inset-bottom)); text-align: center; font: 500 .8rem/1.4 'Inter Variable', system-ui, sans-serif; letter-spacing: .01em; color: #4d5650; background: #f5f4f0; }
-.madeby a { color: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+/* The credit shows SNA Tech's own logo: the navy one on light pages, the white one on the dark shop websites. */
+.madeby { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .45rem .7rem; }
+.madeby a { display: inline-flex; border-radius: 6px; }
+.madeby a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.madeby img { display: block; height: 1.9rem; width: auto; }
 body[class] .madeby { background: var(--bg); color: var(--muted); }
 @media (max-width: 999px) { body:has(.u-tabbar) .madeby { padding-bottom: 5.6rem; } }

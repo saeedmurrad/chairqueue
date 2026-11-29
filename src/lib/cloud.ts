@@ -42,15 +42,16 @@ export function watchBoard(shop: string, cb: (b: Board | null, live: boolean) =>
     (snap) => cb(snap.exists() ? cleanBoard(snap.data()) : null, !snap.metadata.fromCache),
     () => onError?.());
 }
-export type Names = Record<string, { name: string; at: number }>;
+export type Names = Record<string, { name: string; at: number; want: string }>;
 export function watchNames(shop: string, cb: (names: Names) => void, onError?: () => void): () => void {
   return onSnapshot(collection(fb().db, 'boards', shop, 'names'), (snap) => {
     const m: Names = {};
-    snap.forEach((d) => { m[d.id] = { name: String(d.data().name ?? ''), at: Number(d.data().at ?? 0) }; });
+    snap.forEach((d) => { m[d.id] = { name: String(d.data().name ?? ''), at: Number(d.data().at ?? 0), want: String(d.data().want ?? '').slice(0, 80) }; });
     cb(m);
   }, () => onError?.());
 }
-export const setName = (shop: string, id: string, name: string) => setDoc(doc(fb().db, 'boards', shop, 'names', id), { name: name.slice(0, 24), at: Date.now() });
+// `want` is the haircut the customer picked on the try-on page, shown to the barber with the name.
+export const setName = (shop: string, id: string, name: string, want = '') => setDoc(doc(fb().db, 'boards', shop, 'names', id), { name: name.slice(0, 24), at: Date.now(), ...(want ? { want: want.slice(0, 80) } : {}) });
 export const dropName = (shop: string, id: string) => deleteDoc(doc(fb().db, 'boards', shop, 'names', id));
 
 // ---------- saving ----------
@@ -306,7 +307,9 @@ export async function exportMine(shops: string[]): Promise<Record<string, unknow
     const t = b.exists() ? cleanBoard(b.data()).t[u.uid] : undefined;
     if (t) tickets[shop] = t;
   }
-  return { exportedAt: new Date().toISOString(), account: { email: u.email, signInMethods: u.providerData.map((x) => x.providerId), created: u.metadata.creationTime, lastSignIn: u.metadata.lastSignInTime }, details: await loadProfile(), ticketsToday: tickets };
+  const tries: Record<string, unknown> = {};
+  await getDocs(collection(db, 'tryonUsers', u.uid, 'months')).then((snap) => snap.forEach((d) => { tries[d.id] = d.data(); }), () => { /* none */ });
+  return { exportedAt: new Date().toISOString(), account: { email: u.email, signInMethods: u.providerData.map((x) => x.providerId), created: u.metadata.creationTime, lastSignIn: u.metadata.lastSignInTime }, details: await loadProfile(), ticketsToday: tickets, haircutTryOnCounts: tries };
 }
 // "Delete my account": gives up any place in a queue, removes the customer's details and then
 // the sign-in itself. Firebase asks for a recent sign-in before it will remove the sign-in.
@@ -320,6 +323,8 @@ export async function deleteMine(shops: string[]): Promise<void> {
     if (t && t.s !== 'chair') await updateDoc(ref, { [`t.${u.uid}`]: deleteField(), updatedAt: Date.now() }).catch(() => { /* the shop clears it at the end of the day */ });
     await deleteDoc(doc(db, 'boards', shop, 'names', u.uid)).catch(() => { /* nothing stored */ });
   }
+  // Old monthly counts of haircut previews. The database keeps the running total, so the free previews cannot be claimed twice.
+  await getDocs(collection(db, 'tryonUsers', u.uid, 'months')).then((snap) => Promise.all(snap.docs.map((d) => deleteDoc(d.ref).catch(() => { /* this month's */ }))), () => { /* none */ });
   await deleteDoc(doc(db, 'customers', u.uid));
   await deleteUser(u);
 }
@@ -332,12 +337,43 @@ export async function moneyShops(all: string[]): Promise<string[]> {
   if (who.role === 'owner') return all;
   return who.role === 'staff' && who.staff?.role === 'admin' ? all.filter((s) => s === who.staff!.shop) : [];
 }
-export type ShopDetails = { name: string; place: string; phone: string; hours: string; directionsUrl: string; offer: number };
+export type ShopDetails = { name: string; place: string; phone: string; hours: string; directionsUrl: string; offer: number; tryOn: number; tryCap: number };
+const within = (x: number, max: number) => Math.min(max, Math.max(0, Math.round(x) || 0));
 export const saveShopDetails = (shop: string, d: ShopDetails) => setDoc(doc(fb().db, 'shops', shop), {
-  name: d.name.trim().slice(0, 40), place: d.place.trim().slice(0, 160), phone: d.phone.trim().slice(0, 24), hours: d.hours.trim().slice(0, 200), directionsUrl: d.directionsUrl.trim().slice(0, 300), offer: Math.min(50, Math.max(0, Math.round(d.offer) || 0)), updatedAt: Date.now(),
+  name: d.name.trim().slice(0, 40), place: d.place.trim().slice(0, 160), phone: d.phone.trim().slice(0, 24), hours: d.hours.trim().slice(0, 200), directionsUrl: d.directionsUrl.trim().slice(0, 300), offer: within(d.offer, 50), tryOn: within(d.tryOn, 20), tryCap: within(d.tryCap, 5000), updatedAt: Date.now(),
 });
 // Whether this customer has already had their first-visit member discount at this shop.
 // A customer can ask about themselves; the shop's staff can ask about a customer in their queue.
 export async function memberUsed(shop: string, uid: string): Promise<boolean> {
   return (await getDoc(doc(fb().db, 'boards', shop, 'members', uid))).exists();
+}
+
+// ---------- haircut try-on ----------
+// The photo goes to ChairQueue's server function, which asks the picture service for the one
+// haircut named by `top`, `sides` and `beard` and sends the result straight back. Nothing is stored on the way.
+const monthNow = () => new Date().toISOString().slice(0, 7);
+export type TryOnResult = { image: string; used: number; free: number };
+// With `view: 'turn'`, `image` is a finished front picture and the answer is the same look from
+// the side and from behind (one picture, two panels). It counts as one preview.
+export async function tryOn(input: { shop: string; image: string; top?: string; sides?: string; beard?: string; view?: 'turn' }): Promise<TryOnResult> {
+  fb();
+  const { getFunctions, connectFunctionsEmulator, httpsCallable } = await import('firebase/functions');
+  const fns = getFunctions(getApps()[0], 'europe-west2');
+  if (useEmulator()) connectFunctionsEmulator(fns, '127.0.0.1', emulatorPorts().fn);
+  const call = httpsCallable<Record<string, unknown>, TryOnResult>(fns, 'tryOn', { timeout: 130_000 });
+  return (await call({ ...input, consent: true })).data;
+}
+// Why a try-on did not work: 'member' (no free previews left), 'shop' (the shop's monthly limit),
+// 'off', 'details', 'photo', 'signin', or 'busy' for anything else.
+export const tryOnReason = (e: unknown): string => String((e as { details?: { reason?: string } }).details?.reason ?? 'busy');
+// How many of their free previews the signed-in member has used, in total across every shop.
+export async function tryOnUsed(): Promise<number> {
+  const { auth, db } = fb();
+  const s = await getDoc(doc(db, 'tryonUsers', auth.currentUser!.uid, 'months', 'all'));
+  return Number((s.data()?.n as Record<string, number> | undefined)?.total ?? 0) || 0;
+}
+// How many try-on pictures a shop has made this month (the owner and that shop's admin).
+export async function tryOnMade(shop: string): Promise<number> {
+  const s = await getDoc(doc(fb().db, 'tryonShops', shop, 'months', monthNow()));
+  return Number(s.data()?.n ?? 0) || 0;
 }

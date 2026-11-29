@@ -20,7 +20,7 @@ const icons = {
   <main id="main" class="ui" data-desk data-base={base} data-services={JSON.stringify(services)}>
     <h1 class="sr">Queue desk</h1>
     <header class="u-top">
-      <a class="u-brand" href={`${base}/`}><i>CQ</i><span><b>ChairQueue</b><small>Queue desk</small></span></a>
+      <a class="u-brand" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" /><span><b>ChairQueue</b><small>Queue desk</small></span></a>
       <nav class="u-seg" aria-label="Which shop">
         {shops.map((s, i) => <button type="button" data-tab={s.id} aria-pressed={i === 0 ? 'true' : 'false'}><span data-s={`${s.id}:name`}>{s.name}</span></button>)}
       </nav>
@@ -288,7 +288,7 @@ const icons = {
         const mins = c.mins ?? 0, late = mins > cut;
         return `<article class="u-chair is-busy${late ? ' is-late' : ''}${c.calling ? ' is-calling' : ''}">
           <p class="u-num u-chair__num">${c.n}</p>
-          <div class="u-chair__who">${avatar}<b>${who}</b><small>Chair ${c.chair} · ${esc(nm)}</small></div>
+          <div class="u-chair__who">${avatar}<b>${who}</b><small>Chair ${c.chair} · ${esc(nm)}${desk.want(tab, c.tid!) ? ` · wants ${esc(desk.want(tab, c.tid!))}` : ''}</small></div>
           <div class="u-bar"><i style="width:${Math.min(100, Math.round(mins / cut * 100))}%"></i></div>
           <p class="u-chair__meta"><span>${c.calling ? 'Called just now' : `${mins} min so far`}</span><span>${late ? `${mins - cut} min over` : `${cut - mins} min left`}</span></p>
           <div class="u-chair__act"><button type="button" class="u-btn u-btn--primary" data-finish="${c.id}">Finish</button>${more}</div>

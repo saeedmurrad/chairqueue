@@ -28,6 +28,7 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
         <a class="u-banner u-banner--link" data-elsewhere hidden></a>
         <a class="u-banner u-banner--link u-banner--tip" data-suggest hidden></a>
         <p class="u-offer" data-offer hidden></p>
+        <a class="u-banner u-banner--link u-banner--tip u-tryon" data-tryon-link data-s-show={`${shop.id}:tryOn`} href={`${base}/try/${shop.id}/`} hidden><b>New: try a haircut on your own photo</b><span>See the cut before the chair. Members get 3 free previews.</span></a>
         <p class="u-banner u-banner--note" data-live="note" hidden></p>
         <div data-ticket aria-live="polite" hidden></div>
 
@@ -141,6 +142,7 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
   import { signInHtml, wireSignIn } from '../../lib/signin';
   import { shopInfo, shopName } from '../../lib/shops';
   import { TICKET_KEY, actLocal, esc, fetchBoards, metresBetween, newId, onDeviceChange, pickBoard, read, setLocalName, write, type Mine } from '../../lib/store';
+  import { wantFor } from '../../lib/tryon';
 
   const root = document.querySelector<HTMLElement>('[data-queue-page]')!;
   const shop = root.dataset.queuePage!;
@@ -159,7 +161,7 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
   const ARRIVE_M = 150;
   const JOIN_HINT = atDoor ? 'You’re at the shop: take a ticket and you go straight into the line.' : joinHint.textContent!;
   const CLOSED = 'Online joining is not open at this shop right now. Walk in, or call the shop.';
-  const NOT_YET = 'The shop has not opened today’s queue yet. Walk in, or try again a little later.';
+  const NOT_YET = 'The shop has not started today’s online queue yet. Walk in as normal, or try again a little later.';
   const FULL = 'The queue is full right now. Please try again in a little while.';
 
   let cloud: Record<string, Board> = {};
@@ -389,8 +391,8 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
     paintWait(view, cur.board.updatedAt, pending, now);
     if (!pending && cur.source === 'closed') {
       // The shop has not opened today's queue: say that, plainly.
-      root.querySelectorAll('[data-live="label"]').forEach((el) => say(el, 'Not open yet'));
-      root.querySelectorAll('[data-live="range"]').forEach((el) => say(el, 'The queue opens when the shop opens'));
+      root.querySelectorAll('[data-live="label"]').forEach((el) => say(el, 'Queue not started yet'));
+      root.querySelectorAll('[data-live="range"]').forEach((el) => say(el, 'Walk in as normal, or check back shortly'));
     }
     const t = paintTicket(now);
     paintLine(view, pending, t.id);
@@ -552,7 +554,7 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
         api ??= await import('../../lib/cloud');
         const r = await api.actCustomer(shop, (b, id, now) => (b.t[id] ? b : join(b, id, now, eta, src)));
         cloud = { ...cloud, [shop]: r.board };
-        api.setName(shop, r.id, name).catch(() => { /* the number still works without a name */ });
+        api.setName(shop, r.id, name, wantFor(shop)).catch(() => { /* the number still works without a name */ });
         m = { shop, id: r.id, name, src: 'cloud', at: Date.now() };
       } else {
         const id = newId('l');

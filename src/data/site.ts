@@ -293,7 +293,7 @@ export const shops: Shop[] = [
   { id: 'rivergate', path: 'rivergate-barbers', name: 'Rivergate Barbers', area: 'Rivergate', place: 'Rivergate Shopping Centre, Peterborough', phone: '', hours: '', directionsUrl: '', geo: null, look: 'street', accent: '#c8f542' },
 ];
 // The product the shops run on, and who makes it.
-export const product = { name: 'ChairQueue', mark: 'CQ', by: 'SNATECH', byUrl: 'https://snatech.co.uk' };
+export const product = { name: 'ChairQueue', mark: 'CQ', by: 'SNA Tech', byUrl: 'https://snatech.co.uk' };
 export const shopById = (id: string) => shops.find((s) => s.id === id) ?? shops[0];
 
 export const designs = [

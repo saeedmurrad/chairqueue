@@ -16,7 +16,7 @@ export const CONNECTED = Boolean(PROJECT_ID && import.meta.env.PUBLIC_FB_API_KEY
 // Local testing only (never on the real site): add ?emulator to use the Firebase emulators.
 // Local testing only: ?emulator uses the emulators' usual ports, ?emulator=9199-8180 names
 // others (sign-in port, then database port), for when another project is using the usual ones.
-export const emulatorPorts = () => { const m = /^(\d{4,5})-(\d{4,5})$/.exec(new URLSearchParams(location.search).get('emulator') ?? ''); return { auth: m ? Number(m[1]) : 9099, fs: m ? Number(m[2]) : 8080 }; };
+export const emulatorPorts = () => { const m = /^(\d{4,5})-(\d{4,5})(?:-(\d{4,5}))?$/.exec(new URLSearchParams(location.search).get('emulator') ?? ''); return { auth: m ? Number(m[1]) : 9099, fs: m ? Number(m[2]) : 8080, fn: m?.[3] ? Number(m[3]) : 5001 }; };
 export const useEmulator = () => /^(localhost|127\.0\.0\.1|.+\.test)$/.test(location.hostname) && new URLSearchParams(location.search).has('emulator');
 
 export type Mine = { shop: string; id: string; name: string; src: 'cloud' | 'local'; at: number; seen?: TicketState };

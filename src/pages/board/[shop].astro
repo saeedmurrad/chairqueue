@@ -131,7 +131,7 @@ const qr = await QRCode.toString(joinUrl, { type: 'svg', margin: 1, errorCorrect
     note.textContent = v.note;
     note.hidden = !v.note;
     const conn = $('[data-conn]');
-    conn.textContent = source === 'cloud' ? (live && navigator.onLine ? 'Live' : 'Reconnecting…') : 'The queue opens when the shop opens';
+    conn.textContent = source === 'cloud' ? (live && navigator.onLine ? 'Live' : 'Reconnecting…') : 'Online queue not started yet today';
     conn.dataset.ok = String(source !== 'cloud' || (live && navigator.onLine));
 
     // Announce a newly called number (but not an old call that was already made before this page opened).

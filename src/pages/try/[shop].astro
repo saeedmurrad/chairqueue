@@ -1,0 +1,422 @@
+---
+// "Try a haircut": a member takes a selfie, picks a haircut, and sees it on their own photo.
+// One page per shop. It works only where the owner has switched it on, and only for
+// signed-in members. The photo is never stored: see src/lib/tryon.ts and functions/index.js.
+import '../../styles/ui.css';
+import Base from '../../layouts/Base.astro';
+import { shops, type Shop } from '../../data/site';
+import { LOOKS, TOPS, SIDES, BEARDS } from '../../lib/tryon';
+export function getStaticPaths() { return shops.map((shop) => ({ params: { shop: shop.id }, props: { shop } })); }
+interface Props { shop: Shop; }
+const { shop } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<Base noindex title={`${shop.name}: try a haircut`} description="See a haircut on your own photo before you sit in the chair." themeColor="#f5f4f0">
+  <main id="main" class="ui tr" data-accent={shop.id} data-try={shop.id} data-base={base}>
+    <div class="u-phone">
+      <header class="u-shopbar">
+        <a class="u-brand" href={`${base}/queue/${shop.id}/`}><i data-s={`${shop.id}:initials`}>{shop.name.split(' ').map((w) => w[0]).join('').slice(0, 2)}</i><span><b data-s={`${shop.id}:name`}>{shop.name}</b><small>Try a haircut</small></span></a>
+        <a class="u-link" href={`${base}/queue/${shop.id}/`}>The queue</a>
+      </header>
+
+      <section class="tr__hero">
+        <p class="tr__kicker">Premium feature · 3 free previews</p>
+        <h1>See the cut <span>before the chair.</span></h1>
+        <p class="tr__lead">Take a selfie, pick a haircut, and see it on your own face in about 15 seconds.</p>
+        <p class="u-chip u-chip--ok u-chip--plain tr__left" data-left hidden></p>
+      </section>
+
+      <p class="u-status" data-status role="status" aria-live="polite">One moment…</p>
+
+      <section class="u-panel" data-step="off" hidden>
+        <div class="u-h"><h2>Not at this shop yet</h2></div>
+        <p class="u-hint">Trying a haircut on your photo is not switched on at <span data-s={`${shop.id}:name`}>{shop.name}</span>.</p>
+        <a class="u-btn u-btn--primary u-btn--block" href={`${base}/queue/${shop.id}/`}>Back to the queue</a>
+      </section>
+
+      <section class="u-panel tr__paid" data-step="paid" hidden>
+        <div class="u-h"><h2>You have used your 3 free previews</h2></div>
+        <p>More previews are a paid feature, coming in the ChairQueue app.</p>
+        <p class="u-hint">Your free previews were a taster, and they do not come back each month. You can still join the queue and tell your barber the look you liked.</p>
+        <a class="u-btn u-btn--primary u-btn--block" href={`${base}/queue/${shop.id}/`}>Back to the queue</a>
+      </section>
+
+      <section class="u-panel" data-step="signin" hidden>
+        <div class="u-h"><h2>Sign in to start</h2></div>
+        <p class="u-hint">Members get 3 free previews to try it. Sign in or create a free account; you only do this once.</p>
+        <div data-si-root></div>
+      </section>
+
+      <form class="u-panel u-join__form" data-step="details" data-details novalidate hidden>
+        <div class="u-h" style="margin-bottom:0"><h2>Two details first</h2></div>
+        <label class="u-field">Your first name <input class="u-input" name="name" maxlength="24" autocomplete="given-name" placeholder="e.g. Sam" /></label>
+        <label class="u-field">Mobile number <input class="u-input" name="mobile" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="e.g. 07700 900123" /></label>
+        <p class="u-hint">We keep your first name, email and mobile, and nothing else. <a class="u-link" href={`${base}/privacy/`}>Privacy notice</a></p>
+        <p class="u-msg" data-details-msg role="alert" hidden></p>
+        <button type="submit" class="u-btn u-btn--primary u-btn--lg">Save and continue</button>
+      </form>
+
+      <form class="u-panel tr__consent" data-step="consent" data-consent novalidate hidden>
+        <div class="u-h" style="margin-bottom:0"><h2>Before you start</h2></div>
+        <ul class="tr__points">
+          <li><b>Where your photo goes.</b> It is sent to an AI picture service (fal.ai, using a Google model) to make the preview. That service is outside the UK.</li>
+          <li><b>What we keep.</b> ChairQueue does not keep your photo or the picture. We keep only a count of how many previews you have used.</li>
+          <li><b>Your own face only.</b> Use a photo of yourself, and only if you are 18 or over.</li>
+          <li><b>A preview, not a promise.</b> Your real hair may come out differently. Your barber will tell you what suits your hair.</li>
+        </ul>
+        <label class="tr__tick"><input type="checkbox" name="ok" /> <span>I understand and agree. <a class="u-link" href={`${base}/privacy/#try-on`}>Privacy notice</a></span></label>
+        <p class="u-msg" data-consent-msg role="alert" hidden></p>
+        <button type="submit" class="u-btn u-btn--primary u-btn--lg">Start</button>
+      </form>
+
+      <section class="u-panel tr__photo" data-step="photo" hidden>
+        <div class="u-h"><h2>1. Your photo</h2><span>Face the camera, good light, no cap</span></div>
+        <div class="tr__frame tr__frame--empty" aria-hidden="true"><svg viewBox="0 0 64 64" width="64" height="64"><circle cx="32" cy="24" r="12" fill="none" stroke="currentColor" stroke-width="3"/><path d="M10 58c2-13 11-19 22-19s20 6 22 19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></div>
+        <div class="tr__btns">
+          <button type="button" class="u-btn u-btn--primary u-btn--lg" data-take>Take a selfie</button>
+          <button type="button" class="u-btn u-btn--lg" data-choose>Choose a photo</button>
+        </div>
+        <input type="file" accept="image/*" capture="user" data-cam hidden />
+        <input type="file" accept="image/*" data-pick hidden />
+        <p class="u-msg" data-photo-msg role="alert" hidden></p>
+      </section>
+
+      <section class="u-panel tr__style" data-step="style" hidden>
+        <div class="u-h"><h2>2. Pick a haircut</h2><button type="button" class="u-link" data-retake>Change my photo</button></div>
+        <div class="tr__mine"><img data-photo alt="Your photo" /><p class="u-hint">Tap a popular look, or build your own underneath.</p></div>
+        <h3 class="tr__sub">Popular looks</h3>
+        <div class="tr__grid" role="group" aria-label="Popular looks">
+          {LOOKS.map((s) => (
+            <button type="button" class="tr__pick" aria-pressed="false" data-look={s.id} data-look-top={s.top} data-look-sides={s.sides}>
+              <img loading="lazy" width="400" height="533" src={`${base}/tryon/${s.id}.jpg`} alt="" />
+              <span>{s.name}</span>
+            </button>
+          ))}
+        </div>
+        <p class="u-hint">The small pictures show each look made by the AI from one photo.</p>
+        <h3 class="tr__sub">Or build your own</h3>
+        <div class="tr__build">
+          <p class="tr__label" id="tr-top">On top</p>
+          <div class="tr__chips" role="radiogroup" aria-labelledby="tr-top">{TOPS.map((o) => <button type="button" class="tr__chip" role="radio" aria-checked="false" data-top={o.id}>{o.name}</button>)}</div>
+          <p class="tr__label" id="tr-sides">Sides and back (the fade)</p>
+          <div class="tr__chips" role="radiogroup" aria-labelledby="tr-sides">{SIDES.map((o) => <button type="button" class="tr__chip" role="radio" aria-checked="false" data-sides={o.id}>{o.name}</button>)}</div>
+          <p class="tr__label" id="tr-beard">Beard</p>
+          <div class="tr__chips" role="radiogroup" aria-labelledby="tr-beard">{BEARDS.map((o) => <button type="button" class="tr__chip" role="radio" aria-checked={o.id === 'keep' ? 'true' : 'false'} data-beard={o.id}>{o.name}</button>)}</div>
+          <p class="u-hint">Your beard is never changed unless you choose a beard style here. A beard style only shapes a beard you already have.</p>
+        </div>
+        <p class="u-msg" data-style-msg role="alert" hidden></p>
+        <div class="tr__dock"><p class="tr__summary" data-summary hidden></p><button type="button" class="u-btn u-btn--primary u-btn--lg u-btn--block" data-go disabled>Pick a haircut</button></div>
+      </section>
+
+      <section class="u-panel tr__work" data-step="working" hidden>
+        <div class="tr__frame tr__frame--busy"><img data-photo alt="" /><i></i></div>
+        <p class="tr__busy" role="status"><b data-work-title>Making your picture…</b><span>Usually 10 to 20 seconds. Keep this page open.</span></p>
+      </section>
+
+      <section class="u-panel tr__result" data-step="result" hidden>
+        <div class="u-h"><h2 data-result-name>Your new look</h2><span>Drag to compare</span></div>
+        <div class="tr__compare" data-compare style="--x:50%">
+          <img data-after alt="You with the new haircut" />
+          <img class="tr__before" data-photo alt="Your photo before" />
+          <i class="tr__bar" aria-hidden="true"></i>
+          <span class="tr__tag tr__tag--b" aria-hidden="true">Before</span><span class="tr__tag tr__tag--a" aria-hidden="true">After</span>
+          <input type="range" min="0" max="100" value="50" aria-label="Show more of before or after" data-slide />
+        </div>
+        <p class="u-hint">A preview made by AI, not a promise. Your barber will tell you what suits your hair.</p>
+        <div class="tr__turn" data-turn-box hidden>
+          <img data-turn-img alt="The same haircut from the side and from behind" />
+          <p class="u-hint">The side and back are the AI’s impression. It has not seen the back of your head, so use them as a guide to the cut, not as a photo of you.</p>
+        </div>
+        <p class="u-hint tr__paidnote" data-paid-note hidden>That was your last free preview. More previews are a paid feature, coming in the ChairQueue app.</p>
+        <p class="u-msg tr__ok" data-result-msg role="status" hidden></p>
+        <div class="tr__btns tr__btns--col">
+          <button type="button" class="u-btn u-btn--primary u-btn--lg" data-want>I want this one</button>
+          <a class="u-btn u-btn--lg" data-join-link href={`${base}/queue/${shop.id}/?join=1`} hidden>Join the queue</a>
+          <button type="button" class="u-btn u-btn--lg" data-turn>See the side and back</button>
+          <button type="button" class="u-btn u-btn--lg" data-another>Try another haircut</button>
+          <a class="u-btn" data-save download="my-haircut.jpg" href="#">Save the picture</a>
+          <a class="u-btn" data-save-turn download="my-haircut-side-and-back.jpg" href="#" hidden>Save the side and back</a>
+        </div>
+      </section>
+
+      <p class="u-hint tr__foot">Powered by <a class="u-link" href={`${base}/`}>ChairQueue</a>. <a class="u-link" href={`${base}/privacy/#try-on`}>Privacy</a> · <a class="u-link" href={`${base}/account/`}>My account</a></p>
+    </div>
+  </main>
+</Base>
+
+<script>
+  import { CONNECTED, fetchBoards } from '../../lib/store';
+  import { signInHtml, wireSignIn } from '../../lib/signin';
+  import { shopInfo, loadShops } from '../../lib/shops';
+  import { choiceName, photoToJpeg, rememberWant, agreed, agree, FREE_PREVIEWS, type Choice } from '../../lib/tryon';
+
+  type Api = typeof import('../../lib/cloud');
+  const root = document.querySelector<HTMLElement>('[data-try]')!;
+  const shop = root.dataset.try!;
+  const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+  const status = $('[data-status]'), left = $('[data-left]');
+  const tell = (sel: string, t: string) => { const m = $(sel); m.textContent = t; m.hidden = !t; };
+
+  let api: Api | null = null;
+  let acct: { uid: string; email: string } | null | undefined;        // undefined = not known yet
+  let profile: { name: string; mobile: string } | null | undefined;
+  let shopsLoaded = false;
+  let used = 0;
+  let photo = '';      // the customer's photo, held in memory only
+  const none = (): Choice => ({ top: '', sides: '', beard: 'keep' });
+  let choice = none();
+  const picked = () => Boolean(choice.top && choice.sides);
+  let result = '';
+  let turn = '';       // the same look from the side and from behind, once asked for
+  let turning = false;
+  let working = false;
+
+  const on = () => shopInfo(shop).tryOn > 0;
+  const remaining = () => Math.max(0, FREE_PREVIEWS - used);
+  let usedKnown = false;
+  const step = (): string => {
+    if (!CONNECTED) return 'off';
+    if (!shopsLoaded || acct === undefined) return 'wait';
+    if (!on()) return 'off';
+    if (!acct) return 'signin';
+    if (profile === undefined) return 'wait';
+    if (!profile) return 'details';
+    if (!agreed(acct.uid)) return 'consent';
+    if (working) return 'working';
+    if (result) return 'result';
+    if (!usedKnown) return 'wait'; // until the count is known, show neither the camera nor the paid message
+    if (!remaining()) return 'paid';
+    return photo ? 'style' : 'photo';
+  };
+  const render = () => {
+    const now = step();
+    root.querySelectorAll<HTMLElement>('[data-step]').forEach((el) => { el.hidden = el.dataset.step !== now; });
+    status.hidden = now !== 'wait';
+    const left3 = remaining();
+    const showLeft = Boolean(acct && profile && on()) && now !== 'off';
+    left.hidden = !showLeft;
+    if (showLeft) left.textContent = left3 ? `${left3} of ${FREE_PREVIEWS} free previews left` : 'Free previews used';
+    root.querySelectorAll<HTMLImageElement>('[data-photo]').forEach((img) => { if (photo && img.src !== photo) img.src = photo; });
+    root.querySelectorAll<HTMLElement>('[data-look]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lookTop === choice.top && b.dataset.lookSides === choice.sides)));
+    for (const k of ['top', 'sides', 'beard'] as const) root.querySelectorAll<HTMLElement>(`[data-${k}]`).forEach((b) => b.setAttribute('aria-checked', String(b.dataset[k] === choice[k])));
+    const summary = $('[data-summary]');
+    summary.hidden = !picked();
+    summary.textContent = picked() ? `Your choice: ${choiceName(choice)}` : '';
+    const go = $<HTMLButtonElement>('[data-go]');
+    go.disabled = !picked() || !left3;
+    go.textContent = !left3 ? 'Free previews used' : picked() ? 'Show me' : choice.top ? 'Now pick the sides and back' : 'Pick a look';
+    if (now === 'result') {
+      $<HTMLImageElement>('[data-after]').src = result;
+      $<HTMLAnchorElement>('[data-save]').href = result;
+      $('[data-result-name]').textContent = choiceName(choice);
+      $<HTMLButtonElement>('[data-another]').disabled = !left3;
+      $('[data-turn-box]').hidden = !turn;
+      if (turn) { $<HTMLImageElement>('[data-turn-img]').src = turn; $<HTMLAnchorElement>('[data-save-turn]').href = turn; }
+      $('[data-save-turn]').hidden = !turn;
+      const tb = $<HTMLButtonElement>('[data-turn]');
+      tb.hidden = Boolean(turn);
+      tb.disabled = turning || !left3;
+      tb.textContent = turning ? 'Making the side and back…' : left3 ? 'See the side and back (uses 1 preview)' : 'No previews left for the side and back';
+      $('[data-paid-note]').hidden = Boolean(left3);
+    }
+  };
+
+  // ---- sign-in and details ----
+  $('[data-si-root]').innerHTML = signInHtml({ create: true });
+  wireSignIn(root, { create: true });
+  const refreshUsed = async () => { try { used = await api!.tryOnUsed(); } catch { used = 0; } usedKnown = true; render(); };
+
+  if (!CONNECTED) render();
+  else {
+    loadShops().then(() => { shopsLoaded = true; render(); });
+    document.addEventListener('hb-shops', render);
+    import('../../lib/cloud').then((mod) => {
+      api = mod;
+      mod.onAccount(async (a) => {
+        acct = a ? { uid: a.uid, email: a.email } : null;
+        profile = undefined;
+        photo = ''; choice = none(); result = ''; turn = ''; used = 0; usedKnown = false; working = false;
+        render();
+        if (!a) return;
+        try { const p = await mod.loadProfile(); profile = p ? { name: p.name, mobile: p.mobile } : null; } catch { profile = null; }
+        render();
+        if (profile) refreshUsed();
+      });
+    });
+  }
+
+  $<HTMLFormElement>('[data-details]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target as HTMLFormElement);
+    const name = String(f.get('name') ?? '').trim().replace(/\s+/g, ' '), mobile = String(f.get('mobile') ?? '');
+    if (!name) return tell('[data-details-msg]', 'Please add your first name.');
+    if (!api!.validMobile(mobile)) return tell('[data-details-msg]', 'Please add a mobile number, with no letters.');
+    tell('[data-details-msg]', 'Saving…');
+    try { const p = await api!.saveProfile({ name, mobile }, null); profile = { name: p.name, mobile: p.mobile }; tell('[data-details-msg]', ''); render(); refreshUsed(); }
+    catch { tell('[data-details-msg]', 'Could not save. Check the connection and try again.'); }
+  });
+
+  $<HTMLFormElement>('[data-consent]').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!(e.target as HTMLFormElement).querySelector<HTMLInputElement>('input[name=ok]')!.checked) return tell('[data-consent-msg]', 'Tick the box to agree, or go back to the queue.');
+    tell('[data-consent-msg]', '');
+    agree(acct!.uid);
+    render();
+  });
+
+  // ---- the photo ----
+  const cam = $<HTMLInputElement>('[data-cam]'), pick = $<HTMLInputElement>('[data-pick]');
+  const usePhoto = async (input: HTMLInputElement) => {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    tell('[data-photo-msg]', '');
+    try { photo = await photoToJpeg(file); result = ''; render(); }
+    catch { tell('[data-photo-msg]', 'That file could not be opened as a photo. Try another one.'); }
+  };
+  cam.addEventListener('change', () => usePhoto(cam));
+  pick.addEventListener('change', () => usePhoto(pick));
+
+  // ---- making the picture ----
+  const WHY: Record<string, string> = {
+    member: 'You have used your 3 free previews. More previews are a paid feature, coming in the ChairQueue app.',
+    shop: 'This shop has made all its pictures for this month. Please try again next month.',
+    off: 'This shop has switched haircut try-on off.',
+    photo: 'That photo could not be used. Try a clear photo of your own face, looking at the camera.',
+    details: 'Add your first name and mobile first.',
+    signin: 'Sign in first.',
+    busy: 'The picture could not be made. Your preview was not used. Please try again.',
+  };
+  const make = async () => {
+    if (working || !picked() || !photo) return;
+    working = true;
+    tell('[data-style-msg]', '');
+    $('[data-work-title]').textContent = `Making: ${choiceName(choice).toLowerCase()}…`;
+    render();
+    try {
+      const r = await api!.tryOn({ shop, ...choice, image: photo });
+      result = r.image;
+      turn = '';
+      used = r.used;
+      tell('[data-result-msg]', '');
+      $('[data-join-link]').hidden = true;
+      $<HTMLButtonElement>('[data-want]').hidden = false;
+      $<HTMLInputElement>('[data-slide]').value = '50';
+      $('[data-compare]').style.setProperty('--x', '50%');
+    } catch (e) {
+      const why = api!.tryOnReason(e);
+      tell('[data-style-msg]', WHY[why] ?? WHY.busy);
+      if (why === 'member' || why === 'shop') await refreshUsed();
+    }
+    working = false;
+    render();
+    if (result) window.scrollTo({ top: 0 });
+  };
+  const seeTurn = async () => {
+    if (turning || turn || !result) return;
+    turning = true;
+    tell('[data-result-msg]', '');
+    render();
+    try { const r = await api!.tryOn({ shop, view: 'turn', image: result }); turn = r.image; used = r.used; }
+    catch (e) {
+      const why = api!.tryOnReason(e);
+      tell('[data-result-msg]', WHY[why] ?? WHY.busy);
+      if (why === 'member' || why === 'shop') await refreshUsed();
+    }
+    turning = false;
+    render();
+  };
+  const want = async () => {
+    rememberWant(shop, choice);
+    const btn = $<HTMLButtonElement>('[data-want]');
+    btn.disabled = true;
+    let inQueue = false;
+    try {
+      const boards = await fetchBoards();
+      inQueue = Boolean(boards?.[shop]?.t?.[acct!.uid]);
+      if (inQueue) await api!.setName(shop, acct!.uid, profile!.name, choiceName(choice));
+    } catch { inQueue = false; }
+    btn.disabled = false;
+    btn.hidden = true;
+    $('[data-join-link]').hidden = inQueue;
+    tell('[data-result-msg]', inQueue ? `Saved. Your barber will see “Wants: ${choiceName(choice)}” with your number.` : `Saved. Join the queue and your barber will see “Wants: ${choiceName(choice)}”.`);
+  };
+
+  root.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    const look = t.closest<HTMLElement>('[data-look]'), part = t.closest<HTMLElement>('[data-top], [data-sides], [data-beard]');
+    if (look) { choice = { ...choice, top: look.dataset.lookTop!, sides: look.dataset.lookSides! }; tell('[data-style-msg]', ''); render(); }
+    else if (part) { choice = { ...choice, ...(part.dataset.top ? { top: part.dataset.top } : part.dataset.sides ? { sides: part.dataset.sides } : { beard: part.dataset.beard! }) }; tell('[data-style-msg]', ''); render(); }
+    else if (t.closest('[data-take]')) cam.click();
+    else if (t.closest('[data-choose]')) pick.click();
+    else if (t.closest('[data-retake]')) { photo = ''; render(); }
+    else if (t.closest('[data-go]')) make();
+    else if (t.closest('[data-another]')) { result = ''; turn = ''; render(); }
+    else if (t.closest('[data-turn]')) seeTurn();
+    else if (t.closest('[data-want]')) want();
+  });
+  $<HTMLInputElement>('[data-slide]').addEventListener('input', (e) => $('[data-compare]').style.setProperty('--x', `${(e.target as HTMLInputElement).value}%`));
+</script>
+
+<style is:global>
+  .tr .u-phone { display: grid; gap: 1rem; }
+  .tr__hero { display: grid; gap: .6rem; padding-block: .6rem .2rem; }
+  .tr__kicker { justify-self: start; padding: .35rem .85rem; border-radius: 999px; background: rgb(var(--a1-c) / .1); color: var(--a1); font-size: .78rem; font-weight: 750; letter-spacing: .04em; }
+  .tr__hero h1 { font: 800 clamp(2.1rem, 9vw, 3.2rem)/1 var(--display); letter-spacing: -.045em; }
+  .tr__hero h1 span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; display: inline-block; padding-bottom: .1em; }
+  .tr__lead { color: var(--muted); font-size: 1.05rem; max-width: 30rem; }
+  .tr__left { justify-self: start; }
+  .tr .u-panel { display: grid; gap: .9rem; }
+  .tr .u-h { margin-bottom: 0; }
+  .tr__points { display: grid; gap: .7rem; padding: 0; list-style: none; font-size: .95rem; color: var(--muted); }
+  .tr__points b { color: var(--text); }
+  .tr__points li { padding-left: 1.5rem; position: relative; }
+  .tr__points li::before { content: ''; position: absolute; left: 0; top: .45em; width: .7rem; height: .7rem; border-radius: 50%; background: var(--grad); }
+  .tr__tick { display: flex; gap: .7rem; align-items: flex-start; font-weight: 650; }
+  .tr__tick input { width: 1.4rem; height: 1.4rem; flex: none; accent-color: var(--a1); margin-top: .1rem; }
+  .tr__frame { position: relative; aspect-ratio: 3 / 4; width: min(100%, 17rem); margin-inline: auto; border-radius: 22px; overflow: hidden; background: var(--tint, #f1eefc); }
+  .tr__frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tr__frame--empty { display: grid; place-items: center; color: var(--a1); border: 2px dashed rgb(var(--a1-c) / .35); }
+  .tr__frame--busy i { position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / .55) 50%, transparent 70%); background-size: 250% 100%; animation: tr-sweep 1.6s linear infinite; }
+  @keyframes tr-sweep { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+  .tr__busy { display: grid; gap: .2rem; text-align: center; }
+  .tr__busy b { font: 800 1.2rem/1.2 var(--display); letter-spacing: -.02em; }
+  .tr__busy span { color: var(--muted); font-size: .92rem; }
+  .tr__btns { display: grid; gap: .6rem; grid-template-columns: 1fr 1fr; }
+  .tr__btns--col { grid-template-columns: 1fr; }
+  .tr__mine { display: flex; align-items: center; gap: .9rem; }
+  .tr__mine img { width: 4.2rem; height: 5.6rem; object-fit: cover; border-radius: 14px; flex: none; }
+  .tr__grid { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fill, minmax(8.2rem, 1fr)); }
+  .tr__pick { display: grid; gap: .45rem; padding: .35rem .35rem .6rem; border-radius: 18px; border: 2px solid var(--line); background: var(--s1); color: var(--text); font: 650 .86rem/1.2 var(--body, inherit); text-align: center; cursor: pointer; transition: transform .15s, border-color .15s, box-shadow .15s; }
+  .tr__pick img { width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 13px; display: block; }
+  .tr__pick:hover { transform: translateY(-2px); }
+  .tr__pick[aria-pressed='true'] { border-color: transparent; background: linear-gradient(var(--s1), var(--s1)) padding-box, var(--grad) border-box; box-shadow: 0 16px 34px -18px rgb(var(--a1-c) / .8); }
+  .tr__pick:focus-visible { outline: 3px solid rgb(var(--a1-c) / .5); outline-offset: 2px; }
+  .tr__sub { font: 800 1.05rem/1.2 var(--display); letter-spacing: -.02em; margin-top: .3rem; }
+  .tr__build { display: grid; gap: .55rem; }
+  .tr__label { font-size: .8rem; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-top: .35rem; }
+  .tr__chips { display: flex; flex-wrap: wrap; gap: .45rem; }
+  .tr__chip { padding: .55rem .9rem; min-height: 2.75rem; border-radius: 999px; border: 2px solid var(--line); background: var(--s1); color: var(--text); font: 650 .9rem/1 var(--body, inherit); cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
+  .tr__chip[aria-checked='true'] { border-color: transparent; background: var(--grad); color: #fff; box-shadow: 0 10px 22px -12px rgb(var(--a1-c) / .9); }
+  .tr__chip:focus-visible { outline: 3px solid rgb(var(--a1-c) / .5); outline-offset: 2px; }
+  /* The choice and the button sit in one solid bar pinned to the bottom of the screen, so the
+     button never lies on top of the pictures: the list scrolls away underneath the bar. */
+  .tr__dock { --pad: clamp(1rem, 2.4vw, 1.4rem); position: sticky; bottom: 0; z-index: 2; display: grid; gap: .55rem; margin: .3rem calc(var(--pad) * -1) calc(var(--pad) * -1); padding: .8rem var(--pad) calc(.8rem + env(safe-area-inset-bottom, 0px)); background: var(--s1); border-top: 1px solid var(--line); border-radius: 0 0 21px 21px; box-shadow: 0 -16px 26px -20px rgb(0 0 0 / .35); }
+  .tr__summary { margin: 0; font-size: .92rem; font-weight: 700; color: var(--text); }
+  .tr__compare { position: relative; width: min(100%, 24rem); margin-inline: auto; border-radius: 22px; overflow: hidden; background: #000; touch-action: pan-y; box-shadow: 0 30px 60px -30px rgb(var(--a1-c) / .7); }
+  .tr__compare img { display: block; width: 100%; height: auto; }
+  .tr__compare .tr__before { position: absolute; inset: 0; height: 100%; object-fit: cover; clip-path: inset(0 calc(100% - var(--x)) 0 0); }
+  .tr__bar { position: absolute; top: 0; bottom: 0; left: var(--x); width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / .25); pointer-events: none; }
+  .tr__bar::after { content: '‹ ›'; position: absolute; top: 50%; left: 50%; translate: -50% -50%; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: #fff; color: #14161a; display: grid; place-items: center; font: 800 1rem/1 var(--display); box-shadow: 0 6px 18px rgb(0 0 0 / .35); }
+  .tr__tag { position: absolute; top: .7rem; padding: .25rem .6rem; border-radius: 999px; background: rgb(0 0 0 / .55); color: #fff; font-size: .72rem; font-weight: 700; pointer-events: none; }
+  .tr__tag--b { left: .7rem; } .tr__tag--a { right: .7rem; }
+  .tr__compare input[type='range'] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+  .tr__turn { display: grid; gap: .5rem; }
+  .tr__turn img { display: block; width: 100%; height: auto; border-radius: 18px; box-shadow: 0 24px 50px -28px rgb(var(--a1-c) / .7); }
+  .tr__ok { color: var(--ok, #0a7d4f); font-weight: 650; }
+  .tr__paid p { margin: 0; }
+  .tr__paid p:not(.u-hint) { font-weight: 700; font-size: 1.05rem; }
+  .tr__paidnote { font-weight: 650; color: var(--text); }
+  .tr__foot { text-align: center; padding-bottom: 1.5rem; }
+  @media (prefers-reduced-motion: reduce) { .tr__frame--busy i { animation: none; } .tr__pick, .tr__pick:hover { transition: none; transform: none; } }
+</style>

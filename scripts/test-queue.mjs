@@ -315,9 +315,9 @@ try {
   await tap(PO, '[data-acct="out"]');
   ok(await waitText(PO, '#account', /Sign in to change prices/) && await gone(PO, '#editor') && await gone(PO, '#publish'), 'prices: signing out hides the editor again straight away');
   const TO = await open(out, '/board/kings/?emulator', TV, 'closed-tv');
-  ok(await waitText(TO, '[data-conn]', /opens when the shop opens/), 'not open: a shop with no queue today shows that on its TV, not a demo', await txt(TO, '[data-conn]'));
+  ok(await waitText(TO, '[data-conn]', /Online queue not started yet today/), 'not open: a shop with no queue today shows that on its TV, not a demo', await txt(TO, '[data-conn]'));
   const CO = await open(out, '/queue/kings/?join=1&emulator', PHONE, 'closed-customer');
-  ok(await waitText(CO, '[data-join-hint]', /not opened today’s queue yet/) && await CO.$eval('[data-join]', (b) => b.disabled) && !(await CO.$eval('#join-dialog', (d) => d.open)), 'not open: a customer cannot join a shop whose queue is not open', await txt(CO, '[data-join-hint]'));
+  ok(await waitText(CO, '[data-join-hint]', /not started today’s online queue yet/) && await CO.$eval('[data-join]', (b) => b.disabled) && !(await CO.$eval('#join-dialog', (d) => d.open)), 'not open: a customer cannot join a shop whose queue is not open', await txt(CO, '[data-join-hint]'));
   ok(/^Sign in$/.test(await txt(CO, '[data-acct-btn]')) && (await CO.$eval('[data-acct-btn]', (a) => a.getAttribute('href'))).endsWith('/account/'), 'customer: a "Sign in" button is always at the top of the page', await txt(CO, '[data-acct-btn]'));
   const WO = await open(out, '/hampton-barbers/?emulator', LAPTOP, 'website');
   ok(await waitText(WO, '#live [data-live="ago"]', /Updated/) && !/Example|demo/i.test(await txt(WO, '#live .live__head')), 'website: shows the real queue, with no example status', await txt(WO, '#live [data-live="ago"]'));

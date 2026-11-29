@@ -10,7 +10,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <main id="main" class="ui" data-account data-base={base} data-shops={JSON.stringify(shops.map((s) => s.id))}>
     <div class="u-phone">
       <header class="u-shopbar">
-        <a class="u-brand" href={`${base}/`}><i>CQ</i><span><b>ChairQueue</b><small>My account</small></span></a>
+        <a class="u-brand" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" /><span><b>ChairQueue</b><small>My account</small></span></a>
         <a class="u-link" href={`${base}/#partners`}>Barber shops</a>
       </header>
       <h1 class="u-acc__h">My account</h1>

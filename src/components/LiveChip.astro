@@ -13,6 +13,6 @@ const v = closed(now);
 <a class:list={['lchip', `lchip--${design}`, cls]} href="#live" data-live-root={shop} data-level={v.level} aria-label="Live wait time. See how busy the shop is, or join the queue">
   <span class="lchip__live"><i aria-hidden="true"></i>Live</span>
   <span class="lchip__wait"><b data-live="headline">{v.headline}</b><small data-live="unit">{v.unit}</small></span>
-  <span class="lchip__meta"><strong data-live="label">{v.label}</strong><span class="lchip__counts"><span data-live="free">{v.freeChairs}</span> free · <span data-live="waiting">{v.waiting}</span> waiting · <u>Join the queue</u></span></span>
+  <span class="lchip__meta"><strong data-live="label">{v.label}</strong><span class="lchip__counts" data-queue-on hidden><span data-live="free">{v.freeChairs}</span> free · <span data-live="waiting">{v.waiting}</span> waiting · <u>Join the queue</u></span><span class="lchip__counts" data-queue-off>Walk in as normal · <u>See the queue</u></span></span>
   <span class="lchip__go" aria-hidden="true">→</span>
 </a>

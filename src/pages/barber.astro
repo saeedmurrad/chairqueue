@@ -13,7 +13,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
   <main id="main" class="ui" data-barber-app data-base={base} data-shops={JSON.stringify(shops.map((s) => ({ id: s.id, name: s.name })))} data-services={JSON.stringify(services)}>
     <div class="u-phone">
       <h1 class="sr">Barber panel</h1>
-      <header class="u-me" data-who><span class="u-avatar u-avatar--lg">CQ</span><span><b>Barber panel</b><small>ChairQueue</small></span></header>
+      <header class="u-me" data-who><img class="u-avatar u-avatar--lg cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" /><span><b>Barber panel</b><small>ChairQueue</small></span></header>
       <p class="u-status" id="bp-status" role="status" aria-live="polite">Loading…</p>
 
       <section class="u-panel u-stack" data-setup hidden></section>
@@ -54,7 +54,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
   const statusEl = $('#bp-status'), whoEl = $('[data-who]'), setupEl = $('[data-setup]'), chairEl = $('[data-chair]'), todayEl = $('[data-today]'), dockEl = $('[data-dock]');
   const waitingEl = $('[data-waiting]'), queueEl = $('[data-queue]'), summaryEl = $('[data-summary]'), account = $('#bp-account');
   const fill = (el: HTMLElement, html: string) => { if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; } };
-  const plainHead = '<span class="u-avatar u-avatar--lg">CQ</span><span><b>Barber panel</b><small>ChairQueue</small></span>';
+  const plainHead = `<img class="u-avatar u-avatar--lg cq-mark" src="${import.meta.env.BASE_URL.replace(/\/$/, '')}/brand/chairqueue-icon.svg" alt="" /><span><b>Barber panel</b><small>ChairQueue</small></span>`;
 
   // Which shop and barber this phone belongs to. Remembered, so the panel opens ready to use.
   type Me = { shop: string; id: string };
@@ -159,6 +159,8 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
     const next = v.line.find((x) => x.s === 'here');
     const cut = cutMinutes(b);
     const quiet = (label: string, attr: string) => `<button type="button" class="u-btn u-btn--quiet" ${attr}>${label}</button>`;
+    // The haircut the customer picked on the try-on page, if they picked one.
+    const wantLine = (id: string) => { const w = desk.want(me.shop, id); return w ? `<p class="u-hero__want" data-want>Wants: <b>${esc(w)}</b></p>` : ''; };
     let hero: string, dock: string;
     if (state === 'off') {
       hero = '<span class="u-label">Not working</span><p class="u-hero__big">You’re off shift</p><p class="u-hero__time">Customers are not sent to your chair.</p>';
@@ -169,7 +171,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
       const mins = mine.mins ?? 0;
       hero = `<span class="u-label">In your chair</span>
         <div class="u-ring${mins > cut ? ' is-late' : ''}" style="--p:${Math.min(1, mins / cut).toFixed(2)}"><b class="u-num">${mine.n}</b></div>
-        <p class="u-hero__who">${esc(nm)}</p>
+        <p class="u-hero__who">${esc(nm)}</p>${wantLine(mine.tid!)}
         <p class="u-hero__time">${mine.calling ? 'Called just now' : `${mins} min so far`} · usual ${cut}</p>`;
       dock = `<button type="button" class="u-btn u-btn--primary u-btn--lg u-btn--block" data-finish>Finish and take payment</button>
         <div>${quiet('Didn’t come', `data-noshow="${mine.tid}"`)}${quiet('Undo call', `data-uncall="${mine.tid}"`)}</div>`;
@@ -180,7 +182,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
       const nm = desk.name(me.shop, next.id) || (b.t[next.id]?.src === 'desk' ? 'Walk-in' : 'Online customer');
       hero = `<span class="u-label">Next for you</span>
         <div class="u-ring" style="--p:0"><b class="u-num">${next.n}</b></div>
-        <p class="u-hero__who">${esc(nm)}</p>
+        <p class="u-hero__who">${esc(nm)}</p>${wantLine(next.id)}
         <p class="u-hero__time"><span class="u-chip u-chip--ok">In the shop</span></p>`;
       dock = `<button type="button" class="u-btn u-btn--go u-btn--lg u-btn--block" data-call>Call number ${next.n}</button>
         <div>${quiet('Take a break', 'data-brk="on"')}${quiet('End my shift', 'data-shift="off"')}</div>`;
