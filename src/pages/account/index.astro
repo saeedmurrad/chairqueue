@@ -1,30 +1,74 @@
 ---
-// "My account" for customers: see and correct their details, download everything held about
-// them, sign out, or delete the account. Staff use the same sign-in but manage nothing here.
+// "My account": where everyone lands after signing in. It always says clearly that the
+// sign-in worked, what (if anything) is still needed, and what to do next:
+//   a customer   → add first name and mobile once, then pick a barber shop and join its queue
+//   the owner    → straight to the owner's panel, the desk, the takings and the prices
+//   shop staff   → straight to their barber panel or their shop's desk
+// Underneath: the customer's own details, a copy of everything held about them, sign out, delete.
 import '../../styles/ui.css';
 import Base from '../../layouts/Base.astro';
 import { shops } from '../../data/site';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-<Base noindex title="ChairQueue: my account" description="See, correct, download or delete the details ChairQueue holds about you." themeColor="#f5f4f0">
-  <main id="main" class="ui" data-account data-base={base} data-shops={JSON.stringify(shops.map((s) => s.id))}>
+<Base noindex title="ChairQueue: my account" description="Sign in to ChairQueue, join a barber shop’s queue, and see, correct, download or delete your details." themeColor="#f5f4f0">
+  <main id="main" class="ui ac" data-account data-base={base} data-shops={JSON.stringify(shops.map((s) => ({ id: s.id, path: s.path })))}>
     <div class="u-phone">
       <header class="u-shopbar">
         <a class="u-brand" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" /><span><b>ChairQueue</b><small>My account</small></span></a>
         <a class="u-link" href={`${base}/#partners`}>Barber shops</a>
       </header>
-      <h1 class="u-acc__h">My account</h1>
+      <h1 class="sr">My account</h1>
       <p class="u-status" data-status role="status" aria-live="polite">Loading…</p>
 
-      <section class="u-panel" data-signed-out hidden>
-        <div class="u-h"><h2>Sign in</h2></div>
+      <section class="u-panel ac__out" data-signed-out hidden>
+        <div class="u-h"><h2>Sign in, or create your free account</h2></div>
+        <p class="u-hint">One account works at every barber shop on ChairQueue. You need it to take a place in a queue.</p>
         <div data-si-root></div>
       </section>
 
+      <section class="u-panel ac__hello" data-hello hidden>
+        <p class="ac__tick" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg></p>
+        <div class="ac__hello-text">
+          <h2 data-hello-title aria-live="polite"></h2>
+          <p data-hello-sub></p>
+        </div>
+        <ol class="ac__steps" data-steps aria-label="Getting started">
+          <li data-step-in class="is-done"><i>1</i>Sign in</li>
+          <li data-step-details><i>2</i>Your details</li>
+          <li data-step-go><i>3</i>Join a queue</li>
+        </ol>
+      </section>
+
+      <section class="u-panel ac__staff" data-staff hidden>
+        <div class="u-h"><h2 data-staff-title></h2></div>
+        <p class="u-hint" data-staff-sub></p>
+        <div class="ac__links" data-staff-links></div>
+      </section>
+
+      <section class="u-panel ac__next" data-next hidden>
+        <div class="u-h"><h2>What would you like to do?</h2><span>Pick a barber shop</span></div>
+        <ul class="ac__shops">
+          {shops.map((s) => (
+            <li data-shop={s.id} data-accent={s.id}>
+              <div class="ac__shop-top">
+                <span><b data-s={`${s.id}:name`}>{s.name}</b><small data-n="label">Checking the queue…</small></span>
+                <span class="ac__wait"><b class="u-num" data-n="headline">…</b><small data-n="unit"></small></span>
+              </div>
+              <div class="ac__shop-acts">
+                <a class="u-btn u-btn--primary" data-n="go" href={`${base}/queue/${s.id}/?join=1`}>Join the queue</a>
+                <a class="u-btn" href={`${base}/${s.path}/`}>Website</a>
+                <a class="u-btn" href={`${base}/try/${s.id}/`} data-s-show={`${s.id}:tryOn`} hidden>Try a haircut</a>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <form class="u-panel u-join__form" data-details novalidate hidden>
-        <div class="u-h" style="margin-bottom:0"><h2>My details</h2></div>
-        <label class="u-field">First name <input class="u-input" name="name" maxlength="24" autocomplete="given-name" /></label>
-        <label class="u-field">Mobile number <input class="u-input" name="mobile" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" /></label>
+        <div class="u-h" style="margin-bottom:0"><h2 data-details-title>My details</h2></div>
+        <p class="u-hint" data-details-why hidden>The shop uses these to know who is next and to reach you about your place in the queue. You only do this once.</p>
+        <label class="u-field">First name <input class="u-input" name="name" maxlength="24" autocomplete="given-name" placeholder="e.g. Sam" /></label>
+        <label class="u-field">Mobile number <input class="u-input" name="mobile" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="e.g. 07700 900123" /></label>
         <label class="u-field">Email <input class="u-input" name="email" type="email" readonly /></label>
         <p class="u-hint">This is everything we hold about you: no date of birth, no address, no card details. If you do not sign in for 24 months, we remove them. <a class="u-link" href={`${base}/privacy/`}>Privacy notice</a></p>
         <p class="u-msg" data-msg role="alert" hidden></p>
@@ -36,48 +80,142 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <button type="button" class="u-btn" data-download>Download my details</button>
         <button type="button" class="u-btn" data-out>Sign out</button>
         <button type="button" class="u-btn u-btn--danger" data-delete>Delete my account</button>
-        <p class="u-hint">Deleting removes your details and your sign-in, and gives up any place you hold in a queue. It cannot be undone.</p>
+        <p class="u-hint" data-delete-hint>Deleting removes your details and your sign-in, and gives up any place you hold in a queue. It cannot be undone.</p>
+        <p class="u-hint" data-staff-hint hidden>This is a staff login, so it cannot be deleted here. The owner removes staff logins on the Queue desk, under Barbers.</p>
       </section>
     </div>
   </main>
 </Base>
 
 <script>
+  import { boardView, type Board } from '../../lib/board';
   import { signInHtml, wireSignIn } from '../../lib/signin';
-  import { CONNECTED, TICKET_KEY, write } from '../../lib/store';
+  import { CONNECTED, TICKET_KEY, esc, fetchBoards, pickBoard, write } from '../../lib/store';
+  import { shopName } from '../../lib/shops';
 
   const root = document.querySelector<HTMLElement>('[data-account]')!;
-  const shops = JSON.parse(root.dataset.shops!) as string[];
+  const base = root.dataset.base!;
+  const shops = JSON.parse(root.dataset.shops!) as { id: string; path: string }[];
+  const ids = shops.map((s) => s.id);
   const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
-  const status = $('[data-status]'), out = $('[data-signed-out]'), form = $<HTMLFormElement>('[data-details]'), tools = $('[data-tools]'), msg = $('[data-msg]');
+  const status = $('[data-status]'), out = $('[data-signed-out]'), hello = $('[data-hello]'), staffEl = $('[data-staff]');
+  const form = $<HTMLFormElement>('[data-details]'), next = $('[data-next]'), tools = $('[data-tools]'), msg = $('[data-msg]');
   const field = (n: string) => form.querySelector<HTMLInputElement>(`input[name=${n}]`)!;
-  const tell = (t: string) => { msg.textContent = t; msg.hidden = !t; };
+  const tell = (t: string, good = false) => { msg.textContent = t; msg.hidden = !t; msg.classList.toggle('is-ok', good); };
+  const say = (el: Element | null, t: string) => { if (el && el.textContent !== t) el.textContent = t; };
   $('[data-si-root]').innerHTML = signInHtml({ create: true });
   wireSignIn(root, { create: true });
 
+  // The shop the visitor came from (…/account/?shop=kings) is listed first.
+  const from = new URLSearchParams(location.search).get('shop') ?? '';
+  if (ids.includes(from)) { const li = $(`[data-shop="${from}"]`); li.parentElement!.prepend(li); }
+
+  // ---- how busy each shop is, for "what would you like to do?" ----
+  let boards: Record<string, Board> = {};
+  const paintShops = () => {
+    const now = Date.now();
+    for (const id of ids) {
+      const li = $(`[data-shop="${id}"]`);
+      const got = pickBoard(id, boards[id]);
+      const open = got.source === 'cloud';
+      const v = boardView(got.board, now);
+      say(li.querySelector('[data-n="label"]'), open ? v.label : 'Online queue not started yet');
+      say(li.querySelector('[data-n="headline"]'), open ? v.headline : '');
+      say(li.querySelector('[data-n="unit"]'), open ? v.unit : '');
+      say(li.querySelector('[data-n="go"]'), open ? 'Join the queue' : 'See the queue');
+    }
+  };
+  const refreshShops = async () => { const got = await fetchBoards(); if (got) boards = got; paintShops(); };
+
   if (!CONNECTED) status.textContent = 'Accounts are not available on this copy of the site.';
   else import('../../lib/cloud').then((api) => {
+    type Who = Awaited<ReturnType<typeof api.whoAmI>>;
+    let email = '';
     let profile: Awaited<ReturnType<typeof api.loadProfile>> = null;
+    let who: Who = { role: 'none', staff: null };
+    let justSaved = false;
+
+    const link = (href: string, label: string, primary = false) => `<a class="u-btn${primary ? ' u-btn--primary' : ''}" href="${base}${href}">${label}</a>`;
+    // Everything on the page follows from who is signed in and whether their details are saved.
+    const render = () => {
+      const isOwner = who.role === 'owner', isStaff = who.role === 'staff' && Boolean(who.staff);
+      const works = isOwner || isStaff;
+      const ready = Boolean(profile);
+      hello.hidden = false;
+      hello.classList.toggle('is-todo', !works && !ready);
+      say($('[data-hello-title]'), works
+        ? (isOwner ? 'You are signed in as the owner' : `You are signed in, ${who.staff!.name}`)
+        : ready ? `${justSaved ? 'Details saved. ' : ''}You are all set, ${profile!.name}` : 'You are signed in. One more step');
+      say($('[data-hello-sub]'), works
+        ? `Signed in as ${email}. Your screens are just below.`
+        : ready ? `Signed in as ${email}. Pick a barber shop below to join its queue.` : `Signed in as ${email}. Add your first name and mobile below, then you can join a queue.`);
+      $('[data-steps]').hidden = works;
+      $('[data-step-details]').className = ready ? 'is-done' : 'is-now';
+      $('[data-step-go]').className = ready ? 'is-now' : '';
+
+      staffEl.hidden = !works;
+      if (isOwner) {
+        say($('[data-staff-title]'), 'Your ChairQueue screens');
+        say($('[data-staff-sub]'), 'You own this ChairQueue. Everything for all three shops is here.');
+        $('[data-staff-links]').innerHTML = link('/super/', 'Owner’s panel', true) + link('/admin/live/', 'Queue desk') + link('/admin/reports/', 'Takings and reports') + link('/admin/', 'Prices') + link('/barber/', 'Barber panel');
+      } else if (isStaff) {
+        const s = who.staff!;
+        const what = s.role === 'admin' ? 'shop admin' : s.role === 'barber' ? 'barber' : 'front desk';
+        say($('[data-staff-title]'), `Your screens at ${shopName(s.shop)}`);
+        say($('[data-staff-sub]'), `This login is the ${what} at ${shopName(s.shop)}.`);
+        $('[data-staff-links]').innerHTML = (s.role === 'barber' ? link('/barber/', 'My barber panel', true) + link(`/admin/live/?shop=${esc(s.shop)}`, 'Queue desk') : link(`/admin/live/?shop=${esc(s.shop)}`, 'Queue desk', true) + link('/barber/', 'Barber panel'))
+          + (s.role === 'admin' ? link(`/admin/reports/?shop=${esc(s.shop)}`, 'Takings and reports') : '');
+      }
+
+      // Staff and the owner do not need customer details; a customer does.
+      form.hidden = works && !ready;
+      say($('[data-details-title]'), ready ? 'My details' : 'Step 2: your details');
+      $('[data-details-why]').hidden = ready;
+      say($('[data-save]'), ready ? 'Save my details' : 'Save and continue');
+      next.hidden = !ready;
+      tools.hidden = false;
+      $('[data-delete]').hidden = $('[data-delete-hint]').hidden = works;
+      $('[data-staff-hint]').hidden = !works;
+      say($('[data-staff-hint]'), isOwner ? 'This is the owner’s login, so it cannot be deleted here.' : 'This is a staff login, so it cannot be deleted here. The owner removes staff logins on the Queue desk, under Barbers.');
+      $('[data-download]').hidden = works && !ready;
+    };
+
     api.onAccount(async (a) => {
       out.hidden = Boolean(a);
-      form.hidden = tools.hidden = !a;
+      hello.hidden = staffEl.hidden = form.hidden = next.hidden = tools.hidden = true;
+      justSaved = false;
       tell('');
-      if (!a) { status.textContent = 'Sign in to see your details.'; return; }
+      if (!a) { status.hidden = false; status.textContent = 'Sign in to see your account.'; return; }
+      email = a.email;
+      status.hidden = false;
       status.textContent = `Signed in as ${a.email}.`;
       field('email').value = a.email;
-      try { profile = await api.loadProfile(); } catch { profile = null; }
+      [profile, who] = await Promise.all([api.loadProfile().catch(() => null), api.whoAmI().catch(() => ({ role: 'none', staff: null }) as Who)]);
       field('name').value = profile?.name ?? '';
       field('mobile').value = profile?.mobile ?? '';
-      if (!profile) tell('Add your first name and mobile number to be able to join a queue.');
+      render();
+      status.hidden = true; // the confirmation just below says it, once
+      refreshShops();
     });
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = field('name').value.trim(), mobile = field('mobile').value;
       if (!name) return tell('Please add your first name.');
       if (!api.validMobile(mobile)) return tell('Please add a mobile number the shop can reach you on, for example 07700 900123.');
-      try { profile = await api.saveProfile({ name, mobile }, profile); field('mobile').value = profile.mobile; tell('Saved.'); }
-      catch { tell('Could not save. Check your connection and try again.'); }
+      const first = !profile;
+      tell('Saving…');
+      try {
+        profile = await api.saveProfile({ name, mobile }, profile);
+        field('mobile').value = profile.mobile;
+        justSaved = true;
+        tell(first ? 'Saved. You can now join a queue.' : 'Saved. Your details are up to date.', true);
+        render();
+        // Say it where it cannot be missed: the top of the page, with what to do next.
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch { tell('Could not save. Check your connection and try again.'); }
     });
+
     root.addEventListener('click', async (e) => {
       const t = (e.target as HTMLElement).closest<HTMLElement>('button');
       if (!t) return;
@@ -85,29 +223,61 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       else if ('download' in t.dataset) {
         try {
           const a = document.createElement('a');
-          a.href = URL.createObjectURL(new Blob([JSON.stringify(await api.exportMine(shops), null, 2)], { type: 'application/json' }));
+          a.href = URL.createObjectURL(new Blob([JSON.stringify(await api.exportMine(ids), null, 2)], { type: 'application/json' }));
           a.download = 'chairqueue-my-details.json';
           a.click();
           URL.revokeObjectURL(a.href);
-          tell('Your details were downloaded as a file.');
+          tell('Your details were downloaded as a file.', true);
+          form.hidden = false;
         } catch { tell('Could not prepare the file. Check your connection and try again.'); }
       } else if ('delete' in t.dataset) {
         if (!confirm('Delete your account and everything we hold about you? This cannot be undone.')) return;
         try {
-          await api.deleteMine(shops);
+          await api.deleteMine(ids);
           write(TICKET_KEY, null);
+          status.hidden = false;
           status.textContent = 'Your account and details have been deleted.';
         } catch (err) {
+          form.hidden = false;
           tell(String((err as { code?: string }).code).includes('requires-recent-login')
             ? 'Your details were removed. To remove the sign-in itself, sign out, sign in again and press Delete my account once more.'
             : 'Could not delete the account. Check your connection and try again.');
         }
       }
     });
+    setInterval(() => { if (document.visibilityState === 'visible' && !next.hidden) refreshShops(); }, 60_000);
   });
 </script>
 
 <style is:global>
-  .u-acc__h { font: 800 clamp(1.7rem, 6vw, 2.2rem)/1.05 var(--display); letter-spacing: -.035em; }
+  .ac .u-phone { display: grid; gap: 1rem; }
+  .ac .u-status { margin: 0; }
   [data-account] .u-shopbar > a.u-link { flex: none; font-size: .85rem; color: var(--muted); }
+  .ac__out { display: grid; gap: .8rem; }
+  /* The answer to "did it work?": a green tick, a plain sentence, and where you are in three steps. */
+  .ac__hello { display: grid; grid-template-columns: auto 1fr; gap: .9rem 1rem; align-items: center; border: 2px solid rgb(var(--ok-c) / .45); background: linear-gradient(rgb(var(--ok-c) / .07), rgb(var(--ok-c) / .07)), var(--s1); }
+  .ac .u-msg.is-ok { color: rgb(var(--ok-c)); border-color: rgb(var(--ok-c) / .4); background: rgb(var(--ok-c) / .08); }
+  .ac__tick { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: rgb(var(--ok-c)); color: #fff; margin: 0; }
+  .ac__hello h2 { font: 800 clamp(1.25rem, 5vw, 1.6rem)/1.15 var(--display); letter-spacing: -.03em; }
+  .ac__hello-text p { margin: .25rem 0 0; color: var(--muted); font-size: .95rem; }
+  .ac__hello.is-todo { border-color: rgb(var(--a1-c) / .5); background: linear-gradient(rgb(var(--a1-c) / .06), rgb(var(--a1-c) / .06)), var(--s1); }
+  .ac__steps { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; padding: 0; margin: 0; list-style: none; }
+  .ac__steps li { display: flex; align-items: center; gap: .45rem; padding: .5rem .6rem; border-radius: 12px; background: rgb(var(--tint) / .05); color: var(--muted); font-size: .8rem; font-weight: 700; min-width: 0; }
+  .ac__steps i { display: grid; place-items: center; flex: none; width: 1.45rem; height: 1.45rem; border-radius: 50%; background: rgb(var(--tint) / .12); font: 800 .75rem/1 var(--display); font-style: normal; }
+  .ac__steps .is-done { color: rgb(var(--ok-c)); background: rgb(var(--ok-c) / .1); }
+  .ac__steps .is-done i { background: rgb(var(--ok-c)); color: #fff; }
+  .ac__steps .is-now { color: var(--text); background: rgb(var(--a1-c) / .12); box-shadow: inset 0 0 0 2px rgb(var(--a1-c) / .55); }
+  .ac__steps .is-now i { background: var(--grad); color: #fff; }
+  .ac__staff { display: grid; gap: .7rem; }
+  .ac__links, .ac__shop-acts { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .ac__next { display: grid; gap: .8rem; }
+  .ac__shops { display: grid; gap: .7rem; padding: 0; margin: 0; list-style: none; }
+  .ac__shops li { display: grid; gap: .7rem; padding: .9rem; border-radius: 18px; border: 2px solid transparent; background: linear-gradient(var(--s1), var(--s1)) padding-box, var(--grad) border-box; }
+  .ac__shop-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; }
+  .ac__shop-top b { display: block; font: 800 1.15rem/1.15 var(--display); letter-spacing: -.025em; }
+  .ac__shop-top small { display: block; color: var(--muted); font-size: .85rem; margin-top: .15rem; }
+  .ac__wait { display: flex; align-items: baseline; gap: .25rem; flex: none; }
+  .ac__wait b { font-size: 1.6rem; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .ac__wait small { margin: 0; font-weight: 700; }
+  @media (max-width: 359px) { .ac__steps { grid-template-columns: 1fr; } }
 </style>

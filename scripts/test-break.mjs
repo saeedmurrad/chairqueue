@@ -259,7 +259,7 @@ try {
   ok(await waitText(M, '[data-msg]', /mobile number/), 'my account: a bad mobile number is refused', await txt(M, '[data-msg]'));
   await setValue(M, '[data-details] input[name=mobile]', '07700 900000');
   await submit(M, '[data-details]');
-  ok(await waitText(M, '[data-msg]', /^Saved\.$/), 'my account: a corrected mobile number is saved', await txt(M, '[data-msg]'));
+  ok(await waitText(M, '[data-msg]', /^Saved\. Your details are up to date\.$/), 'my account: a corrected mobile number is saved', await txt(M, '[data-msg]'));
   await tap(M, '[data-download]');
   ok(await waitText(M, '[data-msg]', /downloaded as a file/), 'my account: "Download my details" prepares the file', await txt(M, '[data-msg]'));
   const before = (await tickets()).length;

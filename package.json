@@ -20,7 +20,8 @@
     "test:signedout": "firebase emulators:exec --only auth,firestore --project hampton-barbers \"node scripts/test-signedout.mjs\"",
     "test:break": "firebase emulators:exec --only auth,firestore --project hampton-barbers \"node scripts/test-break.mjs .check\"",
     "coverage": "c8 --reporter=text --include='src/lib/board.ts' --include='src/lib/sales.ts' sh -c \"node scripts/test-board.mjs > /dev/null && node scripts/test-sales.mjs > /dev/null\"",
-    "test:tryon": "firebase emulators:exec --only auth,firestore,functions --project hampton-barbers \"node scripts/test-tryon.mjs\""
+    "test:tryon": "firebase emulators:exec --only auth,firestore,functions --project hampton-barbers \"node scripts/test-tryon.mjs\"",
+    "test:account": "firebase emulators:exec --only auth,firestore --project hampton-barbers \"node scripts/test-account.mjs\""
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.6",

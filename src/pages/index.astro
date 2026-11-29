@@ -34,7 +34,7 @@ const gets = [
   <main id="main" class="ui cq" data-home data-shops={JSON.stringify(shops.map((s) => s.id))}>
     <header class="cq__top">
       <a class="cq__logo" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" />{product.name}</a>
-      <nav aria-label="Main"><a href="#partners">Barber shops</a><a href="#customers">For customers</a><a href="#barbers">For barbers</a><a class="u-btn u-btn--sm" href={`${base}/account/`}>Sign in</a></nav>
+      <nav aria-label="Main"><a href="#partners">Barber shops</a><a href="#customers">For customers</a><a href="#barbers">For barbers</a><a class="u-btn u-btn--sm" data-acct href={`${base}/account/`}>Sign in</a></nav>
     </header>
 
     <section class="cq__hero">
@@ -87,7 +87,7 @@ const gets = [
         </ul>
         <p class="u-hint">Nothing else: no date of birth, no home address, no card details. <a class="u-link" href={`${base}/privacy/`}>Privacy notice</a></p>
       </div>
-      <div class="cq__cta"><a class="u-btn u-btn--primary u-btn--lg" href={`${base}/account/`}>Create my free account</a><a class="u-btn u-btn--lg" href="#partners">Find a barber shop</a></div>
+      <div class="cq__cta"><a class="u-btn u-btn--primary u-btn--lg" data-acct-cta href={`${base}/account/`}>Create my free account</a><a class="u-btn u-btn--lg" href="#partners">Find a barber shop</a></div>
     </section>
 
     <section class="cq__block cq__biz" id="barbers" aria-labelledby="cq-biz">
@@ -110,7 +110,7 @@ const gets = [
 
 <script>
   import { boardView, type Board } from '../lib/board';
-  import { fetchBoards, pickBoard } from '../lib/store';
+  import { fetchBoards, pickBoard, read } from '../lib/store';
   import { shopInfo } from '../lib/shops';
 
   const root = document.querySelector<HTMLElement>('[data-home]')!;
@@ -130,6 +130,8 @@ const gets = [
       c.querySelector<HTMLElement>('[data-best]')!.hidden = x.id !== best;
     }
   };
+  // Someone already signed in on this device is offered their account, not asked to sign in again.
+  if (read('hb-signed-v1')) { say(root.querySelector('[data-acct]'), 'My account'); say(root.querySelector('[data-acct-cta]'), 'Go to my account'); }
   // A perk that only some shops offer is listed only while at least one shop offers it.
   const perks = () => root.querySelectorAll<HTMLElement>('[data-perk]').forEach((el) => {
     el.hidden = !ids.some((id) => (el.dataset.perk === 'offer' ? shopInfo(id).offer : shopInfo(id).tryOn) > 0);

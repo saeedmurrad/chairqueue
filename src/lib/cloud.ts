@@ -5,7 +5,7 @@ import { getAuth, connectAuthEmulator, signInWithEmailAndPassword, signOut, onAu
 import { getFirestore, connectFirestoreEmulator, doc, collection, onSnapshot, runTransaction, setDoc, deleteDoc, deleteField, getDoc, getDocs, query, where, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { cleanBoard, londonDay, openToday, QueueError, type Board } from './board';
 import { cleanRules, cleanSale, type PayRules, type Sale } from './sales';
-import { useEmulator, emulatorPorts } from './store';
+import { useEmulator, emulatorPorts, write } from './store';
 
 const cfg = {
   apiKey: import.meta.env.PUBLIC_FB_API_KEY, authDomain: import.meta.env.PUBLIC_FB_AUTH_DOMAIN,
@@ -230,7 +230,13 @@ export async function loadBarberDay(shop: string, b: string, day: string): Promi
 // ---------- accounts: one sign-in for everyone (owner, staff and customers) ----------
 export type Account = { uid: string; email: string; name: string };
 export function onAccount(cb: (a: Account | null) => void) {
-  return onAuthStateChanged(fb().auth, (u) => cb(u && !u.isAnonymous ? { uid: u.uid, email: u.email ?? '', name: u.displayName ?? '' } : null));
+  return onAuthStateChanged(fb().auth, (u) => {
+    const a = u && !u.isAnonymous ? { uid: u.uid, email: u.email ?? '', name: u.displayName ?? '' } : null;
+    // A note on this device that someone is signed in, so pages that do not load the sign-in
+    // code (the front page) can still say "My account" instead of "Sign in". It holds no details.
+    write('hb-signed-v1', a ? 1 : null);
+    cb(a);
+  });
 }
 export async function googleSignIn() {
   const p = new GoogleAuthProvider();
