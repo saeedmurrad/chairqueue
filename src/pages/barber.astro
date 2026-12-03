@@ -124,6 +124,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
     if (takingsFor !== `${desk.email()}|${desk.role()}|${me.shop}|${me.id}`) loadTakings();
     const out = desk.connected && !desk.email();
     const working = !out && Boolean(s) && !desk.loading(me.shop) && desk.role() !== 'none';
+    root.classList.toggle('is-working', working); // the laptop layout spreads out only once the panel is in use
     setupEl.hidden = working || out;
     chairEl.hidden = todayEl.hidden = waitingEl.hidden = dockEl.hidden = !working;
     // Only a shared phone can switch barber; a barber's own login always opens on their own profile.
@@ -262,3 +263,20 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
   setInterval(draw, 15_000);
   setInterval(loadTakings, 120_000);
 </script>
+
+<style is:global>
+  /* Laptop or shop tablet in landscape: your chair, your day and your buttons on the left, the
+     people waiting on the right. Signing in and choosing who you are stay one small column. */
+  @media (min-width: 960px) {
+    [data-barber-app].is-working .u-phone { width: min(100%, 74rem); padding: 1.6rem 2rem 2.5rem; grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr auto auto; grid-template-areas: 'who who' 'status status' 'chair wait' 'today wait' 'dock wait' 'acct acct' 'links links'; column-gap: 2rem; row-gap: 0; align-items: start; }
+    [data-barber-app].is-working .u-phone > * { margin-bottom: 1rem; }
+    [data-barber-app].is-working [data-who] { grid-area: who; }
+    [data-barber-app].is-working #bp-status { grid-area: status; }
+    [data-barber-app].is-working [data-chair] { grid-area: chair; }
+    [data-barber-app].is-working [data-today] { grid-area: today; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    [data-barber-app].is-working [data-dock] { grid-area: dock; position: static; margin: 0 0 1rem; padding: 0; background: none; }
+    [data-barber-app].is-working [data-waiting] { grid-area: wait; }
+    [data-barber-app].is-working #bp-account { grid-area: acct; }
+    [data-barber-app].is-working .u-phone > p.u-hint { grid-area: links; }
+  }
+</style>

@@ -86,4 +86,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .u-prose ul { display: grid; gap: .45rem; }
   .u-prose li { position: relative; padding-left: 1.1rem; }
   .u-prose li::before { content: ''; position: absolute; left: .15rem; top: .6em; width: .35rem; height: .35rem; border-radius: 50%; background: var(--brass); }
+  /* Laptop: a comfortable reading width (about 75 characters a line), not a phone strip. */
+  @media (min-width: 900px) {
+    .u-phone.u-prose { width: min(100%, 50rem); padding: 1.6rem 2rem 3rem; gap: 1.2rem; }
+    .u-prose h1 { font-size: 3rem; margin-top: 1rem; }
+    .u-prose .u-panel { font-size: 1.02rem; padding: 1.6rem 1.8rem; }
+    .u-prose h2 { font-size: 1.35rem; }
+  }
 </style>

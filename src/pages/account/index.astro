@@ -280,4 +280,22 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .ac__wait b { font-size: 1.6rem; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .ac__wait small { margin: 0; font-weight: 700; }
   @media (max-width: 359px) { .ac__steps { grid-template-columns: 1fr; } }
+
+  /* Laptop: the "you are signed in" banner across the top; then the barber shops (or the staff
+     links) on the left and your details and data on the right. Before that, signing in and
+     adding your details are one centred box, as on any site. */
+  @media (min-width: 960px) {
+    .ac .u-phone { width: min(100%, 72rem); padding: 1.6rem 2rem 2.5rem; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); column-gap: 1.6rem; row-gap: 1.2rem; align-items: start; }
+    .ac .u-phone > * { grid-column: 1 / -1; }
+    .ac .u-phone > :is(.ac__out, [data-details], [data-tools]) { width: min(100%, 36rem); justify-self: center; }
+    .ac__out { margin-top: clamp(1rem, 6vh, 3.5rem); }
+    .ac__hello { grid-template-columns: auto minmax(0, 1fr) minmax(0, 30rem); padding: 1.4rem 1.6rem; }
+    .ac__hello h2 { font-size: 1.75rem; }
+    .ac__steps { grid-column: 3; }
+    .ac .u-phone:has(> :is([data-next], [data-staff]):not([hidden])) > :is([data-next], [data-staff]) { grid-column: 1; grid-row: span 2; }
+    .ac .u-phone:has(> :is([data-next], [data-staff]):not([hidden])) > :is([data-details], [data-tools]) { grid-column: 2; width: auto; justify-self: stretch; }
+    .ac__shops li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 1.2rem; padding: 1rem 1.1rem; }
+    .ac__shop-top { justify-content: flex-start; gap: 1.2rem; }
+    .ac__shop-acts { flex-wrap: nowrap; }
+  }
 </style>

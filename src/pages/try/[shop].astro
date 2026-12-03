@@ -83,17 +83,20 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
       <section class="u-panel tr__style" data-step="style" hidden>
         <div class="u-h"><h2>2. Pick a haircut</h2><button type="button" class="u-link" data-retake>Change my photo</button></div>
-        <div class="tr__mine"><img data-photo alt="Your photo" /><p class="u-hint">Tap a popular look, or build your own underneath.</p></div>
-        <h3 class="tr__sub">Popular looks</h3>
-        <div class="tr__grid" role="group" aria-label="Popular looks">
-          {LOOKS.map((s) => (
-            <button type="button" class="tr__pick" aria-pressed="false" data-look={s.id} data-look-top={s.top} data-look-sides={s.sides}>
-              <img loading="lazy" width="400" height="533" src={`${base}/tryon/${s.id}.jpg`} alt="" />
-              <span>{s.name}</span>
-            </button>
-          ))}
+        <div class="tr__mine"><img data-photo alt="Your photo" /><p class="u-hint">Tap a popular look, or build your own <span class="tr__on-phone">underneath</span><span class="tr__on-laptop">below</span>.</p></div>
+        <div class="tr__looks">
+          <h3 class="tr__sub">Popular looks</h3>
+          <div class="tr__grid" role="group" aria-label="Popular looks">
+            {LOOKS.map((s) => (
+              <button type="button" class="tr__pick" aria-pressed="false" data-look={s.id} data-look-top={s.top} data-look-sides={s.sides}>
+                <img loading="lazy" width="400" height="533" src={`${base}/tryon/${s.id}.jpg`} alt="" />
+                <span>{s.name}</span>
+              </button>
+            ))}
+          </div>
+          <p class="u-hint">The small pictures show each look made by the AI from one photo.</p>
         </div>
-        <p class="u-hint">The small pictures show each look made by the AI from one photo.</p>
+        <div class="tr__side">
         <h3 class="tr__sub">Or build your own</h3>
         <div class="tr__build">
           <p class="tr__label" id="tr-top">On top</p>
@@ -106,6 +109,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         </div>
         <p class="u-msg" data-style-msg role="alert" hidden></p>
         <div class="tr__dock"><p class="tr__summary" data-summary hidden></p><button type="button" class="u-btn u-btn--primary u-btn--lg u-btn--block" data-go disabled>Pick a haircut</button></div>
+        </div>
       </section>
 
       <section class="u-panel tr__work" data-step="working" hidden>
@@ -190,6 +194,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   };
   const render = () => {
     const now = step();
+    root.dataset.now = now; // the laptop layout differs per step: see the styles below
     root.querySelectorAll<HTMLElement>('[data-step]').forEach((el) => { el.hidden = el.dataset.step !== now; });
     status.hidden = now !== 'wait';
     const left3 = remaining();
@@ -418,5 +423,63 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .tr__paid p:not(.u-hint) { font-weight: 700; font-size: 1.05rem; }
   .tr__paidnote { font-weight: 650; color: var(--text); }
   .tr__foot { text-align: center; padding-bottom: 1.5rem; }
+  /* On a phone the two wrappers do not exist for layout: their contents flow in one column. */
+  .tr__looks, .tr__side { display: contents; }
+  .tr__on-laptop { display: none; }
+
+  /* ---------- laptop and wider ---------- */
+  @media (min-width: 960px) {
+    .tr .u-phone { width: min(100%, 76rem); padding: 1.6rem 2rem 2.5rem; grid-template-columns: minmax(0, 1fr) minmax(0, 31rem); column-gap: clamp(2.5rem, 5vw, 5rem); row-gap: 1.2rem; align-items: start; }
+    .tr .u-phone > * { grid-column: 1 / -1; }
+    .tr__hero h1 { font-size: clamp(3.2rem, 5vw, 4.8rem); }
+    .tr__lead { font-size: 1.2rem; max-width: 34rem; }
+
+    /* Sign-in, details, consent, photo, waiting and "used up": the welcome on the left and the box
+       on the right, like a landing page. */
+    .tr:not([data-now='style']):not([data-now='result']) .tr__hero { grid-column: 1; grid-row: 2 / span 2; align-self: center; gap: 1rem; padding-block: 2.5rem; }
+    .tr:not([data-now='style']):not([data-now='result']) .u-phone > :is([data-step], .u-status) { grid-column: 2; }
+    .tr__frame { width: min(100%, 19rem); }
+
+    /* Picking a haircut and the result use the whole width, so the welcome shrinks to one line. */
+    .tr:is([data-now='style'], [data-now='result']) .tr__hero { grid-template-columns: minmax(0, 1fr) auto; column-gap: 2rem; padding-block: .4rem 0; }
+    .tr:is([data-now='style'], [data-now='result']) .tr__hero > * { grid-column: 1; }
+    .tr:is([data-now='style'], [data-now='result']) .tr__hero h1 { font-size: 2.5rem; }
+    .tr:is([data-now='style'], [data-now='result']) .tr__hero h1 span { padding-bottom: 0; }
+    .tr:is([data-now='style'], [data-now='result']) .tr__left { grid-column: 2; grid-row: 1 / span 4; align-self: center; font-size: 1rem; padding: .6rem 1rem; }
+
+    /* Pick a haircut: your photo and "build your own" with the button on the left (it stays in
+       view while you scroll), the popular looks large on the right. */
+    .tr__style { grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); grid-template-areas: 'h h' 'mine looks' 'side looks'; grid-template-rows: auto auto 1fr; column-gap: 2rem; row-gap: 1.1rem; padding: 1.6rem; }
+    .tr__style > .u-h { grid-area: h; }
+    .tr__style .tr__mine { grid-area: mine; align-items: flex-end; }
+    .tr__style .tr__mine img { width: 6.6rem; height: 8.8rem; border-radius: 18px; }
+    .tr__on-phone { display: none; } .tr__on-laptop { display: inline; }
+    .tr__looks { display: grid; grid-area: looks; gap: .8rem; align-content: start; }
+    .tr__looks .tr__sub { margin-top: 0; }
+    .tr__looks .tr__grid { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .9rem; }
+    /* The box fills the column beside the looks, and its "Show me" bar sticks to the bottom of the
+       screen while you scroll, so the button is always in view. */
+    .tr__side { display: grid; grid-area: side; gap: .5rem; align-content: start; align-self: stretch; padding: 1.1rem 1.1rem 0; border-radius: 20px; background: var(--s1); border: 1px solid var(--line); }
+    .tr__side .tr__sub { margin-top: 0; }
+    .tr__side .tr__chip { min-height: 2.4rem; padding: .45rem .8rem; font-size: .86rem; }
+    .tr__dock { --pad: 1.1rem; margin: .5rem calc(var(--pad) * -1) 0; padding: .9rem var(--pad) 1.1rem; border-radius: 0 0 19px 19px; align-self: end; }
+
+    /* The result: the before/after large on the left, the name and every action on the right,
+       and the side and back across the full width underneath. */
+    .tr__result { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); grid-template-areas: 'pic h' 'pic hint' 'pic note' 'pic msg' 'pic btns' 'turn turn'; grid-template-rows: auto auto auto auto 1fr auto; column-gap: 2.2rem; padding: 1.6rem; }
+    .tr__result > .u-h { grid-area: h; display: grid; gap: .3rem; }
+    .tr__result > .u-h h2 { font-size: 1.7rem; line-height: 1.15; }
+    /* Sized so the whole before/after (a 3:4 portrait) fits on a laptop screen without scrolling. */
+    .tr__result > .tr__compare { grid-area: pic; width: min(100%, 34rem, max(20rem, (100vh - 19rem) * .75)); justify-self: center; align-self: start; }
+    .tr__result > p.u-hint:not(.tr__paidnote) { grid-area: hint; }
+    .tr__result > .tr__paidnote { grid-area: note; }
+    .tr__result > [data-result-msg] { grid-area: msg; }
+    .tr__result > .tr__btns { grid-area: btns; align-content: start; }
+    .tr__result > .tr__turn { grid-area: turn; margin-top: .8rem; }
+    .tr__turn img { max-width: 56rem; margin-inline: auto; }
+    .tr__turn .u-hint { text-align: center; }
+
+    .tr__foot { padding-top: .5rem; }
+  }
   @media (prefers-reduced-motion: reduce) { .tr__frame--busy i { animation: none; } .tr__pick, .tr__pick:hover { transition: none; transform: none; } }
 </style>
