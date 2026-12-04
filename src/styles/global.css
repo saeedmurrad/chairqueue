@@ -1,6 +1,11 @@
 /* Shared base only. Each design keeps its own layout and styles in its page file. */
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
+/* The three shop websites on big monitors and wall screens (a PC on a 4K TV at 100%): the whole
+   page grows with the window instead of sitting as a small strip in the middle. Every size is in
+   rem, so one root size scales it all: about 106% at 1920 px wide, 124% at 2560, 160% at 3840.
+   Same rule as the ChairQueue screens in ui.css; the poster and the shop TV size themselves. */
+@media (min-width: 1700px) { html:has(> body:is(.heritage, .club, .street)) { font-size: clamp(100%, .45vw + .52rem, 160%); } }
 body { margin: 0; background: var(--bg, #111); color: var(--text, #eee); font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 1.0625rem; line-height: 1.6; -webkit-font-smoothing: antialiased; overflow-x: clip; }
 img { max-width: 100%; height: auto; display: block; }
 a { color: inherit; }
