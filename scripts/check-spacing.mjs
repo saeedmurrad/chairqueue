@@ -8,7 +8,7 @@ import sharp from 'sharp';
 import { readFile, stat, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
-const DIST = path.resolve('dist'), ORIGIN = 'http://dist.test', BASE = '/chairqueue';
+const DIST = path.resolve('dist'), ORIGIN = 'http://dist.test', BASE = (process.env.BASE_PATH ?? '').replace(/\/$/, '');
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' };
 const designs = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const LIVE = process.argv.includes('--live'); // check the published site instead of dist/
@@ -36,7 +36,7 @@ for (const view of VIEWS) {
       try { await stat(f); req.respond({ status: 200, contentType: MIME[path.extname(f)] ?? 'application/octet-stream', body: await readFile(f) }); }
       catch { req.respond({ status: 404, body: '' }); }
     });
-    await p.goto(LIVE ? `https://saeedmurrad.github.io${BASE}/${d}/?nocache=${Date.now()}` : `${ORIGIN}${BASE}/${d}/`, { waitUntil: 'load' });
+    await p.goto(LIVE ? `https://chairqueue.snatech.co.uk${BASE}/${d}/?nocache=${Date.now()}` : `${ORIGIN}${BASE}/${d}/`, { waitUntil: 'load' });
     await p.addStyleTag({ content: '.designs,.fab,.draftnote{display:none!important}' });
     await p.evaluate(async () => {
       for (let y = 0; y < document.body.scrollHeight; y += 400) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); }

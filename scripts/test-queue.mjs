@@ -6,7 +6,7 @@ import puppeteer from 'puppeteer-core';
 import { readFile, stat, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
-const DIST = path.resolve('dist'), ORIGIN = 'http://dist.test', BASE = '/chairqueue';
+const DIST = path.resolve('dist'), ORIGIN = 'http://dist.test', BASE = (process.env.BASE_PATH ?? '').replace(/\/$/, '');
 const OUT = path.resolve(process.argv[2] ?? '.check');
 await mkdir(OUT, { recursive: true });
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };

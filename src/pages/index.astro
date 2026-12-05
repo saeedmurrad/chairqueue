@@ -41,6 +41,7 @@ const gets = [
       <p class="cq__kicker">For walk-in barber shops</p>
       <h1>Skip the wait<br /><span>at your barber.</span></h1>
       <p class="cq__lead">See how busy the shop is right now, take your place from your phone, and walk in when it is nearly your turn.</p>
+      <a class="u-panel cq__mine" data-mine-ticket hidden href={`${base}/`}><span><span class="u-label">Your ticket today</span><b data-mine-where></b></span><b class="cq__mine-go">Open my ticket →</b></a>
       <div class="cq__cta"><a class="u-btn u-btn--primary u-btn--lg" href="#partners">Find a barber shop</a><a class="u-btn u-btn--lg" href="#barbers">I run a barber shop</a></div>
     </section>
 
@@ -114,8 +115,9 @@ const gets = [
 
 <script>
   import { boardView, type Board } from '../lib/board';
-  import { fetchBoards, pickBoard, read } from '../lib/store';
-  import { shopInfo } from '../lib/shops';
+  import { fetchBoards, pickBoard, read, TICKET_KEY, type Mine } from '../lib/store';
+  import { londonDay } from '../lib/board';
+  import { shopInfo, shopName } from '../lib/shops';
 
   const root = document.querySelector<HTMLElement>('[data-home]')!;
   const ids = JSON.parse(root.dataset.shops!) as string[];
@@ -136,6 +138,14 @@ const gets = [
   };
   // Someone already signed in on this device is offered their account, not asked to sign in again.
   if (read('hb-signed-v1')) { say(root.querySelector('[data-acct]'), 'My account'); say(root.querySelector('[data-acct-cta]'), 'Go to my account'); }
+  // Holding a ticket today (opened from the home screen, say): the ticket is one tap away.
+  const mine = read<Mine>(TICKET_KEY);
+  if (mine && londonDay(mine.at) === londonDay(Date.now())) {
+    const a = root.querySelector<HTMLAnchorElement>('[data-mine-ticket]')!;
+    a.href = `${a.getAttribute('href')}queue/${mine.shop}/`;
+    say(a.querySelector('[data-mine-where]'), `${mine.name ? `${mine.name}, at ` : 'At '}${shopName(mine.shop)}`);
+    a.hidden = false;
+  }
   // A perk that only some shops offer is listed only while at least one shop offers it.
   const perks = () => root.querySelectorAll<HTMLElement>('[data-perk]').forEach((el) => {
     el.hidden = !ids.some((id) => (el.dataset.perk === 'offer' ? shopInfo(id).offer : shopInfo(id).tryOn) > 0);
@@ -195,6 +205,11 @@ const gets = [
   .cq__film-txt b { font: 800 clamp(1.25rem, 3.4vw, 1.6rem)/1.1 var(--display); letter-spacing: -.03em; }
   .cq__film-txt small { color: var(--muted); font-size: .95rem; line-height: 1.45; }
   @media (max-width: 560px) { .cq__film { grid-template-columns: 1fr; } }
+  .cq__mine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; color: var(--text); text-decoration: none; border: 2px solid transparent; background: linear-gradient(var(--s1), var(--s1)) padding-box, linear-gradient(110deg, #7c3aed, #be185d 50%, #c2410c) border-box; }
+  .cq__mine > span { display: grid; gap: .2rem; }
+  .cq__mine b { font: 750 1.1rem/1.2 var(--display); letter-spacing: -.02em; }
+  .cq__mine-go { color: #7c3aed; }
+  .cq__mine[hidden] { display: none; }
   .u-home__foot { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; margin-top: 1rem; padding-block: 1.2rem 2rem; border-top: 1px solid var(--line); font-size: .88rem; }
   .u-home__foot .u-link { color: var(--muted); }
   @media (max-width: 520px) { .cq__top nav a:not(.u-btn) { display: none; } }

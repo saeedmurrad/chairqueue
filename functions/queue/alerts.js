@@ -1,0 +1,121 @@
+// Made by scripts/functions-lib.mjs from src/lib/alerts.ts. Do not edit: change the .ts file.
+import { clockText, ord, placeOf, GRACE_MIN } from './board.js';
+const MIN = 60_000;
+const STEPS = [
+    'm20',
+    'm10',
+    'next',
+    'called'
+];
+const LIMIT = {
+    m20: 20,
+    m10: 10
+};
+const GREW_MIN = 15;
+const STAGES = [
+    ...STEPS,
+    'later',
+    'late'
+];
+export const cleanSent = (raw)=>Array.isArray(raw) ? raw.filter((s)=>STAGES.includes(s)) : [];
+const about = (mins)=>Math.max(5, Math.round(mins / 5) * 5);
+export function planAlert(b, id, now, sentRaw, shopName) {
+    const sent = cleanSent(sentRaw);
+    const k = b.t[id];
+    if (!k) return {
+        send: null,
+        sent
+    };
+    const shop = shopName || 'the barber';
+    if (k.s === 'chair') {
+        if (sent.includes('called')) return {
+            send: null,
+            sent
+        };
+        const s = b.staff[k.b ?? ''];
+        const chair = s ? `chair ${s.chair}${s.name ? ` with ${s.name}` : ''}` : 'a free chair';
+        return {
+            send: {
+                stage: 'called',
+                title: `It’s your turn at ${shop}`,
+                body: `Number ${k.n}: come to ${chair}. Your barber is ready for you.`
+            },
+            sent: [
+                ...new Set([
+                    ...sent,
+                    'm20',
+                    'm10',
+                    'next',
+                    'called'
+                ])
+            ]
+        };
+    }
+    const back = sent.includes('called') ? sent.filter((s)=>s !== 'called' && s !== 'next') : sent;
+    const place = placeOf(b, id, now);
+    if (!place) return {
+        send: null,
+        sent: back
+    };
+    const { ahead, mins, at } = place;
+    const onWay = k.s === 'way';
+    const due = k.at + k.eta * MIN;
+    if (onWay && now > due && !back.includes('late')) {
+        return {
+            send: {
+                stage: 'late',
+                title: `Are you nearly at ${shop}?`,
+                body: `Number ${k.n}: your place is held until ${clockText(due + GRACE_MIN * MIN)}. Tap “I’m here” when you arrive${k.late ? '' : ', or “Running late” for a little more time'}.`
+            },
+            sent: [
+                ...back,
+                'late'
+            ]
+        };
+    }
+    const stage = ahead === 0 && !onWay && mins >= 0 && mins <= 5 ? 'next' : mins >= 0 && mins <= 10 ? 'm10' : mins >= 0 && mins <= 20 ? 'm20' : null;
+    const lastTop = Math.max(-1, ...back.map((s)=>STEPS.indexOf(s)));
+    const promised = lastTop >= 0 ? LIMIT[STEPS[lastTop]] : undefined;
+    if (promised !== undefined && mins > promised + GREW_MIN && (stage === null || STEPS.indexOf(stage) < lastTop)) {
+        return {
+            send: {
+                stage: 'later',
+                title: `Your wait at ${shop} has changed`,
+                body: `Number ${k.n}: it’s now about ${about(mins)} minutes, around ${clockText(at)}. We’ll tell you again when it’s nearer.`
+            },
+            sent: back.filter((s)=>s === 'late')
+        };
+    }
+    if (!stage || STEPS.indexOf(stage) <= lastTop) return {
+        send: null,
+        sent: back
+    };
+    const line = ahead === 0 ? 'You’re first in line' : `You’re ${ord(ahead + 1)} in line`;
+    const text = {
+        m20: {
+            stage: 'm20',
+            title: `About ${about(mins)} minutes to go at ${shop}`,
+            body: `Number ${k.n}: ${line}. ${onWay ? 'Start making your way soon.' : 'We’ll tell you again when it’s nearer.'}`
+        },
+        m10: {
+            stage: 'm10',
+            title: mins <= 3 ? `Nearly your turn at ${shop}` : `About ${about(mins)} minutes to go at ${shop}`,
+            body: `Number ${k.n}: ${line}. ${onWay ? 'Time to head to the shop, and tap “I’m here” when you arrive.' : 'Please stay close.'}`
+        },
+        next: {
+            stage: 'next',
+            title: `You’re next at ${shop}`,
+            body: `Number ${k.n}: a barber will call you in a moment.`
+        }
+    };
+    const told = STEPS.slice(0, STEPS.indexOf(stage) + 1);
+    return {
+        send: text[stage],
+        sent: [
+            ...new Set([
+                ...back,
+                ...told
+            ])
+        ]
+    };
+}

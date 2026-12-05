@@ -14,6 +14,8 @@
     "check": "node scripts/check-reveals.mjs && node scripts/check-spacing.mjs",
     "test:queue": "firebase emulators:exec --only auth,firestore --project hampton-barbers \"node scripts/test-queue.mjs .check\"",
     "test:board": "node scripts/test-board.mjs",
+    "test:alerts": "node scripts/test-alerts.mjs",
+    "test:turn-alerts": "astro build && firebase emulators:exec --config firebase.alt-ports.json --only auth,firestore,functions --project hampton-barbers \"HB_AUTH=9391 HB_FS=8391 HB_FN=5391 HB_ORIGIN=http://127.0.0.1:4599 node --import ./scripts/ports.mjs scripts/test-turn-alerts.mjs .check\"",
     "test:rules": "firebase emulators:exec --only auth,firestore --project hampton-barbers \"node scripts/test-rules.mjs\"",
     "test:sales": "node scripts/test-sales.mjs",
     "test:shops": "firebase emulators:exec --only auth,firestore --project hampton-barbers \"node scripts/test-shops.mjs\"",

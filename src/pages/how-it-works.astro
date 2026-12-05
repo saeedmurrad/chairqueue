@@ -62,7 +62,7 @@ const lengthOf = (i: number) => (sections[i + 1]?.[2] ?? film.length) - sections
       <h2 id="hw-sections">The {sections.length} sections</h2>
       <p class="hw__sub">Tap a section to watch just that part. It stops at the end, so you can choose what to watch next.</p>
       <ol class="hw__grid">
-        {sections.map(([t, d, s], i) => (
+        {sections.map(([t, d], i) => (
           <li>
             <a class="hw__sec" id={`section-${i}`} href={`#section-${i}`} data-sec={i}>
               <span class="hw__thumb"><img src={`${base}/demo/ch${String(i).padStart(2, '0')}.jpg`} alt="" width="640" height="360" loading="lazy" decoding="async" /><span class="hw__dur">{clock(lengthOf(i))}</span></span>

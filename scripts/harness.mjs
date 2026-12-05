@@ -4,8 +4,10 @@ import puppeteer from 'puppeteer-core';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 
-export const DIST = path.resolve('dist'), ORIGIN = 'http://dist.test', BASE = '/chairqueue';
-const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
+// HB_ORIGIN serves the site from a real address instead (the turn-alert test needs one that
+// counts as secure, such as http://127.0.0.1:4599, for the service worker).
+export const DIST = path.resolve('dist'), ORIGIN = process.env.HB_ORIGIN ?? 'http://dist.test', BASE = (process.env.BASE_PATH ?? '').replace(/\/$/, '');
+export const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.vtt': 'text/vtt' };
 export const PHONE = { width: 390, height: 844, isMobile: true, hasTouch: true };
 export const LAPTOP = { width: 1366, height: 900 };
 export const TV = { width: 1920, height: 1080 };

@@ -4,7 +4,7 @@
 import puppeteer from 'puppeteer-core';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-const DIST = path.resolve('dist'), ORIGIN = 'http://dist.test', BASE = '/chairqueue';
+const DIST = path.resolve('dist'), ORIGIN = 'http://dist.test', BASE = (process.env.BASE_PATH ?? '').replace(/\/$/, '');
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' };
 const b = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
 let failures = 0;

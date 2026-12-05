@@ -7,12 +7,12 @@
  * Examples
  *   node scripts/shoot.mjs --dist dist --path / --theme heritage --mode fold --out shots/home
  *   node scripts/shoot.mjs --dist dist --path /services/ --mobile --mode full --axe --out shots/services-m
- *   node scripts/shoot.mjs --url http://localhost:4321/chairqueue/ --mode steps --out shots/dev
+ *   node scripts/shoot.mjs --url http://localhost:4321/ --mode steps --out shots/dev
  *
  * Options
  *   --url <full url>      Page to open (dev server or live site). Wins over --dist.
  *   --dist <dir>          Serve this built folder at http://dist.test (GitHub Pages rules).
- *   --base </path>        Base path used with --dist (default /chairqueue).
+ *   --base </path>        Base path used with --dist (default /).
  *   --path </page/>       Page path under the base (default /).
  *   --theme <id>          Adds ?theme=<id>.
  *   --viewport <WxH>      Default 1440x900.  --mobile = 390x844 touch.  --tablet = 820x1180 touch.
@@ -66,7 +66,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function isDir(p) { try { return (await stat(p)).isDirectory(); } catch { return false; } }
 async function isFile(p) { try { return (await stat(p)).isFile(); } catch { return false; } }
 
-const base = String(args.base ?? '/chairqueue').replace(/\/$/, '');
+const base = String(args.base ?? '/').replace(/\/$/, '');
 const distDir = args.dist && !args.url ? path.resolve(String(args.dist)) : null;
 const DIST_ORIGIN = 'http://dist.test';
 const pagePath = String(args.path ?? '/');

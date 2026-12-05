@@ -36,3 +36,6 @@ tryon-trial/
 
 # drawing drafts for the ChairQueue icon (the finished files are in brand/chairqueue)
 brand-drafts/
+
+# the real private key for sending turn alerts (kept here until it is stored as a Firebase secret)
+functions/.vapid.local

@@ -2,11 +2,12 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
-// ChairQueue on GitHub Pages: https://saeedmurrad.github.io/chairqueue/
-// On its own domain later: SITE_URL=https://example.com BASE_PATH=/ npm run build
+// ChairQueue on GitHub Pages, at its own address: https://chairqueue.snatech.co.uk/
+// (public/CNAME tells GitHub Pages the address; the old saeedmurrad.github.io/chairqueue/
+// links, such as printed posters, are sent on to it by GitHub.)
 export default defineConfig({
-  site: process.env.SITE_URL ?? 'https://saeedmurrad.github.io',
-  base: process.env.BASE_PATH ?? '/chairqueue',
+  site: process.env.SITE_URL ?? 'https://chairqueue.snatech.co.uk',
+  base: process.env.BASE_PATH ?? '/',
   trailingSlash: 'always',
   // Staff screens (queue desk, barber panel, shop TV, door poster) stay out of the sitemap.
   integrations: [sitemap({ filter: (page) => !/\/(admin|barber|board|poster)\//.test(page) })],

@@ -13,7 +13,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <a class="u-brand" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" /><span><b>ChairQueue</b><small>Privacy notice</small></span></a>
       </header>
       <h1>Privacy notice</h1>
-      <p class="u-hint">Last updated 29 November 2026</p>
+      <p class="u-hint">Last updated 5 December 2026</p>
 
       <section class="u-panel">
         <h2>What we keep</h2>
@@ -23,6 +23,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           <li><b>Your mobile number</b>, so the shop can reach you about your place in the queue.</li>
           <li><b>Your ticket for the day</b>: its number, when you joined and when you arrived.</li>
           <li><b>Whether you have used a shop’s first-visit member discount</b>, so it is given once.</li>
+          <li><b>Turn alerts, only if you turn them on</b>: an address your phone’s browser gives us so we can send that phone messages about your place in the queue, and which of those messages we have sent.</li>
         </ul>
         <p>We do not ask for a date of birth, a home address or card details, and the queue takes no payment.</p>
       </section>
@@ -38,6 +39,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           <li>The shop screen and the website show ticket numbers only, never names.</li>
           <li>The shop’s staff see your first name next to your ticket. They can look up your mobile number while you are in the queue, to ring you.</li>
           <li>Sign-in and storage are provided by Google Firebase, which holds the data for us. The queue’s data is stored in Google’s London region.</li>
+          <li>Turn alerts are delivered by your phone maker’s own message service (Google for Android and Chrome, Apple for iPhone, or your browser’s maker). The message holds your ticket number and your place in the queue, never your name. Shop staff never see your alert address.</li>
         </ul>
       </section>
 
@@ -46,6 +48,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <ul>
           <li>The first name on a ticket is removed when your cut is finished or you leave the queue.</li>
           <li>Tickets are cleared at the end of each day.</li>
+          <li>Your turn alert address is deleted as soon as your ticket closes, and never kept past the day. You can turn alerts off on your ticket at any time, or in your phone’s settings.</li>
           <li>Your account details are kept while you use the queue. If you do not sign in for 24 months, we remove them. You can delete your account yourself at any time.</li>
           <li>The record of a finished cut (the service, the price and how it was paid) holds no name, email or mobile number.</li>
         </ul>
@@ -73,6 +76,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <section class="u-panel">
         <h2>On your phone</h2>
         <p>The page remembers your ticket and your sign-in on your own device so they are still there when you come back. There are no advertising or tracking cookies.</p>
+        <p>You can add ChairQueue to your phone’s home screen and open it like an app. It is the same website: nothing extra is collected.</p>
       </section>
     </div>
   </main>

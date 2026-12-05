@@ -1,6 +1,7 @@
-// ChairQueue's one server function: "try a haircut on my own photo".
-// It keeps the picture service's key off the website, checks who is asking, counts each
-// member's free tries and each shop's monthly limit, and stores no photo and no result.
+// ChairQueue's server functions.
+// "Try a haircut on my own photo" (below) keeps the picture service's key off the website,
+// checks who is asking, counts each member's free tries and each shop's monthly limit, and
+// stores no photo and no result. Turn alerts to customers' phones are in turn-alerts.js.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import { logger } from 'firebase-functions/v2';
@@ -10,6 +11,7 @@ import { validChoice, promptFor, TURN_PROMPT } from './styles.js';
 
 initializeApp();
 const db = getFirestore();
+export { turnAlerts, turnAlertsTick } from './turn-alerts.js';
 const FAL_KEY = defineSecret('FAL_KEY');
 
 const SHOPS = ['hampton-vale', 'kings', 'rivergate'];
@@ -76,7 +78,7 @@ async function makePicture(key, image, choice) {
 
 export const tryOn = onCall({
   region: 'europe-west2', secrets: [FAL_KEY], timeoutSeconds: 120, memory: '512MiB', maxInstances: 5,
-  cors: ['https://saeedmurrad.github.io', /^http:\/\/(localhost|127\.0\.0\.1|dist\.test)(:\d+)?$/],
+  cors: ['https://chairqueue.snatech.co.uk', 'https://saeedmurrad.github.io', /^http:\/\/(localhost|127\.0\.0\.1|dist\.test)(:\d+)?$/],
 }, async (request) => {
   // A real account only (email and password, or Google), as everywhere else in ChairQueue.
   const provider = request.auth?.token?.firebase?.sign_in_provider;

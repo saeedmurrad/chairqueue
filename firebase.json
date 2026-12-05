@@ -19,6 +19,9 @@
         ".git",
         "*.local",
         "firebase-debug.log"
+      ],
+      "predeploy": [
+        "cd \"$PROJECT_DIR\" && node scripts/functions-lib.mjs"
       ]
     }
   ]

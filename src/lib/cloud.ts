@@ -54,6 +54,18 @@ export function watchNames(shop: string, cb: (names: Names) => void, onError?: (
 export const setName = (shop: string, id: string, name: string, want = '') => setDoc(doc(fb().db, 'boards', shop, 'names', id), { name: name.slice(0, 24), at: Date.now(), ...(want ? { want: want.slice(0, 80) } : {}) });
 export const dropName = (shop: string, id: string) => deleteDoc(doc(fb().db, 'boards', shop, 'names', id));
 
+// Turn alerts: this phone's alert address, filed under the customer's own account at the shop
+// where they hold a ticket. The server deletes it when the ticket is over.
+export type AlertAddress = { endpoint: string; p256dh: string; auth: string; day: string; at: number; name: string; page: string };
+const myAlert = async (shop: string) => {
+  const { auth, db } = fb();
+  await auth.authStateReady();
+  if (!auth.currentUser) throw Object.assign(new Error('sign in first'), { code: 'signin' });
+  return doc(db, 'boards', shop, 'alerts', auth.currentUser.uid);
+};
+export const saveAlert = async (shop: string, a: AlertAddress) => setDoc(await myAlert(shop), a, { merge: true });
+export const dropAlert = async (shop: string) => deleteDoc(await myAlert(shop));
+
 // ---------- saving ----------
 // A staff change: read the latest queue, apply the change, save, all in one step, so two
 // barbers tapping at the same moment can never overwrite each other.

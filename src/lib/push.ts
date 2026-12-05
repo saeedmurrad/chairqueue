@@ -1,0 +1,91 @@
+// ChairQueue as an app on the phone: adding it to the home screen, and turn alerts (messages
+// about the customer's place in the queue that arrive even while the phone is locked).
+// The messages themselves are sent by the server (functions/turn-alerts.js) and shown by
+// the service worker (public/sw.js).
+import { londonDay } from './board';
+import { read, write } from './store';
+
+// The public half of the key the server signs alerts with (the private half is a server secret).
+export const VAPID_PUBLIC = 'BHVJyNo9txQvWLLndDpE2JVdAhMXHH5WGuuEw3KU0d_i8Xkg8nSiOw8LgUXAMiQe8V9a3C2j3LHQRO9Z9YHcF5U';
+const ALERTS_KEY = 'hb-alerts-v1'; // the ticket this phone has turned alerts on for
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+let installEvent: InstallEvent | null = null;
+const changed = () => dispatchEvent(new Event('cq-app'));
+
+// Runs on every page: registers the service worker, and keeps the browser's own "install
+// this app" offer (Android) so the page can show it on a button at the right moment.
+export function startApp() {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.register(`${base}/sw.js`, { scope: `${base}/` }).catch(() => { /* not available here */ });
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e as InstallEvent; changed(); });
+  addEventListener('appinstalled', () => { installEvent = null; changed(); });
+}
+export const canInstall = () => Boolean(installEvent);
+export async function install(): Promise<boolean> {
+  if (!installEvent) return false;
+  const e = installEvent;
+  installEvent = null;
+  await e.prompt();
+  const { outcome } = await e.userChoice;
+  changed();
+  return outcome === 'accepted';
+}
+// Opened from the home screen, as an app (not in a browser tab).
+export const isApp = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+export const isIPhone = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+// 'yes': this phone can get turn alerts. 'add-first': an iPhone that can, once ChairQueue is
+// on its home screen (Apple only allows alerts from there). 'no': this browser cannot.
+export type AlertSupport = 'yes' | 'add-first' | 'no';
+export function alertSupport(): AlertSupport {
+  if ('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window) return 'yes';
+  return isIPhone() && !isApp() ? 'add-first' : 'no';
+}
+export const alertsBlocked = () => 'Notification' in window && Notification.permission === 'denied';
+export function alertsOn(shop: string, id: string): boolean {
+  const x = read<{ shop: string; id: string; day: string }>(ALERTS_KEY);
+  return Boolean(x && x.shop === shop && x.id === id && x.day === londonDay(Date.now())) && 'Notification' in window && Notification.permission === 'granted';
+}
+
+const keyBytes = (b64url: string) => {
+  const s = atob(b64url.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64url.length + 3) % 4));
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+};
+const within = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
+
+// Asks the phone for permission, then gives the shop's queue this phone's alert address.
+export async function turnOnAlerts(shop: string, id: string, shopName: string): Promise<'on' | 'blocked' | 'failed'> {
+  if (alertSupport() !== 'yes') return 'failed';
+  if (await Notification.requestPermission() !== 'granted') return 'blocked';
+  try {
+    const reg = await within(navigator.serviceWorker.ready, 8000);
+    if (!reg) return 'failed';
+    const sub = (await reg.pushManager.getSubscription()) ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC) });
+    const j = sub.toJSON();
+    if (!j.endpoint || !j.keys?.p256dh || !j.keys?.auth) return 'failed';
+    const now = Date.now();
+    const { saveAlert } = await import('./cloud');
+    await saveAlert(shop, { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, day: londonDay(now), at: now, name: shopName.slice(0, 60), page: location.pathname.slice(0, 160) });
+    write(ALERTS_KEY, { shop, id, day: londonDay(now) });
+    return 'on';
+  } catch {
+    return 'failed';
+  }
+}
+export async function turnOffAlerts(shop: string): Promise<void> {
+  write(ALERTS_KEY, null);
+  const { dropAlert } = await import('./cloud');
+  await dropAlert(shop);
+}
+// Shows a message from the open page itself, in the same place as the server's alerts, so
+// the two never pile up: a newer one replaces the older.
+export async function showHere(title: string, body: string): Promise<void> {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    const reg = 'serviceWorker' in navigator ? await within(navigator.serviceWorker.getRegistration(`${base}/`), 1500) : null;
+    if (reg) { await reg.showNotification(title, { body, tag: 'cq-turn', icon: `${base}/icon-192.png` }); return; }
+    new Notification(title, { body, tag: 'cq-turn' });
+  } catch { /* not supported */ }
+}

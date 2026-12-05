@@ -211,6 +211,30 @@ service cloud.firestore {
       match /private/{doc} {
         allow read, write: if runsShop(shop);
       }
+
+      // Turn alerts: the address the customer's phone gave for messages about their place.
+      // Only the customer holding a ticket here can save it, see it or remove it; staff never
+      // see it. The server (which sends the messages and notes which were sent) deletes it as
+      // soon as the ticket is over. "sent" is the server's own: a phone can never change it.
+      match /alerts/{uid} {
+        function alert() { return request.resource.data; }
+        allow get, delete: if isAccount() && request.auth.uid == uid;
+        allow list: if false;
+        allow create, update: if isAccount() && request.auth.uid == uid
+          && uid in get(/databases/$(database)/documents/boards/$(shop)).data.t
+          && alert().keys().hasOnly(['endpoint', 'p256dh', 'auth', 'day', 'at', 'name', 'page', 'sent'])
+          && alert().endpoint is string && alert().endpoint.size() >= 12 && alert().endpoint.size() <= 800
+          && alert().endpoint.matches('https?://.*')
+          && alert().p256dh is string && alert().p256dh.size() <= 200
+          && alert().auth is string && alert().auth.size() <= 64
+          && alert().day is string && alert().day.size() == 10
+          && alert().at is int
+          && alert().name is string && alert().name.size() <= 60
+          && alert().page is string && alert().page.size() <= 160
+          && (resource == null
+            ? !('sent' in alert())
+            : alert().get('sent', []) == resource.data.get('sent', []));
+      }
     }
 
     // Who owns the price list. The first signed-in person to publish creates this record

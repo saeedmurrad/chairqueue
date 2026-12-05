@@ -4,14 +4,16 @@
 import puppeteer from 'puppeteer-core';
 import { mkdirSync } from 'node:fs';
 
-const U = 'https://saeedmurrad.github.io/chairqueue';
+const U = 'https://chairqueue.snatech.co.uk';
 const OUT = '.check';
 mkdirSync(OUT, { recursive: true });
 const pages = [
   ['/', 'front'], ['/hampton-barbers/', 'hampton'], ['/kings-barbers/', 'kings'], ['/rivergate-barbers/', 'rivergate'],
   ['/queue/hampton-vale/', 'queue'], ['/try/hampton-vale/', 'try'], ['/super/', 'owner'], ['/admin/live/', 'desk'], ['/barber/', 'barber'], ['/account/', 'account'], ['/privacy/', 'privacy'],
 ];
-const browser = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
+const browser = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true,
+  // HB_RESOLVE='MAP host ip' skips a stale DNS cache on this computer (right after a DNS change).
+  args: process.env.HB_RESOLVE ? [`--host-resolver-rules=${process.env.HB_RESOLVE}`] : [] });
 let problems = 0;
 try {
   for (const [path, tag] of pages) {

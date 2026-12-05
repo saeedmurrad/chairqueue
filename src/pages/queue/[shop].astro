@@ -143,6 +143,7 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
   import { shopInfo, shopName } from '../../lib/shops';
   import { TICKET_KEY, actLocal, esc, fetchBoards, metresBetween, newId, onDeviceChange, pickBoard, read, setLocalName, write, type Mine } from '../../lib/store';
   import { wantFor } from '../../lib/tryon';
+  import { alertSupport, alertsBlocked, alertsOn, canInstall, install, isApp, showHere, turnOffAlerts, turnOnAlerts } from '../../lib/push';
 
   const root = document.querySelector<HTMLElement>('[data-queue-page]')!;
   const shop = root.dataset.queuePage!;
@@ -175,6 +176,8 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
   let toldTurn = false;
   let toldLate = false;
   let note = '';
+  let alertNote = '';
+  let alertBusy = false;
   let joining = false;
   // The customer's account and details. A real queue needs both; the demo queue on this
   // device needs neither.
@@ -195,7 +198,8 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
 
   const notify = (title: string, body: string) => {
     try { navigator.vibrate?.([220, 120, 220]); } catch { /* not supported */ }
-    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body }); } catch { /* not supported */ }
+    // When alerts are on, the server sends this same message: the page's own copy replaces it.
+    showHere(title, body);
     const old = document.title; let n = 0;
     const t = setInterval(() => { document.title = n++ % 2 ? old : `● ${title}`; if (n > 9) { clearInterval(t); document.title = old; } }, 900);
   };
@@ -286,6 +290,21 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
 
   const steps = (at: number) => `<ol class="u-steps" aria-label="Where you are">${['Joined', 'On the way', 'In the shop', 'Your turn'].map((t, i) => `<li${i < at ? ' class="is-done"' : i === at ? ' class="is-now" aria-current="step"' : ''}>${t}</li>`).join('')}</ol>`;
   const quiet = (label: string, attr: string) => `<button type="button" class="u-btn u-btn--quiet" ${attr}>${label}</button>`;
+  // Turn alerts for this ticket: messages to the phone at about 20 and 10 minutes to go, when
+  // they're next and when a barber calls them, even with the screen locked.
+  const ALERTS_SAY = 'We’ll tell this phone at about 20 and 10 minutes to go, when you’re next, and when a barber calls you, even with the screen locked.';
+  const alertsHtml = (m: Mine) => {
+    if (m.src !== 'cloud') return '';
+    const sup = alertSupport();
+    if (sup === 'no') return '';
+    let inner: string;
+    if (sup === 'add-first') inner = `<p class="u-alerts__t"><b>Turn alerts on iPhone</b></p><p class="u-alerts__s">Add ChairQueue to your Home Screen first: tap the Share button <span aria-hidden="true">(□↑)</span>, then “Add to Home Screen”. Open ChairQueue from your Home Screen, and turn alerts on there.</p>`;
+    else if (alertsOn(shop, m.id)) inner = `<p class="u-alerts__t is-on"><b>Turn alerts are on</b></p><p class="u-alerts__s">${ALERTS_SAY}</p><div>${quiet('Turn alerts off', 'data-alerts-off')}</div>`;
+    else if (alertsBlocked()) inner = `<p class="u-alerts__t"><b>Alerts are blocked on this phone</b></p><p class="u-alerts__s">To get turn alerts, allow notifications for this site in your browser’s settings, then come back to this page.</p>`;
+    else inner = `<button type="button" class="u-btn u-btn--lg u-btn--block u-alerts__btn" data-alerts-on${alertBusy ? ' disabled' : ''}>${alertBusy ? 'Turning alerts on…' : 'Alert me when it’s nearly my turn'}</button><p class="u-alerts__s">${ALERTS_SAY}</p>`;
+    const app = canInstall() && !isApp() ? `<div>${quiet('Add ChairQueue to my home screen', 'data-install')}</div>` : '';
+    return `<div class="u-alerts" data-alerts>${inner}${alertNote ? `<p class="u-pass__msg" role="status">${esc(alertNote)}</p>` : ''}${app}</div>`;
+  };
   const LIVE = '<span class="u-live"><i></i>Live</span>';
   const PERF = '<div class="u-perf" aria-hidden="true"></div>';
 
@@ -298,7 +317,6 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
       const where = esc(shopName(shop));
       const k = board.t[m.id];
       const place = placeOf(board, m.id, now);
-      const alertBtn = 'Notification' in window && Notification.permission === 'default' ? quiet('Alert me', 'data-alert aria-label="Alert me when it’s my turn"') : '';
       if (m.src === 'cloud' && source !== 'cloud' && !loaded) {
         state = 'checking';
         html = `<article class="u-pass" aria-label="Your ticket"><header class="u-pass__top"><span>Your ticket</span></header><p class="u-pass__place">Checking your place in the queue…</p><p class="u-pass__time">${where}</p></article>`;
@@ -346,8 +364,9 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
           ${PERF}
           <div class="u-pass__acts">
             ${inShop ? `<p class="u-pass__sub">Take a seat and watch the shop screen for number ${tk.n}.</p>` : '<button type="button" class="u-btn u-btn--primary u-btn--lg u-btn--block" data-here>I’m here</button>'}
-            <div>${inShop || tk.late ? '' : quiet('Running late', 'data-late')}${alertBtn}${quiet('Leave the queue', 'data-leave')}</div>
+            <div>${inShop || tk.late ? '' : quiet('Running late', 'data-late')}${quiet('Leave the queue', 'data-leave')}</div>
           </div>
+          ${alertsHtml(m)}
         </article>`;
         if (first && inShop && lastAhead !== Infinity && lastAhead > 0) notify('You’re next at ' + shopName(shop), `Number ${tk.n}: a barber will call you in a moment.`);
         if (overdue && !toldLate) { toldLate = true; notify('Are you nearly at ' + shopName(shop) + '?', `Your place lapses at ${lapses}.`); }
@@ -520,6 +539,18 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
     setMine(null);
     render();
   };
+  const alertsOnNow = async () => {
+    const m = here();
+    if (!m || alertBusy) return;
+    alertBusy = true; alertNote = ''; render();
+    const r = await turnOnAlerts(shop, m.id, shopName(shop));
+    alertBusy = false;
+    alertNote = r === 'failed' ? 'Alerts could not be turned on just now. Check your connection and try again.' : '';
+    render();
+  };
+  // The browser offers the app to install, or it was installed: redraw the ticket's buttons.
+  addEventListener('cq-app', () => render());
+
   root.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
     if (t.closest('[data-again]')) { setMine(null); note = ''; render(); openJoin(); }
@@ -530,7 +561,9 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
     else if (t.closest('[data-here]')) checkIn();
     else if (t.closest('[data-late]')) act((b, id, now) => runLate(b, id, now)).then((ok) => { if (ok) { toldLate = false; note = 'Thanks for letting us know. Your place is held 10 minutes longer.'; render(); } });
     else if (t.closest('[data-done]')) { setMine(null); note = ''; render(); }
-    else if (t.closest('[data-alert]')) Notification.requestPermission().then(render);
+    else if (t.closest('[data-alerts-on]')) alertsOnNow();
+    else if (t.closest('[data-alerts-off]')) { alertNote = ''; turnOffAlerts(shop).catch(() => {}).finally(render); render(); }
+    else if (t.closest('[data-install]')) install().finally(render);
   });
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
 
