@@ -1,0 +1,721 @@
+WEBVTT
+
+1
+00:00:00.500 --> 00:00:05.503
+Welcome to ChairQueue: a live walk-in queue for barber shops, built by SNA Tech.
+
+2
+00:00:06.003 --> 00:00:10.339
+Customers see the wait before they leave home, and take a number from their phone.
+
+3
+00:00:10.339 --> 00:00:15.364
+The shop runs the whole day from one simple desk, and the TV calls each number to a free chair.
+
+4
+00:00:15.864 --> 00:00:19.328
+In this video, we walk through every part of the system:
+
+5
+00:00:19.328 --> 00:00:23.721
+what customers see, what barbers see, and what you, the owner, control.
+
+6
+00:00:25.353 --> 00:00:30.148
+Chapter 1. The websites. Where customers find the shop, and see the wait.
+
+7
+00:00:30.968 --> 00:00:33.725
+Customers find their barber on the ChairQueue website.
+
+8
+00:00:33.725 --> 00:00:38.524
+Every partner shop is listed with its live wait, so they can pick the quickest shop right now.
+
+9
+00:00:39.240 --> 00:00:42.287
+It explains how it works, and what a free account gets them.
+
+10
+00:00:45.145 --> 00:00:51.587
+Each shop also gets its own website, in its own design, with the live wait at the very top and a button to join the queue.
+
+11
+00:00:52.279 --> 00:00:57.719
+Below it: prices, opening hours, special holiday hours, photos, reviews, and a map.
+
+12
+00:00:57.719 --> 00:01:03.880
+The shop updates its own prices, hours and notices, and the website changes when they publish.
+
+13
+00:01:06.286 --> 00:01:11.506
+The same system can wear a completely different design, to match each shop’s own style.
+
+14
+00:01:11.506 --> 00:01:14.026
+Here is Kings Barbers, and then Rivergate.
+
+15
+00:01:14.026 --> 00:01:16.726
+Underneath, the queue works exactly the same.
+
+16
+00:01:18.389 --> 00:01:23.987
+And they all work beautifully on a phone, where most customers will see them, as well as on a laptop or a big screen.
+
+17
+00:01:26.020 --> 00:01:30.259
+Chapter 2. A customer joins online. Take a number from the phone.
+
+18
+00:01:30.259 --> 00:01:32.542
+Walk in when it’s nearly your turn.
+
+19
+00:01:33.371 --> 00:01:37.038
+A customer opens the shop’s queue page, and sees the wait right now:
+
+20
+00:01:37.038 --> 00:01:40.435
+how many people are waiting, and roughly how long it will take.
+
+21
+00:01:42.036 --> 00:01:45.434
+To take a ticket, they make a free account. They only do this once.
+
+22
+00:01:47.126 --> 00:01:49.680
+An email and a password, or their Google account.
+
+23
+00:01:51.937 --> 00:01:56.666
+Then a first name and a mobile number, so the shop can reach them. Nothing else:
+
+24
+00:01:56.666 --> 00:01:59.148
+no date of birth, no address, and no card.
+
+25
+00:02:01.036 --> 00:02:04.818
+They say how far away they are: five, ten, twenty or thirty minutes.
+
+26
+00:02:06.733 --> 00:02:10.647
+And they get a ticket number, their place in the line, and a rough time for their turn.
+
+27
+00:02:12.306 --> 00:02:14.227
+The ticket updates live, by itself.
+
+28
+00:02:14.227 --> 00:02:18.563
+Only people in the shop are called, in number order, so it is fair to everyone.
+
+29
+00:02:21.046 --> 00:02:26.242
+The shop sees Sam straight away on its queue desk, marked as on the way, with the time they are due.
+
+30
+00:02:27.497 --> 00:02:32.889
+If Sam is held up, one tap tells the shop they are running late, and the shop gives them ten more minutes.
+
+31
+00:02:34.243 --> 00:02:39.263
+When Sam reaches the shop, they tap I’m here, and move into the line with everyone who is in the shop.
+
+32
+00:02:40.847 --> 00:02:45.967
+And if Sam changes their mind, they can leave the queue at any time, and everyone behind moves up.
+
+33
+00:02:47.614 --> 00:02:52.440
+When a barber finishes a cut, their chair is free, and the desk calls the next number in the shop.
+
+34
+00:02:55.296 --> 00:02:59.062
+And Sam’s phone says so: it’s your turn. Come and take a seat.
+
+35
+00:03:01.287 --> 00:03:03.216
+Chapter 3. A customer walks in.
+
+36
+00:03:03.216 --> 00:03:06.640
+Added at the desk, or by scanning the code on the door.
+
+37
+00:03:07.461 --> 00:03:10.185
+Not everyone joins online, and they don’t have to.
+
+38
+00:03:10.185 --> 00:03:14.163
+There are two ways for a walk-in to join, and both go into the same line.
+
+39
+00:03:16.192 --> 00:03:16.782
+The first:
+
+40
+00:03:16.782 --> 00:03:21.504
+someone at the front desk types the customer’s first name, and taps Add walk-in.
+
+41
+00:03:22.795 --> 00:03:28.048
+No name? That’s fine too. One tap, and the customer simply gets the next number.
+
+42
+00:03:29.178 --> 00:03:31.239
+The shop TV picks them up at once.
+
+43
+00:03:31.239 --> 00:03:35.301
+It shows numbers only, never names, with a rough time for each one.
+
+44
+00:03:37.236 --> 00:03:38.048
+The second way:
+
+45
+00:03:38.048 --> 00:03:42.324
+the customer scans the code on the door, or on the TV, with their phone camera.
+
+46
+00:03:43.906 --> 00:03:47.665
+Because the code is in the shop, ChairQueue knows they are already here.
+
+47
+00:03:47.665 --> 00:03:50.015
+They tap Join, and go straight into the line.
+
+48
+00:03:51.525 --> 00:03:57.493
+Online customers and walk-ins share one line, in number order, and the TV and every phone update together.
+
+49
+00:03:59.521 --> 00:04:02.336
+Chapter 4. The rules, and the awkward cases.
+
+50
+00:04:02.336 --> 00:04:05.664
+Fair to everyone, even when things don’t go to plan.
+
+51
+00:04:06.478 --> 00:04:08.073
+One rule keeps the queue fair:
+
+52
+00:04:08.073 --> 00:04:11.262
+only people who are in the shop are called, in number order.
+
+53
+00:04:11.957 --> 00:04:14.944
+Here, Sam is number four, but is still on the way.
+
+54
+00:04:14.944 --> 00:04:17.871
+Leo, number five, is already sitting in the shop.
+
+55
+00:04:18.562 --> 00:04:22.029
+When Danny’s chair comes free, it goes to Leo, who is here.
+
+56
+00:04:22.029 --> 00:04:25.554
+Sam keeps their place, and is seated as soon as they arrive.
+
+57
+00:04:26.253 --> 00:04:28.731
+But what if an online customer never turns up?
+
+58
+00:04:28.731 --> 00:04:32.394
+Their place lapses on its own, ten minutes after the time they gave.
+
+59
+00:04:32.394 --> 00:04:35.465
+Nobody has to chase them, and their phone tells them why.
+
+60
+00:04:37.355 --> 00:04:39.109
+A barber called the wrong number?
+
+61
+00:04:39.109 --> 00:04:43.256
+Undo the call, and the customer goes straight back to their place in the line.
+
+62
+00:04:43.256 --> 00:04:44.638
+Watch the TV on the right:
+
+63
+00:04:44.638 --> 00:04:47.774
+it changes at the same moment, and nobody loses their turn.
+
+64
+00:04:50.677 --> 00:04:55.788
+When a barber takes a break, their chair shows it, and the waiting times update for everyone straight away.
+
+65
+00:04:56.481 --> 00:04:59.066
+One tap on End break, and they are back on the queue.
+
+66
+00:05:00.559 --> 00:05:05.517
+On a very busy day, the shop can pause joining from phones, and take walk-ins only.
+
+67
+00:05:05.517 --> 00:05:08.384
+Anyone opening the queue page sees that at once.
+
+68
+00:05:09.070 --> 00:05:11.476
+Or the shop can set how busy it looks:
+
+69
+00:05:11.476 --> 00:05:15.466
+quiet, a short wait, busy, very busy, or not cutting right now.
+
+70
+00:05:16.503 --> 00:05:22.653
+And when one branch is busy while another is quieter, customers are pointed to the quieter branch, so the business keeps them.
+
+71
+00:05:23.347 --> 00:05:27.750
+A short message, such as closing early today, shows to every customer on their phone.
+
+72
+00:05:31.500 --> 00:05:34.104
+A few more cases are handled without anyone noticing.
+
+73
+00:05:34.604 --> 00:05:38.373
+Two phones tapping at the same instant each get their own number.
+
+74
+00:05:38.373 --> 00:05:41.735
+If the internet drops, the screens catch up by themselves.
+
+75
+00:05:41.735 --> 00:05:46.141
+Numbers start again from one every morning. And any wrong tap can be undone.
+
+76
+00:05:47.778 --> 00:05:53.137
+Chapter 5. The shop TV and the poster. Numbers on the wall, and a code on the door.
+
+77
+00:05:53.943 --> 00:05:56.463
+Put the board on any TV or tablet in the shop.
+
+78
+00:05:56.463 --> 00:06:01.612
+It shows each chair and the number in it, who is next, and the wait for anyone walking in now.
+
+79
+00:06:03.003 --> 00:06:08.583
+When a barber finishes and calls the next number, it fills the screen, so nobody misses their turn.
+
+80
+00:06:08.583 --> 00:06:12.134
+The TV can also play a chime, and even say the number out loud.
+
+81
+00:06:14.030 --> 00:06:15.652
+The board stays live all day.
+
+82
+00:06:15.652 --> 00:06:21.469
+If the shop’s internet drops, it says so, and it catches up by itself as soon as the connection is back.
+
+83
+00:06:24.543 --> 00:06:28.217
+Each shop also gets a poster to print, for the door and the till.
+
+84
+00:06:28.217 --> 00:06:31.213
+Scan the code, get your number, and watch the screen.
+
+85
+00:06:32.734 --> 00:06:36.530
+And for anyone without a phone, the barber simply gives them a number from the desk.
+
+86
+00:06:38.978 --> 00:06:40.993
+Chapter 6. The front desk.
+
+87
+00:06:40.993 --> 00:06:45.488
+Open the day, add walk-ins, call numbers, record each cut.
+
+88
+00:06:46.281 --> 00:06:50.601
+The queue desk is where the shop runs the day, on a laptop or a tablet at the counter.
+
+89
+00:06:51.287 --> 00:06:53.811
+Each morning, one tap opens today’s queue.
+
+90
+00:06:53.811 --> 00:06:59.041
+From that moment it is live on the website, on the barbers’ phones, and on the shop TV.
+
+91
+00:06:59.735 --> 00:07:04.083
+Walk-ins are added by name, or without one. Each gets the next number.
+
+92
+00:07:04.083 --> 00:07:06.505
+Tom, Ravi and Jake are now in the line.
+
+93
+00:07:07.863 --> 00:07:10.454
+Each chair shows its barber and who is next.
+
+94
+00:07:10.454 --> 00:07:15.930
+One tap calls the next number to a free chair, and a timer shows how long each cut has taken.
+
+95
+00:07:16.624 --> 00:07:17.473
+Across the top:
+
+96
+00:07:17.473 --> 00:07:23.587
+who is in the shop, who is on the way, the wait for anyone walking in now, and how many cuts are done today.
+
+97
+00:07:24.279 --> 00:07:26.448
+When a cut is finished, tap Finish.
+
+98
+00:07:26.448 --> 00:07:31.467
+Pick what the customer had, and the price fills in by itself, and can be changed.
+
+99
+00:07:31.467 --> 00:07:32.955
+Then tap cash or online.
+
+100
+00:07:33.645 --> 00:07:34.794
+Tapped the wrong thing?
+
+101
+00:07:34.794 --> 00:07:38.643
+The Change button puts it right, and the first version is kept on the record.
+
+102
+00:07:39.337 --> 00:07:41.451
+ChairQueue only records each payment.
+
+103
+00:07:41.451 --> 00:07:46.079
+No money ever passes through it, so the shop keeps its own till and card machine.
+
+104
+00:07:47.811 --> 00:07:50.559
+Chapter 7. Barbers and their own phones.
+
+105
+00:07:50.559 --> 00:07:53.651
+Profiles, logins, and a panel for each chair.
+
+106
+00:07:54.449 --> 00:07:57.393
+Every barber has their own profile and their own chair.
+
+107
+00:07:57.393 --> 00:08:01.782
+Add a barber, give them a name and a chair number, and tick who is on shift today.
+
+108
+00:08:02.484 --> 00:08:06.120
+Then give each barber their own login, and one for the shop tablet.
+
+109
+00:08:06.120 --> 00:08:09.539
+A staff login only works at its own shop, and no email is sent:
+
+110
+00:08:09.539 --> 00:08:11.765
+the owner simply hands over the password.
+
+111
+00:08:13.111 --> 00:08:15.625
+Barbers run their own chair from their own phone.
+
+112
+00:08:15.625 --> 00:08:19.012
+Marcus signs in on the barber panel with the login the owner made.
+
+113
+00:08:19.704 --> 00:08:21.901
+The panel shows who is next in the shop.
+
+114
+00:08:21.901 --> 00:08:26.459
+One tap calls them to the chair, and the desk and the TV change at the same moment.
+
+115
+00:08:27.152 --> 00:08:31.016
+When the cut is done: finish, tap the service, and how they paid.
+
+116
+00:08:31.016 --> 00:08:34.048
+It is saved straight away, under the barber’s name.
+
+117
+00:08:35.005 --> 00:08:38.440
+Each barber sees their own takings for today, and only their own.
+
+118
+00:08:38.440 --> 00:08:40.766
+The shop’s full figures stay with the owner.
+
+119
+00:08:41.456 --> 00:08:43.903
+A break is one tap, and so is coming back.
+
+120
+00:08:43.903 --> 00:08:46.991
+The waiting times for customers update by themselves.
+
+121
+00:08:48.720 --> 00:08:54.143
+Chapter 8. Haircut try-on. Customers see the new cut on their own photo first.
+
+122
+00:08:54.969 --> 00:08:58.471
+Members can try a new haircut on their own photo, before they come in.
+
+123
+00:08:59.177 --> 00:09:02.134
+The first time, they agree to how the photo is used:
+
+124
+00:09:02.134 --> 00:09:04.693
+only to make the picture, and it is not kept.
+
+125
+00:09:05.388 --> 00:09:08.143
+They take a selfie, or choose a photo they already have.
+
+126
+00:09:08.829 --> 00:09:09.953
+Then they choose a look:
+
+127
+00:09:09.953 --> 00:09:14.589
+one of the popular cuts, or build their own, from the length and the fade to the top and the beard.
+
+128
+00:09:16.879 --> 00:09:20.248
+A few moments later, they see themselves with the new cut.
+
+129
+00:09:20.248 --> 00:09:24.662
+It takes about fifteen seconds. Drag the slider to compare before and after.
+
+130
+00:09:25.845 --> 00:09:28.197
+They can see it from the side and the back, too.
+
+131
+00:09:28.197 --> 00:09:31.971
+Made from the same photo, so there are no surprises when the cut is finished.
+
+132
+00:09:34.456 --> 00:09:36.461
+Each member gets three free previews.
+
+133
+00:09:36.461 --> 00:09:40.093
+When they find the look they want, one tap keeps it for the barber.
+
+134
+00:09:41.462 --> 00:09:45.594
+When Sam reaches the shop and takes a number, the look they chose goes with their ticket.
+
+135
+00:09:47.562 --> 00:09:53.100
+The barber sees it on their own phone, before Sam even sits down, and again once Sam is in the chair.
+
+136
+00:09:53.100 --> 00:09:55.020
+No more explaining with your hands.
+
+137
+00:09:58.073 --> 00:10:03.547
+The owner switches try-on on or off for each shop, and sets a monthly limit, so the cost never runs away.
+
+138
+00:10:05.273 --> 00:10:11.331
+Chapter 9. Takings and reports. Every cut recorded. Every barber’s share worked out.
+
+139
+00:10:12.148 --> 00:10:16.326
+Every finished cut is recorded, so the owner always knows the takings.
+
+140
+00:10:16.326 --> 00:10:19.847
+Here is today: customers, takings, and cash against online.
+
+141
+00:10:20.542 --> 00:10:24.223
+Switch to the week or the month, and step back to earlier ones.
+
+142
+00:10:24.223 --> 00:10:27.904
+Every total changes to match, with cash and online shown apart.
+
+143
+00:10:30.448 --> 00:10:34.443
+See the takings by barber, day by day, and what sold the most.
+
+144
+00:10:34.443 --> 00:10:36.119
+Nothing to add up by hand.
+
+145
+00:10:37.754 --> 00:10:43.450
+Set each barber’s percentage, and ChairQueue works out the barber’s share and the shop’s share, to the penny.
+
+146
+00:10:43.450 --> 00:10:48.362
+A new percentage applies from that day on, so earlier sales keep the one they were made under.
+
+147
+00:10:49.091 --> 00:10:50.675
+Every single sale is listed.
+
+148
+00:10:50.675 --> 00:10:54.350
+Download it all as a spreadsheet for the accountant, or print it.
+
+149
+00:10:56.075 --> 00:11:01.317
+Chapter 10. Prices and shop updates. The shop keeps its own website up to date.
+
+150
+00:11:02.164 --> 00:11:04.146
+The shop changes its own prices.
+
+151
+00:11:04.146 --> 00:11:08.918
+Services sit in categories, in any order, and a price is changed in a second.
+
+152
+00:11:09.619 --> 00:11:14.509
+A new service is one tap away. Give it a name and a price, and it joins the list.
+
+153
+00:11:15.212 --> 00:11:19.457
+Add special opening hours for bank holidays, and a short notice for the website.
+
+154
+00:11:21.410 --> 00:11:23.591
+Then publish, and the website updates.
+
+155
+00:11:23.591 --> 00:11:27.265
+The price list can also be downloaded, to print for the counter.
+
+156
+00:11:29.008 --> 00:11:35.168
+Chapter 11. The owner’s panel: several shops. One owner, every shop, one screen.
+
+157
+00:11:35.967 --> 00:11:40.437
+If you own more than one shop, the owner’s panel shows every shop on one screen:
+
+158
+00:11:40.437 --> 00:11:43.957
+whether its queue is open, who is waiting, and today’s takings.
+
+159
+00:11:44.647 --> 00:11:46.369
+Each shop has its own links:
+
+160
+00:11:46.369 --> 00:11:51.104
+its queue and barbers, its takings, its website, the TV, and the door poster.
+
+161
+00:11:51.805 --> 00:11:56.075
+Open a shop to change its name, address, phone number and opening hours.
+
+162
+00:11:56.776 --> 00:11:59.787
+Set a member discount for a customer’s first visit.
+
+163
+00:11:59.787 --> 00:12:04.747
+ChairQueue shows it to members, and records each time it is used, once per customer.
+
+164
+00:12:05.444 --> 00:12:09.091
+Switch haircut try-on on or off for each shop, with a monthly limit.
+
+165
+00:12:09.091 --> 00:12:15.205
+And to share the work, the owner can make a shop admin, who runs one shop, while the owner keeps the full picture.
+
+166
+00:12:16.944 --> 00:12:22.509
+Chapter 12. Customer accounts and privacy. Only a name, an email and a mobile.
+
+167
+00:12:22.509 --> 00:12:24.649
+The customer stays in control.
+
+168
+00:12:25.439 --> 00:12:27.887
+Customers stay in control of their own details.
+
+169
+00:12:27.887 --> 00:12:31.117
+In My account they see exactly what the shop holds about them.
+
+170
+00:12:31.810 --> 00:12:35.664
+They can correct it, download a copy, or delete their account, whenever they like.
+
+171
+00:12:38.207 --> 00:12:42.999
+ChairQueue keeps only a first name, an email address and a mobile number.
+
+172
+00:12:42.999 --> 00:12:46.281
+No date of birth, no address, and no card details.
+
+173
+00:12:46.281 --> 00:12:48.973
+Details unused for two years are removed.
+
+174
+00:12:50.277 --> 00:12:54.228
+And the staff pages show nothing at all to anyone who is not signed in:
+
+175
+00:12:54.228 --> 00:12:55.063
+only a sign-in.
+
+176
+00:12:56.811 --> 00:12:59.142
+Chapter 13. Made for your shop.
+
+177
+00:13:00.341 --> 00:13:03.405
+Everything you have seen can be changed to suit your shop:
+
+178
+00:13:03.405 --> 00:13:11.647
+the design and the wording, your services and prices, and the rules, such as how long a place is held, the member discount, and the number of free previews.
+
+179
+00:13:12.147 --> 00:13:16.204
+ChairQueue is a living system. When you need something new, it can be added.
+
+180
+00:13:17.801 --> 00:13:21.965
+ChairQueue. Built by SNA Tech. Thank you for watching.

@@ -1,0 +1,215 @@
+---
+// "How ChairQueue works": the full walk-through film, played straight through or one section at
+// a time. One video file holds every section; the list below jumps to where each one starts.
+// The film and its subtitles are made by scripts/video (see subtitles.mjs for the start times).
+import '../styles/ui.css';
+import Base from '../layouts/Base.astro';
+import { product } from '../data/site';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const film = { src: `${base}/demo/chairqueue-demo.mp4`, vtt: `${base}/demo/chairqueue-demo.vtt`, poster: `${base}/demo/poster.jpg`, length: 803.08, size: '46 MB' };
+// [title, what it shows, where it starts in the film, in seconds]
+const sections: [string, string, number][] = [
+  ['Welcome', 'What ChairQueue is, in under half a minute.', 0],
+  ['The websites', 'Where customers find the shop, and see the wait.', 24.853],
+  ['A customer joins online', 'An account, a ticket number, running late, “I’m here”, and their turn.', 85.52],
+  ['A customer walks in', 'Added at the desk, with or without a name, or by scanning the code on the door.', 180.787],
+  ['The rules, and the awkward cases', 'No-shows, a wrong call, breaks, walk-ins only, busy levels and a quieter branch.', 239.021],
+  ['The shop TV and the poster', 'Numbers on the wall, what happens if the internet drops, and a code on the door.', 347.278],
+  ['The front desk', 'Open the day, add walk-ins, call numbers, and record each cut and payment.', 398.478],
+  ['Barbers and their own phones', 'Adding barbers, their logins, and the panel each barber runs their chair from.', 467.311],
+  ['Haircut try-on', 'A customer tries a new cut on their own photo, and the barber sees the chosen look.', 528.22],
+  ['Takings and reports', 'By day, week and month, per barber, and each barber’s share to the penny.', 604.773],
+  ['Prices and shop updates', 'The shop changes its own prices, special hours and notices.', 655.575],
+  ['The owner’s panel', 'Every shop on one screen, with each shop’s details, offers and try-on.', 688.508],
+  ['Customer accounts and privacy', 'Only a name, an email and a mobile. The customer stays in control.', 736.444],
+  ['Made for your shop', 'Everything you have seen can be changed to suit you.', 776.311],
+];
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const lengthOf = (i: number) => (sections[i + 1]?.[2] ?? film.length) - sections[i][2];
+---
+<Base title={`How ${product.name} works: the full walk-through`} description={`A ${Math.round(film.length / 60)}-minute film of everything ${product.name} does, for customers, barbers and shop owners. Watch it all, or one section at a time.`} themeColor="#f5f4f0">
+  <main id="main" class="ui hw" data-film data-starts={JSON.stringify(sections.map((s) => s[2]))}>
+    <header class="hw__top">
+      <a class="hw__logo" href={`${base}/`}><img src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" />{product.name}</a>
+      <a class="u-btn u-btn--sm" href={`${base}/#barbers`}>For barber shops</a>
+    </header>
+
+    <section class="hw__intro">
+      <p class="u-label">For shop owners</p>
+      <h1>See how {product.name} <span>works</span></h1>
+      <p class="hw__lead">The whole system in one film: what customers see, what barbers see, and what you control as the owner. Watch it from start to finish ({Math.round(film.length / 60)} minutes), or pick one section below.</p>
+    </section>
+
+    <section class="hw__player" aria-label="The film">
+      <div class="hw__screen">
+        <video data-video controls playsinline preload="metadata" poster={film.poster}>
+          <source src={film.src} type="video/mp4" />
+          <track kind="subtitles" src={film.vtt} srclang="en" label="English" />
+          Your browser cannot play this video. <a href={film.src}>Download it</a> instead.
+        </video>
+      </div>
+      <div class="hw__bar">
+        <p class="hw__now" aria-live="polite"><span class="u-label">Now showing</span><b data-now>1. {sections[0][0]}</b></p>
+        <div class="hw__acts">
+          <button class="u-btn u-btn--primary" type="button" data-all>Play the whole film</button>
+          <button class="u-btn" type="button" data-next hidden>Next section</button>
+        </div>
+      </div>
+      <p class="u-hint hw__mode" data-mode hidden></p>
+    </section>
+
+    <section class="hw__list" aria-labelledby="hw-sections">
+      <h2 id="hw-sections">The {sections.length} sections</h2>
+      <p class="hw__sub">Tap a section to watch just that part. It stops at the end, so you can choose what to watch next.</p>
+      <ol class="hw__grid">
+        {sections.map(([t, d, s], i) => (
+          <li>
+            <a class="hw__sec" id={`section-${i}`} href={`#section-${i}`} data-sec={i}>
+              <span class="hw__thumb"><img src={`${base}/demo/ch${String(i).padStart(2, '0')}.jpg`} alt="" width="640" height="360" loading="lazy" decoding="async" /><span class="hw__dur">{clock(lengthOf(i))}</span></span>
+              <span class="hw__txt"><span class="hw__n">{i}</span><span><b>{t}</b><small>{d}</small></span></span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="u-panel hw__share" aria-labelledby="hw-share">
+      <div>
+        <h2 id="hw-share">Keep it, or send it on</h2>
+        <p class="u-hint">Download the film to watch later or share it with your team. It is {film.size}.</p>
+      </div>
+      <div class="hw__acts">
+        <a class="u-btn u-btn--primary" href={film.src} download="ChairQueue-how-it-works.mp4">Download the film</a>
+        <a class="u-btn" data-wa href="https://wa.me/" rel="noopener" target="_blank">Send on WhatsApp</a>
+        <a class="u-btn" href={product.byUrl} rel="noopener" target="_blank">Talk to {product.by}</a>
+      </div>
+    </section>
+
+    <footer class="hw__foot"><a class="u-link" href={`${base}/`}>← Back to {product.name}</a></footer>
+  </main>
+</Base>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-film]')!;
+  const video = root.querySelector<HTMLVideoElement>('[data-video]')!;
+  const starts = JSON.parse(root.dataset.starts!) as number[];
+  const cards = [...root.querySelectorAll<HTMLAnchorElement>('[data-sec]')];
+  const now = root.querySelector<HTMLElement>('[data-now]')!;
+  const next = root.querySelector<HTMLButtonElement>('[data-next]')!;
+  const mode = root.querySelector<HTMLElement>('[data-mode]')!;
+  const names = cards.map((c) => c.querySelector('b')!.textContent!);
+  // stopAt is set while one section is playing on its own; the whole film plays with it unset.
+  let stopAt: number | null = null;
+  let current = -1;
+
+  const sectionAt = (t: number) => { let i = 0; while (i + 1 < starts.length && t >= starts[i + 1] - 0.05) i++; return i; };
+  const mark = (i: number) => {
+    if (i === current) return;
+    current = i;
+    now.textContent = `${i}. ${names[i]}`;
+    cards.forEach((c, k) => { c.classList.toggle('is-on', k === i); if (k === i) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current'); });
+  };
+  const seek = (t: number) => new Promise<void>((done) => {
+    const go = () => { video.currentTime = t; done(); };
+    if (video.readyState >= 1) go(); else video.addEventListener('loadedmetadata', go, { once: true });
+  });
+  const playSection = async (i: number) => {
+    stopAt = starts[i + 1] ?? null;
+    mode.textContent = `Playing section ${i} on its own. It stops at the end.`;
+    mode.hidden = false;
+    next.hidden = true;
+    mark(i);
+    await seek(starts[i]);
+    video.play().catch(() => {});
+    root.querySelector('.hw__player')!.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  };
+
+  cards.forEach((c, i) => c.addEventListener('click', (e) => {
+    e.preventDefault();
+    history.replaceState(null, '', `#section-${i}`);
+    playSection(i);
+  }));
+  root.querySelector('[data-all]')!.addEventListener('click', async () => {
+    stopAt = null; mode.hidden = true; next.hidden = true;
+    history.replaceState(null, '', location.pathname);
+    await seek(0); video.play().catch(() => {});
+  });
+  next.addEventListener('click', () => { if (current + 1 < starts.length) { history.replaceState(null, '', `#section-${current + 1}`); playSection(current + 1); } });
+  video.addEventListener('timeupdate', () => {
+    // While jumping to a section the old position can still be reported: wait for the jump.
+    if (video.seeking) return;
+    const t = video.currentTime;
+    if (stopAt !== null && t >= stopAt - 0.25) {
+      const end = stopAt;
+      stopAt = null;
+      video.pause();
+      // Rest on the last picture of the section just watched, not the first of the next one.
+      video.currentTime = end - 0.3;
+      mode.textContent = `End of section ${current}. Play the next one, or pick any section below.`;
+      next.hidden = current + 1 >= starts.length;
+      return;
+    }
+    mark(sectionAt(t));
+  });
+  // Dragging the video to another place leaves section mode, so nothing stops unexpectedly.
+  video.addEventListener('seeking', () => { if (stopAt !== null && (video.currentTime < starts[current] - 0.5 || video.currentTime > stopAt)) { stopAt = null; mode.hidden = true; } });
+  video.addEventListener('ended', () => { mode.textContent = 'That’s the whole film. Thank you for watching.'; mode.hidden = false; });
+
+  // A link to one section (…/how-it-works/#section-4) opens the film at that section.
+  const openFromLink = () => {
+    const m = /^#section-(\d+)$/.exec(location.hash);
+    if (!m || Number(m[1]) >= starts.length) return false;
+    const i = Number(m[1]);
+    stopAt = null; mode.hidden = true; next.hidden = true;
+    // Half a second in, past the fade from black, so the section's title card is what shows.
+    mark(i); seek(starts[i] + 0.6);
+    // Show the player, not the card the link names, so the film is the first thing seen.
+    // The browser scrolls to the named card itself once the page has loaded, so this runs after that.
+    const show = () => setTimeout(() => root.querySelector('.hw__player')!.scrollIntoView({ block: 'start' }), 60);
+    if (document.readyState === 'complete') show(); else window.addEventListener('load', show, { once: true });
+    return true;
+  };
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  if (!openFromLink()) mark(0);
+  window.addEventListener('hashchange', openFromLink);
+
+  root.querySelector<HTMLAnchorElement>('[data-wa]')!.href = `https://wa.me/?text=${encodeURIComponent(`See how ChairQueue works, in one short film: ${location.origin}${location.pathname}`)}`;
+</script>
+
+<style is:global>
+  .hw { --wide: min(100% - 2rem, 70rem); padding-bottom: 2rem; }
+  .hw > * { width: var(--wide); margin-inline: auto; }
+  .hw__top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1rem; }
+  .hw__logo { display: inline-flex; align-items: center; gap: .6rem; font: 800 1.35rem/1 var(--display); letter-spacing: -.03em; color: var(--text); text-decoration: none; }
+  .hw__intro { display: grid; gap: .8rem; padding-block: clamp(1.4rem, 5vw, 3rem) 1.4rem; }
+  .hw__intro h1 { font: 800 clamp(2.3rem, 8vw, 4.4rem)/.98 var(--display); letter-spacing: -.045em; }
+  .hw__intro h1 span { background: linear-gradient(110deg, #7c3aed, #be185d 50%, #c2410c); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .1em; display: inline-block; }
+  .hw__lead { max-width: 42rem; font-size: clamp(1.02rem, 2.2vw, 1.2rem); color: var(--muted); }
+  .hw__player { display: grid; gap: .8rem; scroll-margin-top: 1rem; }
+  .hw__screen { border-radius: clamp(14px, 2vw, 22px); overflow: hidden; background: #0c0a12; box-shadow: 0 40px 80px -40px rgb(40 20 80 / .55), 0 0 0 1px rgb(0 0 0 / .06); }
+  .hw__screen video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #0c0a12; }
+  .hw__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1.2rem; }
+  .hw__now { display: grid; gap: .15rem; }
+  .hw__now b { font: 750 clamp(1.05rem, 2.4vw, 1.3rem)/1.2 var(--display); letter-spacing: -.02em; }
+  .hw__acts { display: flex; flex-wrap: wrap; gap: .6rem; }
+  .hw__mode { margin-top: -.2rem; }
+  .hw__list { display: grid; gap: .6rem; padding-block: clamp(2rem, 6vw, 3.4rem) 1rem; }
+  .hw__list h2, .hw__share h2 { font: 800 clamp(1.6rem, 5vw, 2.3rem)/1.05 var(--display); letter-spacing: -.035em; }
+  .hw__sub { color: var(--muted); margin-bottom: .6rem; }
+  .hw__grid { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+  .hw__sec { display: grid; gap: .7rem; height: 100%; padding: .6rem .6rem .9rem; border-radius: 18px; background: var(--s1); border: 2px solid transparent; color: var(--text); text-decoration: none; box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 16px 36px -24px rgb(0 0 0 / .3); transition: transform .2s, box-shadow .2s, border-color .2s; scroll-margin-top: 1rem; }
+  .hw__sec:hover { transform: translateY(-3px); box-shadow: 0 24px 46px -26px rgb(90 40 160 / .55); }
+  .hw__sec:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
+  .hw__sec.is-on { border-color: transparent; background: linear-gradient(var(--s1), var(--s1)) padding-box, linear-gradient(110deg, #7c3aed, #be185d 50%, #c2410c) border-box; }
+  .hw__thumb { position: relative; display: block; border-radius: 12px; overflow: hidden; background: #0c0a12; }
+  .hw__thumb img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+  .hw__dur { position: absolute; right: .45rem; bottom: .45rem; padding: .15rem .45rem; border-radius: 6px; background: rgb(0 0 0 / .72); color: #fff; font-size: .78rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .hw__txt { display: grid; grid-template-columns: auto 1fr; gap: .7rem; align-items: start; padding-inline: .3rem; }
+  .hw__n { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: linear-gradient(135deg, #7c3aed, #be185d); color: #fff; font: 800 .95rem/1 var(--display); }
+  .hw__txt b { display: block; font: 750 1.08rem/1.2 var(--display); letter-spacing: -.02em; }
+  .hw__txt small { display: block; margin-top: .25rem; color: var(--muted); font-size: .9rem; line-height: 1.4; }
+  .hw__share { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; margin-top: 1.4rem; }
+  .hw__share h2 { font-size: clamp(1.3rem, 3.6vw, 1.7rem); margin-bottom: .3rem; }
+  .hw__foot { padding-block: 1.6rem 0; }
+  @media (prefers-reduced-motion: reduce) { .hw__sec, .hw__sec:hover { transition: none; transform: none; } }
+</style>
