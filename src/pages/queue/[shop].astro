@@ -5,7 +5,7 @@
 // customer in or gives them a ticket on the spot. The website designs link here with ?join.
 import '../../styles/ui.css';
 import Base from '../../layouts/Base.astro';
-import { shops, type Shop } from '../../data/site';
+import { shops, websiteOf, type Shop } from '../../data/site';
 export function getStaticPaths() { return shops.map((shop) => ({ params: { shop: shop.id }, props: { shop } })); }
 interface Props { shop: Shop; }
 const { shop } = Astro.props;
@@ -19,7 +19,7 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
     <div class="u-queue">
       <h1 class="sr">The queue at <span data-s={`${shop.id}:name`}>{shop.name}</span></h1>
       <header class="u-shopbar">
-        <a class="u-brand" href={`${base}/${shop.path}/`}><i data-s={`${shop.id}:initials`}>{shop.name.split(" ").map((w) => w[0]).join("").slice(0, 2)}</i><span><b data-s={`${shop.id}:name`}>{shop.name}</b><small>{shop.area}</small></span></a>
+        <a class="u-brand" href={websiteOf(shop, base)}><i data-s={`${shop.id}:initials`}>{shop.name.split(" ").map((w) => w[0]).join("").slice(0, 2)}</i><span><b data-s={`${shop.id}:name`}>{shop.name}</b><small>{shop.area}</small></span></a>
         <span data-hi hidden></span>
         <a class="u-btn u-btn--sm u-shopbar__acct" data-acct-btn href={`${base}/account/`}>Sign in</a>
       </header>

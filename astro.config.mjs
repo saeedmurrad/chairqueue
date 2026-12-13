@@ -10,5 +10,6 @@ export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
   trailingSlash: 'always',
   // Staff screens (queue desk, barber panel, shop TV, door poster) stay out of the sitemap.
-  integrations: [sitemap({ filter: (page) => !/\/(admin|barber|board|poster)\//.test(page) })],
+  // /hampton-barbers/ only forwards to the shop's own site, hamptonbarbers.uk.
+  integrations: [sitemap({ filter: (page) => !/\/(admin|barber|board|poster|hampton-barbers)\//.test(page) })],
 });

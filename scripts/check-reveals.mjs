@@ -9,7 +9,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': '
 const b = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
 let failures = 0;
 for (const vp of [{ width: 390, height: 844, isMobile: true, hasTouch: true }, { width: 1366, height: 900 }]) {
-  for (const d of ['hampton-barbers']) {
+  for (const d of []) { // the shop websites moved to their own projects, which run this check
     const p = await b.newPage(); await p.setViewport(vp);
     await p.setRequestInterception(true);
     p.on('request', async (req) => {

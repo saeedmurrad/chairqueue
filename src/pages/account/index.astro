@@ -7,7 +7,7 @@
 // Underneath: the customer's own details, a copy of everything held about them, sign out, delete.
 import '../../styles/ui.css';
 import Base from '../../layouts/Base.astro';
-import { shops } from '../../data/site';
+import { shops, websiteOf } from '../../data/site';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <Base noindex title="ChairQueue: my account" description="Sign in to ChairQueue, join a barber shop’s queue, and see, correct, download or delete your details." themeColor="#f5f4f0">
@@ -56,7 +56,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
               </div>
               <div class="ac__shop-acts">
                 <a class="u-btn u-btn--primary" data-n="go" href={`${base}/queue/${s.id}/?join=1`}>Join the queue</a>
-                <a class="u-btn" href={`${base}/${s.path}/`}>Website</a>
+                <a class="u-btn" href={websiteOf(s, base)}>Website</a>
                 <a class="u-btn" href={`${base}/try/${s.id}/`} data-s-show={`${s.id}:tryOn`} hidden>Try a haircut</a>
               </div>
             </li>

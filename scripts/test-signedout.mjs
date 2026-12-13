@@ -14,6 +14,10 @@ const walk = async (dir, at = '/') => {
   }
 };
 await walk(DIST);
+// Pages that only forward elsewhere (Hampton Barbers moved to its own site, hamptonbarbers.uk).
+const FORWARDS = { '/hampton-barbers/': 'https://hamptonbarbers.uk/' };
+const forwards = pages.filter((p) => p in FORWARDS);
+pages.splice(0, pages.length, ...pages.filter((p) => !(p in FORWARDS)));
 pages.sort();
 
 // Staff pages, and the only controls a signed-out visitor may see on them.
@@ -34,7 +38,11 @@ try {
   // The site's owner, as on the real project.
   const made = await (await newAccount('owner@test.local')).json();
   await fetch('http://127.0.0.1:8080/v1/projects/hampton-barbers/databases/(default)/documents/site?documentId=owner', { method: 'POST', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { uid: { stringValue: made.localId } } }) });
-  ok(pages.length >= 14, `found every published page (${pages.length})`, pages.join(' '));
+  ok(pages.length >= 13, `found every published page (${pages.length})`, pages.join(' '));
+  for (const f of forwards) {
+    const html = await (await import('node:fs/promises')).readFile(path.join(DIST, f, 'index.html'), 'utf8');
+    ok(html.includes(`url=${FORWARDS[f]}`) && html.includes(`location.replace(`), `${f} forwards to ${FORWARDS[f]}`);
+  }
   ok(!pages.some((p) => p.includes('preview')), 'the design sample pages are not published', pages.filter((p) => p.includes('preview')).join(' '));
   for (const vp of [PHONE, LAPTOP]) {
     const size = vp === PHONE ? 'phone' : 'laptop';

@@ -12,7 +12,9 @@ const DIST = path.resolve('dist'), ORIGIN = 'http://dist.test', BASE = (process.
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' };
 const designs = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const LIVE = process.argv.includes('--live'); // check the published site instead of dist/
-const DESIGNS = designs.length ? designs : ['hampton-barbers'];
+// The shop websites have moved to their own projects (Hampton Barbers: hamptonbarbers-website),
+// which carry these checks; name a page here to check one on ChairQueue.
+const DESIGNS = designs.length ? designs : [];
 const VIEWS = [
   { name: 'laptop', vp: { width: 1366, height: 900 }, band: 230 },
   { name: 'phone', vp: { width: 390, height: 844, isMobile: true, hasTouch: true }, band: 170 },

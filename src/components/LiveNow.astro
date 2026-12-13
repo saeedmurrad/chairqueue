@@ -2,7 +2,7 @@
 // Live wait, chairs and queue for one shop, and (when there is more than one) all the shops side by side.
 // Joining and the customer's own ticket live on the queue page (/queue/<shop>/): this panel
 // links there, and shows a short strip when the visitor already holds a ticket.
-import { site, shops } from '../data/site';
+import { site, shops, websiteOf } from '../data/site';
 import { boardView, openToday } from '../lib/board';
 // Before the shop's real queue arrives the panel shows a closed queue, never made-up numbers.
 const closed = (t: number) => boardView({ ...openToday(null, t), online: false, staff: {} }, t);
@@ -78,7 +78,7 @@ const steps = ['Quiet', 'Short wait', 'Busy', 'Very busy'];
       <ul data-live-shops>
         {entries.map((e) => (
           <li data-shop-key={e.shop.id} data-level={e.v.level} class:list={[{ best: e.shop.id === best.id, here: e.shop.id === shop }]}>
-            <span class="live__shop-name"><b><a href={`${base}/${e.shop.path}/`} data-s={`${e.shop.id}:name`}>{e.shop.name}</a></b><small data-s={`${e.shop.id}:place`}>{e.shop.place}</small></span>
+            <span class="live__shop-name"><b><a href={websiteOf(e.shop, base)} data-s={`${e.shop.id}:name`}>{e.shop.name}</a></b><small data-s={`${e.shop.id}:place`}>{e.shop.place}</small></span>
             <span class="live__shop-wait"><b data-sw="headline">{e.v.headline}</b><small data-sw="unit">{e.v.unit}</small></span>
             <span class="live__shop-label" data-sw="label">{e.v.label}</span>
             <span class="live__shop-tags"><em class="t-best">Quickest</em>{e.shop.id === shop && <em class="t-here">This shop</em>}</span>
