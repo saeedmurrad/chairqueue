@@ -190,8 +190,7 @@ const faqs: [string, string][] = [
   .cg__lead { max-width: 40rem; font-size: clamp(1.02rem, 2.2vw, 1.2rem); color: var(--muted); }
 
   .cg__steps { list-style: none; padding: 0; display: grid; gap: 1rem; }
-  .cg__step { position: relative; display: grid; gap: .8rem; padding: 1.1rem 1.1rem 1.2rem; }
-  @media (min-width: 700px) { .cg__step { padding: 1.7rem 1.8rem 1.7rem 5.2rem; } .cg__n { position: absolute; left: 1.5rem; top: 1.6rem; } }
+  .cg__step { display: grid; gap: .8rem; padding: clamp(1.1rem, 3vw, 1.7rem); }
   .cg__n { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: linear-gradient(135deg, #7c3aed, #be185d); color: #fff; font: 800 1.1rem/1 var(--display); }
   .cg__head { display: flex; align-items: center; gap: .75rem; }
   .cg__step h2 { font: 800 clamp(1.35rem, 3.6vw, 1.8rem)/1.1 var(--display); letter-spacing: -.03em; }
