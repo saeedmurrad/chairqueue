@@ -8,7 +8,7 @@ const U = 'https://chairqueue.snatech.co.uk';
 const OUT = '.check';
 mkdirSync(OUT, { recursive: true });
 const pages = [
-  ['/', 'front'], ['/hampton-barbers/', 'hampton'], ['/kings-barbers/', 'kings'], ['/rivergate-barbers/', 'rivergate'],
+  ['/', 'front'], ['/hampton-barbers/', 'hampton'], 
   ['/queue/hampton-vale/', 'queue'], ['/try/hampton-vale/', 'try'], ['/super/', 'owner'], ['/admin/live/', 'desk'], ['/barber/', 'barber'], ['/account/', 'account'], ['/privacy/', 'privacy'],
 ];
 const browser = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true,

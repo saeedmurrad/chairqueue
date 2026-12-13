@@ -156,7 +156,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       staffEl.hidden = !works;
       if (isOwner) {
         say($('[data-staff-title]'), 'Your ChairQueue screens');
-        say($('[data-staff-sub]'), 'You own this ChairQueue. Everything for all three shops is here.');
+        say($('[data-staff-sub]'), 'You own this ChairQueue. Everything for your shops is here.');
         $('[data-staff-links]').innerHTML = link('/super/', 'Owner’s panel', true) + link('/admin/live/', 'Queue desk') + link('/admin/reports/', 'Takings and reports') + link('/admin/', 'Prices') + link('/barber/', 'Barber panel');
       } else if (isStaff) {
         const s = who.staff!;

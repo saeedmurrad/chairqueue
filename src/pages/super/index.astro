@@ -1,5 +1,5 @@
 ---
-// The owner's panel (the super admin): all three shops on one screen. How each shop is doing
+// The owner's panel (the super admin): all the shops on one screen. How each shop is doing
 // right now, today's takings, the links for each shop, and each shop's own details (name,
 // address, phone, opening hours), which the owner can change here. Only the owner's login opens it.
 import '../../styles/ui.css';
@@ -7,7 +7,7 @@ import Base from '../../layouts/Base.astro';
 import { shops } from '../../data/site';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-<Base noindex title="ChairQueue: owner’s panel" description="All three shops on one screen, for the owner." themeColor="#f5f4f0">
+<Base noindex title="ChairQueue: owner’s panel" description="All your shops on one screen, for the owner." themeColor="#f5f4f0">
   <main id="main" class="ui is-out" data-super data-base={base} data-shops={JSON.stringify(shops.map((s) => ({ id: s.id, path: s.path, area: s.area })))}>
     <header class="u-top">
       <a class="u-brand" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" /><span><b>ChairQueue</b><small>Owner’s panel</small></span></a>

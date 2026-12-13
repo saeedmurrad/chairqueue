@@ -34,7 +34,7 @@ try {
   // The site's owner, as on the real project.
   const made = await (await newAccount('owner@test.local')).json();
   await fetch('http://127.0.0.1:8080/v1/projects/hampton-barbers/databases/(default)/documents/site?documentId=owner', { method: 'POST', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { uid: { stringValue: made.localId } } }) });
-  ok(pages.length >= 15, `found every published page (${pages.length})`, pages.join(' '));
+  ok(pages.length >= 14, `found every published page (${pages.length})`, pages.join(' '));
   ok(!pages.some((p) => p.includes('preview')), 'the design sample pages are not published', pages.filter((p) => p.includes('preview')).join(' '));
   for (const vp of [PHONE, LAPTOP]) {
     const size = vp === PHONE ? 'phone' : 'laptop';

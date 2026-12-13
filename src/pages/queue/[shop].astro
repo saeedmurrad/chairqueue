@@ -61,7 +61,7 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
           <div><small>Waiting</small><b data-live="waiting">–</b></div>
         </section>
 
-        <section class="u-panel" aria-labelledby="q-shops">
+        {others.length > 0 && <section class="u-panel" aria-labelledby="q-shops">
           <div class="u-h"><h2 id="q-shops">Our other shops</h2><span>Tap one to see its queue</span></div>
           <ul class="u-shops">
             {others.map((s) => (
@@ -72,7 +72,7 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
               </a></li>
             ))}
           </ul>
-        </section>
+        </section>}
 
         <section class="u-panel u-shopcard" aria-label="Find the shop">
           <p><b data-s={`${shop.id}:name`}>{shop.name}</b><span data-s={`${shop.id}:place`}>{shop.place}</span></p>

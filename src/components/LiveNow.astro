@@ -1,5 +1,5 @@
 ---
-// Live wait, chairs and queue for one shop, and the owner's three shops side by side.
+// Live wait, chairs and queue for one shop, and (when there is more than one) all the shops side by side.
 // Joining and the customer's own ticket live on the queue page (/queue/<shop>/): this panel
 // links there, and shows a short strip when the visitor already holds a ticket.
 import { site, shops } from '../data/site';
@@ -70,9 +70,9 @@ const steps = ['Quiet', 'Short wait', 'Busy', 'Very busy'];
       </div>
     </div>
 
-    <div class="live__shops">
+    {shops.length > 1 && <div class="live__shops">
       <div class="live__shops-head">
-        <h3>Our three shops right now</h3>
+        <h3>Our shops right now</h3>
         <p data-shops-tip>{best.id === shop ? 'This shop is the quickest right now.' : `${best.name} is the quickest right now.`}</p>
       </div>
       <ul data-live-shops>
@@ -89,7 +89,7 @@ const steps = ['Quiet', 'Short wait', 'Busy', 'Very busy'];
           </li>
         ))}
       </ul>
-    </div>
+    </div>}
 
     <footer class="live__foot">
       <p>Times are estimates from the shop’s own screen. Only people in the shop are called, in number order.</p>
@@ -109,6 +109,7 @@ const steps = ['Quiet', 'Short wait', 'Busy', 'Very busy'];
     const shop = panel.dataset.liveRoot!;
     const base = panel.dataset.base ?? '';
     const keys = [...panel.querySelectorAll<HTMLElement>('[data-shop-key]')].map((li) => li.dataset.shopKey!);
+    if (!keys.length) keys.push(shop); // only one shop on ChairQueue: no side-by-side list
     const chips = [...document.querySelectorAll<HTMLAnchorElement>('a.lchip[data-live-root]')];
     const strip = panel.querySelector<HTMLAnchorElement>('[data-my-ticket]')!;
     // Local testing only: keep ?emulator on the links to the queue page.

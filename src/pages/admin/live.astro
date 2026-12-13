@@ -216,7 +216,7 @@ const icons = {
   };
 
   const draw = () => {
-    // A staff login or a shop admin sees and works their own shop only. The owner sees all three.
+    // A staff login or a shop admin sees and works their own shop only. The owner sees every shop.
     const own = desk.role() === 'staff' ? desk.me()?.shop : undefined;
     if (own && tab !== own) tab = own;
     tabs.forEach((btn) => { btn.hidden = Boolean(own) && btn.dataset.tab !== own; });

@@ -282,19 +282,24 @@ export const pageCredits: Record<string, { by: string; byUrl: string }[]> = {
   ]
 };
 
-// The owner's three shops. Each has its own website, its own queue and its own staff.
+// The shops on ChairQueue. Each has its own website, its own queue and its own staff.
+// Kings and Rivergate are on hold (13 Dec 2026): ChairQueue runs for Hampton Barbers only for now.
+// Their details stay here, and their database records are untouched; to bring one back, remove
+// its `onHold` and rename its page back from src/pages/_<path>.astro to src/pages/<path>.astro.
 // These are the starting details: the super admin can change the name, address, phone and
 // opening hours of any shop from the owner's panel, and every page then shows the new ones.
 // `geo` (latitude, longitude) lets a customer's phone check itself in when it reaches the shop.
-export type Shop = { id: string; path: string; name: string; area: string; place: string; phone: string; hours: string; directionsUrl: string; geo: [number, number] | null; look: 'heritage' | 'club' | 'street'; accent: string };
-export const shops: Shop[] = [
+export type Shop = { id: string; path: string; name: string; area: string; place: string; phone: string; hours: string; directionsUrl: string; geo: [number, number] | null; look: 'heritage' | 'club' | 'street'; accent: string; onHold?: boolean };
+export const allShops: Shop[] = [
   { id: 'hampton-vale', path: 'hampton-barbers', name: 'Hampton Barbers', area: 'Hampton Vale', place: '110 Four Chimneys Crescent, Hampton Vale, Peterborough PE7 8FH', phone: site.phone, hours: '', directionsUrl: site.directionsUrl, geo: [site.geo.lat, site.geo.lng], look: 'heritage', accent: '#d9b76e' },
-  { id: 'kings', path: 'kings-barbers', name: 'Kings Barbers', area: 'Orton', place: 'Orton, Peterborough', phone: '', hours: '', directionsUrl: '', geo: null, look: 'club', accent: '#e0a15f' },
-  { id: 'rivergate', path: 'rivergate-barbers', name: 'Rivergate Barbers', area: 'Rivergate', place: 'Rivergate Shopping Centre, Peterborough', phone: '', hours: '', directionsUrl: '', geo: null, look: 'street', accent: '#c8f542' },
+  { id: 'kings', path: 'kings-barbers', name: 'Kings Barbers', area: 'Orton', place: 'Orton, Peterborough', phone: '', hours: '', directionsUrl: '', geo: null, look: 'club', accent: '#e0a15f', onHold: true },
+  { id: 'rivergate', path: 'rivergate-barbers', name: 'Rivergate Barbers', area: 'Rivergate', place: 'Rivergate Shopping Centre, Peterborough', phone: '', hours: '', directionsUrl: '', geo: null, look: 'street', accent: '#c8f542', onHold: true },
 ];
+// Only the shops that are live: every page, panel and queue uses this list.
+export const shops: Shop[] = allShops.filter((s) => !s.onHold);
 // The product the shops run on, and who makes it.
 export const product = { name: 'ChairQueue', mark: 'CQ', by: 'SNA Tech', byUrl: 'https://snatech.co.uk' };
-export const shopById = (id: string) => shops.find((s) => s.id === id) ?? shops[0];
+export const shopById = (id: string) => allShops.find((s) => s.id === id) ?? shops[0];
 
 export const designs = [
   { id: 'heritage', name: 'Heritage', blurb: 'Old-fashioned barber’s card: centred, charcoal and brass, framed photo plates and slow ink-like motion.' },

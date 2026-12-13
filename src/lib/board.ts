@@ -31,7 +31,7 @@ export type Board = {
   updatedAt: number;
 };
 
-export const SHOP_IDS = ['hampton-vale', 'kings', 'rivergate'];
+export const SHOP_IDS = ['hampton-vale']; // Kings and Rivergate are on hold (see shops in src/data/site.ts)
 export const GRACE_MIN = 10;      // an online place lapses this long after the stated arrival time
 export const MAX_LINE = 40;       // most places a shop's queue can hold
 export const CALLING_MS = 90_000; // how long a newly called number shows as "calling"
