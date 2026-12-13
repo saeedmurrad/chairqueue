@@ -13,8 +13,8 @@ export const site = {
   mapEmbed: 'https://www.google.com/maps?cid=17490830983241398359&output=embed',
   reviewsUrl: 'https://search.google.com/local/reviews?placeid=ChIJwYVzwAPxd0gRV_h_3hvqu_I',
   rating: { value: '4.2', count: 121 },
-  facebook: 'https://www.facebook.com/people/Hampton-Barbers/100057483967806/',
-  instagram: 'https://www.instagram.com/hamptonbarbers/',
+  facebook: 'https://www.facebook.com/hamptonbarberspboro/',
+  instagram: 'https://www.instagram.com/hamptonbarberspboro/',
   company: 'Hampton Barbers Ltd. Registered in England and Wales, company no. 07208206.',
   // day: 0 = Sunday. Times are 24h, Europe/London.
   hours: [
