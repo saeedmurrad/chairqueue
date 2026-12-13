@@ -11,7 +11,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <main id="main" class="ui is-out" data-super data-base={base} data-shops={JSON.stringify(shops.map((s) => ({ id: s.id, path: s.path, area: s.area })))}>
     <header class="u-top">
       <a class="u-brand" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" /><span><b>ChairQueue</b><small>Owner’s panel</small></span></a>
-      <div class="u-top__right"><span class="u-hint" data-who></span></div>
+      <div class="u-top__right"><nav class="u-nav u-nav--always" aria-label="Sections"><a href={`${base}/agreement/`}>Agreements</a></nav><span class="u-hint" data-who></span></div>
     </header>
     <div class="u-desk__body">
       <h1 class="sr">Owner’s panel</h1>

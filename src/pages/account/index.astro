@@ -157,14 +157,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       if (isOwner) {
         say($('[data-staff-title]'), 'Your ChairQueue screens');
         say($('[data-staff-sub]'), 'You own this ChairQueue. Everything for your shops is here.');
-        $('[data-staff-links]').innerHTML = link('/super/', 'Owner’s panel', true) + link('/admin/live/', 'Queue desk') + link('/admin/reports/', 'Takings and reports') + link('/admin/', 'Prices') + link('/barber/', 'Barber panel');
+        $('[data-staff-links]').innerHTML = link('/super/', 'Owner’s panel', true) + link('/admin/live/', 'Queue desk') + link('/admin/reports/', 'Takings and reports') + link('/admin/', 'Prices') + link('/barber/', 'Barber panel') + link('/agreement/', 'Partner agreements');
       } else if (isStaff) {
         const s = who.staff!;
         const what = s.role === 'admin' ? 'shop admin' : s.role === 'barber' ? 'barber' : 'front desk';
         say($('[data-staff-title]'), `Your screens at ${shopName(s.shop)}`);
         say($('[data-staff-sub]'), `This login is the ${what} at ${shopName(s.shop)}.`);
         $('[data-staff-links]').innerHTML = (s.role === 'barber' ? link('/barber/', 'My barber panel', true) + link(`/admin/live/?shop=${esc(s.shop)}`, 'Queue desk') : link(`/admin/live/?shop=${esc(s.shop)}`, 'Queue desk', true) + link('/barber/', 'Barber panel'))
-          + (s.role === 'admin' ? link(`/admin/reports/?shop=${esc(s.shop)}`, 'Takings and reports') : '');
+          + (s.role === 'admin' ? link(`/admin/reports/?shop=${esc(s.shop)}`, 'Takings and reports') + link('/agreement/', 'My partner agreement') : '');
       }
 
       // Staff and the owner do not need customer details; a customer does.

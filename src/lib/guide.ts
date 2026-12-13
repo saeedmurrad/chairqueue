@@ -44,7 +44,27 @@ export function mountGuide(): void {
     if (!who) { box.innerHTML = ''; return; }
     let closed = false;
     try { closed = localStorage.getItem(seenKey(uid)) === '1'; } catch { /* private mode */ }
-    box.innerHTML = card(who, esc(uid), closed);
+    box.innerHTML = notice + card(who, esc(uid), closed);
+  };
+  // The partner agreement: a shop admin is asked to sign it; the owner is told when one is
+  // waiting for their countersignature.
+  let notice = '';
+  const checkAgreement = async (w: Who, shop: string) => {
+    notice = '';
+    if (w !== 'owner' && w !== 'admin') return;
+    try {
+      const list = (await cloud.listAgreements(w === 'admin' ? shop : undefined)).filter((x) => x.status !== 'withdrawn');
+      const href = `${base}/agreement/`;
+      if (w === 'admin') {
+        const waiting = list.find((x) => x.status === 'sent');
+        const done = list.find((x) => x.status === 'signed' || x.status === 'active');
+        notice = waiting ? `<a class="u-guide u-guide--slim u-guide--sign" href="${href}"><span aria-hidden="true">✍</span> Your partner agreement is ready to sign<span class="u-guide__more">Read and sign</span></a>`
+          : done ? `<a class="u-guide u-guide--slim" href="${href}"><span aria-hidden="true">✓</span> Your partner agreement, signed ${esc(new Date(done.signed?.at ?? 0).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/London' }))}<span class="u-guide__more">View</span></a>` : '';
+      } else {
+        const n = list.filter((x) => x.status === 'signed').length;
+        notice = n ? `<a class="u-guide u-guide--slim u-guide--sign" href="${href}"><span aria-hidden="true">✍</span> ${n} partner ${n === 1 ? 'agreement is' : 'agreements are'} signed and waiting for your countersignature<span class="u-guide__more">Open</span></a>` : '';
+      }
+    } catch { /* no agreements to show */ }
   };
   box.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
@@ -53,12 +73,13 @@ export function mountGuide(): void {
     else if (t.closest('[data-guide-open]')) { e.preventDefault(); flip(false); }
   });
   cloud.onAccount(async (a) => {
-    if (!a) { uid = ''; who = null; draw(); return; }
+    if (!a) { uid = ''; who = null; notice = ''; draw(); return; }
     const me = await cloud.whoAmI().catch(() => null);
     if (a.uid !== cloud.currentUid()) return; // signed out or switched while we asked
     uid = a.uid;
     who = me?.role === 'owner' ? 'owner' : me?.role === 'staff' && me.staff ? me.staff.role : null;
     draw();
+    if (who) { await checkAgreement(who, me?.staff?.shop ?? ''); if (a.uid === uid) draw(); }
   });
 }
 
@@ -77,6 +98,7 @@ export function inviteText(o: { name: string; email: string; who: Who; shop: str
       : '   Your password: the one I gave you. To choose your own, tap “Forgot password” on the sign-in page.',
     '',
     `2. See how it works, in short sections: ${guideUrl(o.who, true)}`,
+    ...(o.who === 'admin' ? ['', `3. Read and sign your ChairQueue partner agreement: ${location.origin}${base}/agreement/`] : []),
     '',
     'Any questions, just ask.',
   ].join('\n');

@@ -287,6 +287,46 @@ allowed(await putSale(kbarber, `${KINGS}/sales/d1`, kSale(kbarber, { disc: 10 })
 refused(await putSale(kbarber, `${KINGS}/sales/d2`, kSale(kbarber, { disc: 75 })), 'discount: but not a silly one');
 refused(await putSale(kbarber, `${KINGS}/sales/d3`, kSale(kbarber, { disc: 'ten' })), 'discount: and it must be a number');
 
+// ---------- partner agreements ----------
+// Saves with the server's own time in the listed fields, as the website does (serverTimestamp).
+const timed = (who, path, data, times, mask) => call('POST', `${DOCS}:commit`, { writes: [{ update: { name: NAME(path), fields: enc(data).mapValue.fields }, ...(mask ? { updateMask: { fieldPaths: mask }, currentDocument: { exists: true } } : {}), updateTransforms: times.map((fieldPath) => ({ fieldPath, setToServerValue: 'REQUEST_TIME' })) }] }, who?.token);
+const [hvAdmin, hvAdmin2] = [await signUp('hv-owner@test.local'), await signUp('hv-other@test.local')];
+allowed(await put(owner, `staff/${hvAdmin.uid}`, roleDoc('hv-owner@test.local', 'hampton-vale', 'admin')), 'agreement: the owner makes the Hampton shop admin');
+allowed(await put(owner, `staff/${hvAdmin2.uid}`, roleDoc('hv-other@test.local', 'hampton-vale', 'admin')), 'agreement: and a second Hampton admin');
+const HASH = 'a'.repeat(64);
+const BODY = '# ChairQueue partner agreement\n\n' + 'The partner pays the fees in section 3. '.repeat(10);
+const agr = (extra = {}) => ({ shop: 'hampton-vale', title: 'ChairQueue partner agreement: Hampton Barbers', version: '2026-12-13', body: BODY, hash: HASH, partnerEmail: 'hv-owner@test.local', ownerName: 'Test Owner', createdBy: owner.uid, status: 'sent', signed: null, counter: null, ...extra });
+const AG = 'agreements/ag1';
+refused(await timed(hvAdmin, AG, agr({ createdBy: hvAdmin.uid }), ['createdAt']), 'agreement: a shop admin cannot write their own agreement');
+refused(await timed(owner, AG, agr({ status: 'signed' }), ['createdAt']), 'agreement: it cannot be created already signed');
+refused(await timed(owner, AG, agr({ hash: 'not-a-hash' }), ['createdAt']), 'agreement: it must carry a real fingerprint');
+refused(await timed(owner, AG, agr({ partnerEmail: 'HV-Owner@test.local' }), ['createdAt']), 'agreement: the partner email is saved in small letters');
+refused(await put(owner, AG, { ...agr(), createdAt: now }), 'agreement: the time it was sent comes from the server');
+allowed(await timed(owner, AG, agr(), ['createdAt']), 'agreement: the owner sends one to the Hampton admin');
+allowed(await get(hvAdmin, AG), 'agreement: the Hampton admin can read it');
+refused(await get(kadmin, AG), 'agreement: another shop’s admin cannot');
+refused(await get(a, AG), 'agreement: a customer cannot');
+refused(await get(null, AG), 'agreement: nobody signed out can');
+refused(await timed(owner, AG, agr({ body: BODY + ' changed' }), [], ['body']), 'agreement: the text cannot be changed after sending');
+const sig = (who, email, extra = {}) => ({ status: 'signed', signed: { name: 'Test Owner', email, uid: who.uid, hash: HASH, ...extra } });
+refused(await timed(hvAdmin2, AG, sig(hvAdmin2, 'hv-other@test.local'), ['signed.at'], ['status', 'signed']), 'agreement: only the person it names can sign it');
+refused(await timed(hvAdmin, AG, sig(hvAdmin, 'hv-owner@test.local', { hash: 'b'.repeat(64) }), ['signed.at'], ['status', 'signed']), 'agreement: a signature on a different text is refused');
+refused(await patch(hvAdmin, AG, { ...sig(hvAdmin, 'hv-owner@test.local'), signed: { ...sig(hvAdmin, 'hv-owner@test.local').signed, at: now } }, ['status', 'signed']), 'agreement: the signing time comes from the server');
+refused(await timed(hvAdmin, AG, { ...sig(hvAdmin, 'hv-owner@test.local'), counter: { name: 'x', uid: hvAdmin.uid } }, ['signed.at'], ['status', 'signed', 'counter']), 'agreement: the partner cannot countersign for SNA Tech');
+refused(await timed(owner, AG, { status: 'active', counter: { name: 'Saeed Murrad', uid: owner.uid } }, ['counter.at'], ['status', 'counter']), 'agreement: the owner cannot countersign before the partner signs');
+allowed(await timed(hvAdmin, AG, sig(hvAdmin, 'hv-owner@test.local'), ['signed.at'], ['status', 'signed']), 'agreement: the named Hampton admin signs it');
+refused(await timed(hvAdmin, AG, sig(hvAdmin, 'hv-owner@test.local', { name: 'Someone Else' }), ['signed.at'], ['status', 'signed']), 'agreement: it cannot be signed twice');
+refused(await patch(owner, AG, { status: 'withdrawn' }, ['status']), 'agreement: a signed agreement cannot be withdrawn');
+refused(await timed(hvAdmin, AG, { status: 'active', counter: { name: 'Saeed Murrad', uid: hvAdmin.uid } }, ['counter.at'], ['status', 'counter']), 'agreement: only the owner countersigns');
+allowed(await timed(owner, AG, { status: 'active', counter: { name: 'Saeed Murrad', uid: owner.uid } }, ['counter.at'], ['status', 'counter']), 'agreement: the owner countersigns');
+refused(await timed(owner, AG, { status: 'active', counter: { name: 'Again', uid: owner.uid } }, ['counter.at'], ['status', 'counter']), 'agreement: and only once');
+refused(await del(owner, AG), 'agreement: nobody can delete it, not even the owner');
+refused(await del(hvAdmin, AG), 'agreement: nor the partner');
+allowed(await timed(owner, 'agreements/ag2', agr(), ['createdAt']), 'agreement: the owner sends a second one');
+refused(await patch(hvAdmin, 'agreements/ag2', { status: 'withdrawn' }, ['status']), 'agreement: the partner cannot withdraw it');
+allowed(await patch(owner, 'agreements/ag2', { status: 'withdrawn' }, ['status']), 'agreement: the owner withdraws one nobody has signed');
+refused(await timed(hvAdmin, 'agreements/ag2', sig(hvAdmin, 'hv-owner@test.local'), ['signed.at'], ['status', 'signed']), 'agreement: a withdrawn one cannot be signed');
+
 console.log(res.join('\n'));
 console.log(`\n${res.filter((r) => r.startsWith('PASS')).length} of ${res.length} passed`);
 process.exit(res.some((r) => !r.startsWith('PASS')) ? 1 : 0);

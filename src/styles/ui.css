@@ -579,3 +579,8 @@ select.u-input { appearance: none; padding-right: 2.2rem; background-image: line
 .u-guide--slim { display: flex; align-items: center; gap: .55rem; padding: .6rem .9rem; border-width: 1px; font-size: .92rem; font-weight: 650; text-decoration: none; }
 .u-guide--slim > span:first-child { color: #be185d; font-size: .8rem; }
 .u-guide__more { margin-left: auto; color: var(--muted); font-weight: 600; text-decoration: underline; }
+/* Partner agreement notice, above the guide card. */
+.u-guide-box { display: grid; gap: .6rem; }
+.u-guide--sign { border-width: 2px; padding-block: .55rem; }
+.u-guide--sign > span:first-child { font-size: 1rem; }
+.u-guide--sign .u-guide__more { flex: none; padding: .35rem .8rem; border-radius: 999px; background: linear-gradient(110deg, #7c3aed, #be185d); color: #fff; text-decoration: none; font-weight: 700; }

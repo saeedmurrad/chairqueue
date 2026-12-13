@@ -399,3 +399,58 @@ export async function tryOnMade(shop: string): Promise<number> {
   const s = await getDoc(doc(fb().db, 'tryonShops', shop, 'months', monthNow()));
   return Number(s.data()?.n ?? 0) || 0;
 }
+
+// ---------- partner agreements (SNA Tech and a shop) ----------
+// The text is frozen when the owner sends it; its SHA-256 fingerprint is saved with it, and the
+// partner's signature records the fingerprint of the exact text they read (the rules check it).
+export type Signature = { name: string; email: string; uid: string; at: number; hash: string };
+export type Agreement = {
+  id: string; shop: string; title: string; version: string; body: string; hash: string;
+  partnerEmail: string; ownerName: string; createdAt: number;
+  status: 'sent' | 'signed' | 'active' | 'withdrawn';
+  signed: Signature | null; counter: { name: string; uid: string; at: number } | null;
+};
+const millis = (v: unknown) => (v && typeof (v as { toMillis?: () => number }).toMillis === 'function' ? (v as { toMillis: () => number }).toMillis() : Number(v ?? 0));
+const agreementOf = (id: string, d: Record<string, unknown>): Agreement => {
+  const s = d.signed as Record<string, unknown> | null, c = d.counter as Record<string, unknown> | null;
+  return {
+    id, shop: String(d.shop ?? ''), title: String(d.title ?? ''), version: String(d.version ?? ''), body: String(d.body ?? ''), hash: String(d.hash ?? ''),
+    partnerEmail: String(d.partnerEmail ?? ''), ownerName: String(d.ownerName ?? ''), createdAt: millis(d.createdAt),
+    status: (['sent', 'signed', 'active', 'withdrawn'].includes(String(d.status)) ? d.status : 'sent') as Agreement['status'],
+    signed: s ? { name: String(s.name ?? ''), email: String(s.email ?? ''), uid: String(s.uid ?? ''), at: millis(s.at), hash: String(s.hash ?? '') } : null,
+    counter: c ? { name: String(c.name ?? ''), uid: String(c.uid ?? ''), at: millis(c.at) } : null,
+  };
+};
+export async function fingerprint(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+// The owner sees every agreement; a shop admin sees their own shop's.
+export async function listAgreements(shop?: string): Promise<Agreement[]> {
+  const all = collection(fb().db, 'agreements');
+  const snap = await getDocs(shop ? query(all, where('shop', '==', shop)) : all);
+  const out: Agreement[] = [];
+  snap.forEach((d) => out.push(agreementOf(d.id, d.data())));
+  return out.sort((x, y) => y.createdAt - x.createdAt);
+}
+export async function sendAgreement(input: { shop: string; title: string; version: string; body: string; partnerEmail: string; ownerName: string }): Promise<string> {
+  const { auth, db } = fb();
+  const ref = doc(collection(db, 'agreements'));
+  await setDoc(ref, {
+    shop: input.shop, title: input.title.slice(0, 120), version: input.version, body: input.body, hash: await fingerprint(input.body),
+    partnerEmail: input.partnerEmail.trim().toLowerCase(), ownerName: input.ownerName.trim().slice(0, 80),
+    createdAt: serverTimestamp(), createdBy: auth.currentUser!.uid, status: 'sent', signed: null, counter: null,
+  });
+  return ref.id;
+}
+// The partner signs the text they were shown: its fingerprint must still match the saved one.
+export async function signAgreement(a: Agreement, name: string): Promise<void> {
+  const { auth, db } = fb();
+  const u = auth.currentUser!;
+  const hash = await fingerprint(a.body);
+  if (hash !== a.hash) throw Object.assign(new Error('changed'), { code: 'text-changed' });
+  await updateDoc(doc(db, 'agreements', a.id), { status: 'signed', signed: { name: name.trim().slice(0, 80), email: u.email ?? '', uid: u.uid, at: serverTimestamp(), hash } });
+}
+export const countersignAgreement = (id: string, name: string) =>
+  updateDoc(doc(fb().db, 'agreements', id), { status: 'active', counter: { name: name.trim().slice(0, 80), uid: fb().auth.currentUser!.uid, at: serverTimestamp() } });
+export const withdrawAgreement = (id: string) => updateDoc(doc(fb().db, 'agreements', id), { status: 'withdrawn' });

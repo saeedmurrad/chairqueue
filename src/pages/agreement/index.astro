@@ -1,0 +1,319 @@
+---
+// Partner agreements between SNA Tech and a shop.
+// - The owner (super admin) writes an agreement for a shop from the template, sends it, sees
+//   who has signed, countersigns, and can withdraw one nobody has signed yet.
+// - The shop's admin (the partner) reads it, signs it once, and can read it here at any time.
+// The text is frozen when sent, and each signature records the fingerprint of the text signed.
+import '../../styles/ui.css';
+import Base from '../../layouts/Base.astro';
+import { shops } from '../../data/site';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<Base noindex title="ChairQueue: partner agreement" description="Read and sign your ChairQueue partner agreement." themeColor="#f5f4f0">
+  <main id="main" class="ui ag" data-agree data-base={base} data-shops={JSON.stringify(shops.map((s) => s.id))}>
+    <header class="u-top">
+      <a class="u-brand" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" /><span><b>ChairQueue</b><small>Partner agreement</small></span></a>
+      <div class="u-top__right"><nav class="u-nav u-nav--always" aria-label="Sections" data-nav hidden></nav></div>
+    </header>
+    <div class="u-desk__body ag__body">
+      <h1 class="ag__h1">Partner agreement</h1>
+      <p class="u-status" data-status role="status" aria-live="polite">Loading…</p>
+      <section class="u-acct" data-account aria-label="Your account"></section>
+
+      <!-- Agreements: the owner sees every shop's, the partner sees their own. -->
+      <section class="u-stack" data-list hidden aria-labelledby="ag-list-h">
+        <h2 id="ag-list-h" class="ag__h2" data-list-h>Agreements</h2>
+        <div class="u-stack" data-items></div>
+      </section>
+      <!-- The owner: write and send a new agreement. -->
+      <details class="u-panel ag__new" data-new hidden>
+        <summary><h2 id="ag-new-h">Write a new agreement</h2><span class="u-btn u-btn--sm" aria-hidden="true">Open</span></summary>
+        <p class="u-hint">Fill in the blanks, check the preview, then send it. The shop’s admin signs it after signing in. Once sent, the text cannot be changed: to change it, withdraw it and send a new one.</p>
+        <form class="ag__form" data-new-form novalidate>
+          <fieldset>
+            <legend>The partner</legend>
+            <label class="u-field">Shop <select class="u-input" name="shop" data-shop-pick></select></label>
+            <label class="u-field">Shop’s trading name <input class="u-input" name="shopName" maxlength="60" required /></label>
+            <label class="u-field">Business’s legal name <input class="u-input" name="businessName" maxlength="100" placeholder="e.g. Hampton Barbers Ltd, or the owner’s name" required /></label>
+            <label class="u-field">Owner’s full name (who signs) <input class="u-input" name="ownerName" maxlength="80" required /></label>
+            <label class="u-field">Owner’s email (their ChairQueue shop admin login) <input class="u-input" name="partnerEmail" type="email" maxlength="120" required /></label>
+            <label class="u-field ag__wide">Shop address <input class="u-input" name="shopAddress" maxlength="160" required /></label>
+            <label class="u-field">Shop email <input class="u-input" name="shopEmail" type="email" maxlength="120" /></label>
+            <label class="u-field">Shop phone <input class="u-input" name="shopPhone" maxlength="24" /></label>
+          </fieldset>
+          <fieldset>
+            <legend>SNA Tech</legend>
+            <label class="u-field ag__wide">Registered office address <input class="u-input" name="providerAddress" maxlength="160" required /></label>
+            <label class="u-field">Signs for SNA Tech <input class="u-input" name="signerName" maxlength="80" required /></label>
+          </fieldset>
+          <fieldset>
+            <legend>Fees and dates</legend>
+            <label class="u-field">Setup fee (£) <input class="u-input" name="setupFee" type="number" min="0" step="1" required /></label>
+            <label class="u-field">Monthly fee (£) <input class="u-input" name="monthlyFee" type="number" min="0" step="1" required /></label>
+            <label class="u-field">AI try-ons a month <input class="u-input" name="tryOnLimit" type="number" min="0" step="10" required /></label>
+            <label class="u-field">Start date <input class="u-input" name="startDate" maxlength="40" placeholder="e.g. 15 December 2026" required /></label>
+            <label class="u-field">First monthly payment <input class="u-input" name="firstPayment" maxlength="40" placeholder="e.g. 1 January 2027" required /></label>
+            <label class="u-field">Payment day each month <input class="u-input" name="payDay" maxlength="10" placeholder="e.g. 1st" required /></label>
+          </fieldset>
+          <div class="ag__acts">
+            <button type="button" class="u-btn" data-preview>Preview</button>
+            <button type="submit" class="u-btn u-btn--primary">Send for signing</button>
+          </div>
+          <p class="u-msg" data-new-msg role="status" hidden></p>
+        </form>
+        <article class="ag__doc ag__doc--preview" data-preview-doc hidden aria-label="Preview of the agreement"></article>
+      </details>
+
+    </div>
+  </main>
+</Base>
+
+<script>
+  import * as api from '../../lib/cloud';
+  import { signInHtml, wireSignIn } from '../../lib/signin';
+  import { shopInfo, shopName } from '../../lib/shops';
+  import { esc } from '../../lib/store';
+  import { renderMarkdown } from '../../lib/markdown';
+  import { AGREEMENT_VERSION, agreementText, defaultFields, missingFields, type AgreementFields } from '../../data/agreement';
+
+  const root = document.querySelector<HTMLElement>('[data-agree]')!;
+  const base = root.dataset.base ?? '';
+  const shopIds = JSON.parse(root.dataset.shops!) as string[];
+  const $ = <T extends HTMLElement>(sel: string, at: ParentNode = root) => at.querySelector<T>(sel)!;
+  const status = $('[data-status]'), account = $('[data-account]'), newBox = $('[data-new]'), list = $('[data-list]'), items = $('[data-items]');
+  const form = $<HTMLFormElement>('[data-new-form]'), newMsg = $('[data-new-msg]'), previewDoc = $('[data-preview-doc]');
+  wireSignIn(account, { formId: 'ag-signin' });
+
+  const when = (ms: number) => ms ? new Date(ms).toLocaleString('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  const chip = (a: api.Agreement) => a.status === 'active' ? '<span class="u-chip u-chip--ok">Signed by both</span>'
+    : a.status === 'signed' ? '<span class="u-chip u-chip--info">Signed by the partner</span>'
+    : a.status === 'withdrawn' ? '<span class="u-chip">Withdrawn</span>'
+    : '<span class="u-chip u-chip--wait">Waiting for signature</span>';
+
+  let me: { uid: string; email: string } | null = null;
+  let role: 'owner' | 'partner' | 'none' = 'none';
+  let myShop = '';
+  let all: api.Agreement[] = [];
+  let printing = '';
+
+  // The signature block at the end of each agreement.
+  const signatures = (a: api.Agreement) => `<section class="ag__sigs" aria-label="Signatures">
+    <h2>Signatures</h2>
+    <dl>
+      <div><dt>For ${esc(shopName(a.shop))}</dt><dd>${a.signed ? `<b>${esc(a.signed.name)}</b> signed electronically on ${esc(when(a.signed.at))}, signed in as ${esc(a.signed.email)}.` : `Not signed yet. To be signed by ${esc(a.ownerName)} (${esc(a.partnerEmail)}).`}</dd></div>
+      <div><dt>For SNA Tech Ltd</dt><dd>${a.counter ? `<b>${esc(a.counter.name)}</b> signed electronically on ${esc(when(a.counter.at))}.` : 'Not signed yet.'}</dd></div>
+    </dl>
+    <p class="ag__fp">Sent on ${esc(when(a.createdAt))}. Template ${esc(a.version)}. Fingerprint of this text (SHA-256): <code>${esc(a.hash)}</code></p>
+  </section>`;
+
+  const signBox = (a: api.Agreement) => {
+    if (role !== 'partner' || a.status !== 'sent') return '';
+    if (me?.email.toLowerCase() !== a.partnerEmail) return `<p class="ag__note">This agreement is for <b>${esc(a.partnerEmail)}</b> to sign. Sign in with that login to sign it.</p>`;
+    return `<form class="u-panel ag__sign" data-sign="${a.id}">
+      <h2>Sign this agreement</h2>
+      <label class="ag__tick"><input type="checkbox" name="ok" required /> I have read the whole agreement above and I agree to it on behalf of ${esc(shopName(a.shop))}.</label>
+      <label class="u-field">Your full name <input class="u-input" name="name" maxlength="80" autocomplete="name" value="${esc(a.ownerName)}" required /></label>
+      <p class="u-hint">Pressing Sign is your electronic signature. We record your name, your login (${esc(me?.email ?? '')}), the date and time, and the fingerprint of this exact text.</p>
+      <button type="submit" class="u-btn u-btn--primary u-btn--lg">Sign the agreement</button>
+      <p class="u-msg" data-sign-msg role="status" hidden></p>
+    </form>`;
+  };
+
+  const ownerActs = (a: api.Agreement) => role !== 'owner' ? '' : `<div class="ag__acts">
+    ${a.status === 'signed' ? `<form class="ag__counter" data-counter="${a.id}"><label class="u-field">Your name <input class="u-input" name="name" maxlength="80" value="Saeed Murrad, Director" required /></label><button type="submit" class="u-btn u-btn--primary">Countersign for SNA Tech</button></form>` : ''}
+    ${a.status === 'sent' ? `<button type="button" class="u-btn" data-copy="${a.id}">Copy the signing link</button><button type="button" class="u-btn u-btn--danger" data-withdraw="${a.id}">Withdraw</button>` : ''}
+  </div>`;
+
+  const card = (a: api.Agreement, open: boolean) => `<details class="u-panel ag__item" data-item="${a.id}" ${open ? 'open' : ''}>
+    <summary><span class="ag__sum"><b>${esc(a.title)}</b><small>${role === 'owner' ? `${esc(shopName(a.shop))} · ${esc(a.partnerEmail)} · ` : ''}sent ${esc(when(a.createdAt))}</small></span>${chip(a)}</summary>
+    <div class="ag__in">
+      <div class="ag__tools"><button type="button" class="u-btn u-btn--sm" data-print="${a.id}">Print or save as PDF</button></div>
+      <article class="ag__doc" data-doc="${a.id}">${renderMarkdown(a.body)}${signatures(a)}</article>
+      ${signBox(a)}
+      ${ownerActs(a)}
+    </div>
+  </details>`;
+
+  const paint = () => {
+    const shown = role === 'owner' ? all : all.filter((a) => a.status !== 'withdrawn');
+    $('[data-list-h]').textContent = role === 'owner' ? 'All agreements' : (shown.length > 1 ? 'Your agreements' : 'Your agreement');
+    // The newest one the partner still has to act on, or the newest, opens by itself.
+    const openId = role === 'owner' ? shown.find((a) => a.status === 'signed')?.id : (shown.find((a) => a.status === 'sent') ?? shown[0])?.id;
+    items.innerHTML = shown.length ? shown.map((a) => card(a, a.id === openId)).join('')
+      : `<p class="u-empty">${role === 'owner' ? 'No agreements yet. Write one above.' : 'There is no agreement for your shop yet. SNA Tech will send it to you here.'}</p>`;
+    list.hidden = false;
+    if (role === 'owner' && !all.length) (newBox as HTMLDetailsElement).open = true;
+  };
+
+  const load = async () => {
+    try { all = await api.listAgreements(role === 'partner' ? myShop : undefined); paint(); }
+    catch (err) { status.textContent = api.denied(err) ? 'This login cannot open the agreements.' : 'Could not load the agreements. Check the connection and try again.'; }
+  };
+
+  // ---------- the owner's new-agreement form ----------
+  const readForm = (): AgreementFields & { shop: string; partnerEmail: string } => {
+    const f = new FormData(form);
+    const s = (k: string) => String(f.get(k) ?? '').trim();
+    const n = (k: string) => Math.max(0, Math.round(Number(f.get(k) ?? 0)) || 0);
+    return { shop: s('shop'), partnerEmail: s('partnerEmail').toLowerCase(), shopName: s('shopName'), shopAddress: s('shopAddress'), shopEmail: s('shopEmail'), shopPhone: s('shopPhone'), businessName: s('businessName'), ownerName: s('ownerName'), providerAddress: s('providerAddress'), signerName: s('signerName'), startDate: s('startDate'), firstPayment: s('firstPayment'), payDay: s('payDay'), setupFee: n('setupFee'), monthlyFee: n('monthlyFee'), tryOnLimit: n('tryOnLimit') };
+  };
+  const fillForm = (shop: string) => {
+    const i = shopInfo(shop);
+    const d = defaultFields({ name: i.name, place: i.place, phone: i.phone });
+    for (const [k, v] of Object.entries(d)) { const el = form.elements.namedItem(k) as HTMLInputElement | null; if (el && el.type !== 'select-one') el.value = String(v); }
+  };
+  const tell = (t: string) => { newMsg.textContent = t; newMsg.hidden = !t; };
+  const pick = $<HTMLSelectElement>('[data-shop-pick]');
+  pick.innerHTML = shopIds.map((id) => `<option value="${id}">${esc(shopName(id))}</option>`).join('');
+  pick.addEventListener('change', () => fillForm(pick.value));
+  fillForm(pick.value);
+  $('[data-preview]').addEventListener('click', () => {
+    previewDoc.innerHTML = `<p class="ag__prev-label">Preview: this is the text the partner will sign.</p>${renderMarkdown(agreementText(readForm()))}`;
+    previewDoc.hidden = false;
+    previewDoc.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const d = readForm();
+    const missing = missingFields(d);
+    if (missing.length) return tell(`Fill in ${missing.join(', ')}.`);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.partnerEmail)) return tell('The owner’s email does not look right.');
+    if (all.some((a) => a.shop === d.shop && a.status !== 'withdrawn' && a.status !== 'active') && !confirm('This shop already has an agreement waiting to be signed. Send another one as well?')) return;
+    tell('Sending…');
+    try {
+      await api.sendAgreement({ shop: d.shop, title: `ChairQueue partner agreement: ${d.shopName}`, version: AGREEMENT_VERSION, body: agreementText(d), partnerEmail: d.partnerEmail, ownerName: d.ownerName });
+      tell(`Sent. ${d.ownerName} sees it after signing in with ${d.partnerEmail}. Their shop admin login needs this same email: make it on the queue desk under Barbers, and send them the invite there.`);
+      previewDoc.hidden = true;
+      await load();
+    } catch (err) { tell(api.denied(err) ? 'Only the owner can send agreements.' : 'Could not send. Check the connection and try again.'); }
+  });
+
+  // ---------- signing, countersigning, withdrawing, printing ----------
+  items.addEventListener('submit', async (e) => {
+    const f = e.target as HTMLFormElement;
+    e.preventDefault();
+    const name = String(new FormData(f).get('name') ?? '').trim();
+    const msg = f.querySelector<HTMLElement>('[data-sign-msg]');
+    const say = (t: string) => { if (msg) { msg.textContent = t; msg.hidden = !t; } else if (t) alert(t); };
+    if (name.length < 2) return say('Type your full name.');
+    if (f.dataset.sign) {
+      if (!(f.elements.namedItem('ok') as HTMLInputElement).checked) return say('Tick the box to confirm you have read and agree to it.');
+      const a = all.find((x) => x.id === f.dataset.sign)!;
+      say('Signing…');
+      try { await api.signAgreement(a, name); await load(); status.textContent = 'Signed. Thank you. SNA Tech will countersign, and you can read the agreement here at any time.'; status.scrollIntoView({ block: 'center' }); }
+      catch (err) { say((err as { code?: string }).code === 'text-changed' ? 'This text does not match the one sent. Reload the page and try again.' : api.denied(err) ? 'This login cannot sign this agreement.' : 'Could not sign. Check the connection and try again.'); }
+    } else if (f.dataset.counter) {
+      try { await api.countersignAgreement(f.dataset.counter, name); await load(); status.textContent = 'Countersigned. The agreement is now signed by both.'; }
+      catch { alert('Could not countersign. Check the connection and try again.'); }
+    }
+  });
+  items.addEventListener('click', async (e) => {
+    const t = (e.target as HTMLElement).closest<HTMLElement>('[data-print],[data-withdraw],[data-copy]');
+    if (!t) return;
+    if (t.dataset.print) {
+      printing = t.dataset.print;
+      root.querySelectorAll('.ag__item').forEach((el) => el.classList.toggle('is-print', (el as HTMLElement).dataset.item === printing));
+      (root.querySelector(`[data-item="${printing}"]`) as HTMLDetailsElement).open = true;
+      window.print();
+    } else if (t.dataset.withdraw) {
+      if (!confirm('Withdraw this agreement? It stays on record as withdrawn and can no longer be signed.')) return;
+      try { await api.withdrawAgreement(t.dataset.withdraw); await load(); } catch { alert('Could not withdraw it. Try again.'); }
+    } else if (t.dataset.copy) {
+      const link = `${location.origin}${base}/agreement/`;
+      navigator.clipboard.writeText(link).then(() => { t.textContent = 'Link copied'; }, () => prompt('Copy this link:', link));
+    }
+  });
+  window.addEventListener('afterprint', () => root.querySelectorAll('.ag__item.is-print').forEach((el) => el.classList.remove('is-print')));
+
+  // ---------- who is signed in ----------
+  api.onAccount(async (a) => {
+    me = a ? { uid: a.uid, email: a.email } : null;
+    role = 'none'; all = []; newBox.hidden = true; list.hidden = true; items.innerHTML = '';
+    const nav = $('[data-nav]'); nav.hidden = true;
+    if (!a) {
+      status.textContent = 'Sign in to read your agreement.';
+      account.innerHTML = `<div class="u-gate"><h2>Sign in to see your agreement</h2><p class="u-hint">For shop owners who partner with ChairQueue. Use the login SNA Tech made for you.</p>${signInHtml({ formId: 'ag-signin' })}</div>`;
+      return;
+    }
+    status.textContent = 'Checking this login…';
+    account.innerHTML = '';
+    const who = await api.whoAmI();
+    if (who.role === 'owner') role = 'owner';
+    else if (who.role === 'staff' && who.staff?.role === 'admin') { role = 'partner'; myShop = who.staff.shop; }
+    if (role === 'none') {
+      status.textContent = 'This login has no agreement to see.';
+      account.innerHTML = `<p>Agreements are for shop owners. You are signed in as <strong>${esc(a.email)}</strong>. <button type="button" class="u-link" data-out>Sign out</button></p>`;
+      return;
+    }
+    nav.innerHTML = role === 'owner' ? `<a href="${base}/super/">Owner’s panel</a><a href="${base}/admin/live/">Queue desk</a>` : `<a href="${base}/admin/live/">Queue desk</a><a href="${base}/admin/reports/">Reports</a>`;
+    nav.hidden = false;
+    status.textContent = role === 'owner' ? 'Write, send and countersign partner agreements.' : 'Your partner agreement with SNA Tech.';
+    account.innerHTML = `<p>Signed in as <strong>${esc(a.email)}</strong>${role === 'owner' ? ', the owner' : ''}. <button type="button" class="u-link" data-out>Sign out</button></p>`;
+    newBox.hidden = role !== 'owner';
+    await load();
+    // Straight to the agreement waiting for this partner's signature.
+    if (role === 'partner' && all.some((x) => x.status === 'sent')) status.textContent = 'Please read your agreement and sign it at the end.';
+  });
+  account.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-out]')) api.accountSignOut(); });
+</script>
+
+<style is:global>
+  .ag__body { max-width: 62rem; }
+  .ag__h1 { font: 800 clamp(1.9rem, 6vw, 2.8rem)/1.02 var(--display); letter-spacing: -.04em; }
+  .ag__h2 { font: 800 clamp(1.3rem, 4vw, 1.7rem)/1.1 var(--display); letter-spacing: -.03em; }
+  .ag__new > summary { display: flex; align-items: center; justify-content: space-between; gap: .8rem; cursor: pointer; list-style: none; }
+  .ag__new > summary::-webkit-details-marker { display: none; }
+  .ag__new > summary h2 { font: 800 1.25rem/1.2 var(--display); }
+  .ag__new[open] > summary .u-btn { display: none; }
+  .ag__new[open] > summary { margin-bottom: .8rem; }
+  .ag__new > :not(summary) + * { margin-top: .9rem; }
+  .ag__form { display: grid; gap: 1rem; }
+  .ag__form fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .7rem; border: 1px solid var(--line); border-radius: 16px; padding: .9rem 1rem 1rem; }
+  .ag__form legend { padding: 0 .4rem; font-weight: 750; font-size: .92rem; }
+  .ag__wide { grid-column: 1 / -1; }
+  .ag__acts { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; }
+  .ag__counter { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; }
+  .ag__item > summary { display: flex; align-items: center; justify-content: space-between; gap: .8rem; cursor: pointer; list-style: none; }
+  .ag__item > summary::-webkit-details-marker { display: none; }
+  .ag__sum { display: grid; gap: .2rem; min-width: 0; }
+  .ag__sum b { font: 750 1.05rem/1.25 var(--display); }
+  .ag__sum small { color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
+  .ag__in { display: grid; gap: 1rem; margin-top: 1rem; }
+  .ag__tools { display: flex; justify-content: flex-end; }
+  /* The agreement itself: a clean white page, easy to read and to print. */
+  .ag__doc { background: #fff; color: #1b1a17; border-radius: 14px; padding: clamp(1.1rem, 4vw, 2.4rem); border: 1px solid rgb(0 0 0 / .08); font-size: .96rem; line-height: 1.6; overflow-wrap: break-word; }
+  .ag__doc h2 { font: 800 clamp(1.4rem, 4vw, 1.9rem)/1.15 var(--display); letter-spacing: -.03em; margin-bottom: .8rem; color: #111; }
+  .ag__doc h3 { font: 750 1.15rem/1.25 var(--display); margin: 1.6rem 0 .5rem; color: #111; }
+  .ag__doc p { margin: .6rem 0; }
+  .ag__doc ol, .ag__doc ul { margin: .5rem 0; padding-left: 1.4rem; display: grid; gap: .35rem; }
+  .ag__doc ol { list-style: decimal; } .ag__doc ul { list-style: disc; }
+  .ag__doc .md-table { overflow-x: auto; margin: .8rem 0; }
+  .ag__doc table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  .ag__doc th, .ag__doc td { text-align: left; vertical-align: top; padding: .5rem .6rem; border: 1px solid #ddd8cf; }
+  .ag__doc th { background: #f4f1ea; font-weight: 700; }
+  .ag__doc--preview { border: 2px dashed #c9a25d; }
+  .ag__prev-label { font-weight: 700; color: #8a5a00; }
+  .ag__sigs { margin-top: 1.8rem; padding-top: 1rem; border-top: 2px solid #1b1a17; }
+  .ag__sigs h2 { font-size: 1.2rem; margin-bottom: .6rem; }
+  .ag__sigs dl { display: grid; gap: .7rem; }
+  .ag__sigs dt { font-weight: 750; }
+  .ag__sigs dd { margin: .1rem 0 0; }
+  .ag__fp { font-size: .78rem; color: #6b6760; }
+  .ag__fp code { font-size: .72rem; word-break: break-all; }
+  .ag__sign { display: grid; gap: .8rem; border: 2px solid transparent; background: linear-gradient(var(--s1), var(--s1)) padding-box, var(--grad) border-box; }
+  .ag__sign h2 { font: 800 1.35rem/1.15 var(--display); }
+  .ag__tick { display: flex; gap: .65rem; align-items: flex-start; font-weight: 650; line-height: 1.45; }
+  .ag__tick input { width: 1.3rem; height: 1.3rem; margin-top: .1rem; flex: none; accent-color: var(--ok); }
+  .ag__note { padding: .9rem 1rem; border-radius: 14px; background: var(--s2); }
+  @media (max-width: 559px) { .ag__acts .u-btn, .ag__sign .u-btn { flex: 1 1 100%; } .ag__item > summary { flex-wrap: wrap; } }
+  @media print {
+    html, body { background: #fff !important; }
+    body::before, body::after, main::before, main::after { display: none !important; }
+    body * { visibility: hidden; }
+    .ag__item.is-print .ag__doc, .ag__item.is-print .ag__doc * { visibility: visible; }
+    .ag__item.is-print .ag__doc { position: absolute; inset: 0 0 auto 0; border: 0; padding: 0; font-size: 11pt; }
+    .ag__doc tr, .ag__sigs { break-inside: avoid; }
+    .ag__doc h3 { break-after: avoid; }
+    body > :not(main), .u-top, .ag__h1, [data-status], [data-account], [data-new], .ag__h2, .ag__item:not(.is-print) { display: none !important; }
+  }
+</style>

@@ -328,6 +328,48 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Partner agreements (SNA Tech and a shop). The owner writes one, frozen, for a shop's admin
+    // to sign; the text and its fingerprint (hash) can never change afterwards. The partner named
+    // on it (by email) signs once; then the owner countersigns once. Nothing is ever deleted: an
+    // unsigned agreement can only be withdrawn, and a new one written.
+    match /agreements/{id} {
+      function adminOf(shop) { return isStaff() && get(staffPath()).data.shop == shop && get(staffPath()).data.role == 'admin'; }
+      function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+      function n() { return request.resource.data; }
+      allow read: if isOwner() || adminOf(resource.data.shop);
+      allow create: if isOwner()
+        && n().keys().hasOnly(['shop', 'title', 'version', 'body', 'hash', 'partnerEmail', 'ownerName', 'createdAt', 'createdBy', 'status', 'signed', 'counter'])
+        && n().keys().hasAll(['shop', 'title', 'version', 'body', 'hash', 'partnerEmail', 'ownerName', 'createdAt', 'createdBy', 'status', 'signed', 'counter'])
+        && n().shop in ['hampton-vale', 'kings', 'rivergate']
+        && n().title is string && n().title.size() >= 1 && n().title.size() <= 120
+        && n().version is string && n().version.size() <= 20
+        && n().body is string && n().body.size() >= 100 && n().body.size() <= 60000
+        && n().hash is string && n().hash.matches('^[0-9a-f]{64}$')
+        && n().partnerEmail is string && n().partnerEmail.size() >= 3 && n().partnerEmail.size() <= 120 && n().partnerEmail == n().partnerEmail.lower()
+        && n().ownerName is string && n().ownerName.size() >= 2 && n().ownerName.size() <= 80
+        && n().createdAt == request.time && n().createdBy == request.auth.uid
+        && n().status == 'sent' && n().signed == null && n().counter == null;
+      allow update: if
+        // The partner signs: only the admin of that shop whose email the agreement names, once,
+        // on the exact text they were shown.
+        (adminOf(resource.data.shop) && resource.data.status == 'sent'
+          && request.auth.token.email == resource.data.partnerEmail
+          && changed().hasOnly(['signed', 'status']) && n().status == 'signed'
+          && n().signed.keys().hasOnly(['name', 'email', 'uid', 'at', 'hash'])
+          && n().signed.name is string && n().signed.name.size() >= 2 && n().signed.name.size() <= 80
+          && n().signed.email == request.auth.token.email && n().signed.uid == request.auth.uid
+          && n().signed.at == request.time && n().signed.hash == resource.data.hash)
+        // Then the owner countersigns, once.
+        || (isOwner() && resource.data.status == 'signed'
+          && changed().hasOnly(['counter', 'status']) && n().status == 'active'
+          && n().counter.keys().hasOnly(['name', 'uid', 'at'])
+          && n().counter.name is string && n().counter.name.size() >= 2 && n().counter.name.size() <= 80
+          && n().counter.uid == request.auth.uid && n().counter.at == request.time)
+        // An agreement nobody has signed yet can be withdrawn by the owner.
+        || (isOwner() && resource.data.status == 'sent' && changed().hasOnly(['status']) && n().status == 'withdrawn');
+      allow delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
