@@ -31,7 +31,7 @@ export function renderMenu(design: string, cats: Category[]): string {
       `<li><div class="row"><h4>${esc(i.name)}</h4><i></i><b>${esc(i.price)}</b></div>${i.note ? `<p>${esc(i.note)}</p>` : ''}</li>`).join('')}</ul></section>`).join('');
   }
   if (design === 'fresh') {
-    const featuredNames = ['Gents Cut', 'Skin Fade', 'Beard Trim', 'Children 5–15'];
+    const featuredNames = ['Gents Cut', 'Gents Skin Fade', 'Beard Shape Up', 'Children 6 to 15'];
     const featured = featuredNames.flatMap((name) => live.flatMap((group) => group.items).filter((item) => item.name === name).slice(0, 1));
     const cards = (items: Category['items']) => `<div class="cards">${items.map((i) =>
       `<article class="pc"><h4>${esc(i.name)}</h4><b>${esc(i.price)}</b>${i.note ? `<p>${esc(i.note)}</p>` : ''}</article>`).join('')}</div>`;

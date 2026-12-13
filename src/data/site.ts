@@ -38,21 +38,26 @@ export type Item = { name: string; price: string; note: string };
 export type Category = { name: string; items: Item[] };
 export const menu: Category[] = [
   { name: 'Cuts', items: [
-    { name: 'Gents Cut', price: '£17', note: 'A classic scissor or clipper cut. Tell us how you like the length and finish.' },
-    { name: 'Skin Fade', price: '£20', note: 'A fade blended down to skin at the sides and back. Under 15s £16.' },
-    { name: 'Gents Cut with Cut Throat', price: '£20', note: 'Edges finished with the razor.' },
-    { name: 'Wash & Cut', price: '£22', note: 'Shampoo, cut and style.' },
-    { name: 'Crew Cut', price: '£12', note: 'One grade all over.' },
+    { name: 'Gents Cut', price: '£17' },
+    { name: 'Gents Skin Fade', price: '£20', note: 'Zero or taper fade.' },
+    { name: 'Crew Cut', price: '£12' },
+    { name: 'Crew Cut with Foil', price: '£14' },
+    { name: 'Restyle', price: '£22' },
   ] },
   { name: 'Beards', items: [
-    { name: 'Beard Trim', price: '£10', note: 'Trim and shape the beard, with a tidy outline.' },
-    { name: 'Cut & Beard', price: '£26', note: 'Any haircut plus a beard trim and line-up.' },
+    { name: 'Beard Shape Up', price: '£12' },
+    { name: 'Beard Trim with Cut Throat', price: '£14' },
   ] },
-  { name: 'Family and concessions', items: [
-    { name: 'Father & Son', price: '£30', note: 'Monday to Thursday in term time, child under 15.' },
-    { name: 'Children 5–15', price: '£13', note: 'Under 5s £11.' },
-    { name: 'Students 16–18', price: '£15', note: 'Bring your student ID.' },
-    { name: 'Over 65s', price: '£12', note: 'Every day of the week.' },
+  { name: 'Children and over 65s', items: [
+    { name: 'Children 6 to 15', price: '£14' },
+    { name: 'Children up to 5', price: '£12' },
+    { name: 'Skin Fade up to 15', price: '£17' },
+    { name: 'Over 65s', price: '£12' },
+  ] },
+  { name: 'Extras', items: [
+    { name: 'Waxing: Ear or Nose', price: '£3.50', note: 'Each.' },
+    { name: 'Head Wash', price: '£6' },
+    { name: 'Hair Colour & Wash', price: '£15', note: 'Hair colour not included.' },
   ] },
 ];
 

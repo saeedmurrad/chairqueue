@@ -258,7 +258,7 @@ try {
   ok(!/Change/.test(await txt(S, '[data-who]')), 'staff: a personal login cannot switch to another barber’s profile', await txt(S, '[data-who]'));
   ok(await waitText(S, '[data-chair]', /In your chair 3 /), 'staff: sees number 3 in their chair', await txt(S, '[data-chair]'));
   await tap(S, '[data-finish]');
-  await pay(S, 2, 'cash');
+  await pay(S, 1, 'cash'); // Gents Skin Fade, £20
   ok(await waitText(S, '.staff-toast', /Number 3 finished: £20 cash/), 'staff: records a sale with their own login', await txt(S, '.staff-toast'));
   ok(await waitText(S, '[data-today]', /Taken £20 Cash £20 Online £0/), 'staff: sees their own takings today, and only their own', await txt(S, '[data-today]'));
   await shot(S, 'p2-staff-phone');
