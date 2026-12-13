@@ -1,0 +1,237 @@
+---
+// "How the queue works": the guide for customers. How to join the queue, how your place moves,
+// how a free chair calls the next number, and when it is your turn. Plus the customer parts of
+// the walk-through film as short clips.
+// Everything for barbers and owners is on /how-it-works/shop/, which the public pages do not link.
+import '../../styles/ui.css';
+import Base from '../../layouts/Base.astro';
+import { product } from '../../data/site';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+// Its own short video (public/demo/customer-guide.mp4), cut from the customer parts of the full
+// film, so nothing made for shop owners is on this page. Made with ffmpeg; see the clip times below.
+const film = { src: `${base}/demo/customer-guide.mp4`, vtt: `${base}/demo/customer-guide.vtt` };
+// [title, what it shows, from, to (seconds in customer-guide.mp4), picture]
+const clips: [string, string, number, number, string][] = [
+  ['Join from your phone', 'A free account, a ticket number, “Running late”, “I’m here”, and your turn.', 0, 87.9, 'ch02'],
+  ['Join in the shop', 'Scan the code on the door, or the desk gives you a number.', 87.9, 139.9, 'cg-door'],
+  ['Fair for everyone', 'Only people in the shop are called, in number order.', 139.9, 184.1, 'cg-fair'],
+  ['Your number on the TV', 'Each chair, who is next, and your number when it is called.', 184.1, 229.0, 'ch05'],
+  ['Try a haircut first', 'See a new cut on your own photo, and your barber sees it too.', 229.0, 292.1, 'ch08'],
+  ['Your details', 'Only a name, an email and a mobile. You stay in control.', 292.1, 316.9, 'ch12'],
+];
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+const total = Math.round(clips.reduce((n, c) => n + c[3] - c[2], 0) / 60);
+const faqs: [string, string][] = [
+  ['Do I need an account to see the wait?', 'No. Anyone can open a shop’s page and see how busy it is right now. You only need a free account to take a place in the queue.'],
+  ['Do I still need an appointment?', 'No. ChairQueue is for walk-in shops. It just means less time sitting in the waiting area.'],
+  ['What if I get there before my number?', 'Tap “I’m here” when you arrive and you join the line with everyone in the shop. Numbers are called in order.'],
+  ['What if I am in the shop and someone before me is not?', 'You can be called first. Only people in the shop are called. The person on the way keeps their place and sits down as soon as they arrive.'],
+  ['What if I am running late?', 'Tap “Running late” on your ticket and the shop gives you ten more minutes.'],
+  ['What if I cannot make it?', 'Tap “Leave the queue” and everyone behind you moves up. If you simply do not turn up, your place lapses ten minutes after the time you gave, and your phone tells you why.'],
+  ['What about people without a phone?', 'They ask at the desk and get a number there. Walk-ins and phone customers share one line, in number order.'],
+];
+---
+<Base title={`How the ${product.name} queue works`} description={`Join your barber’s queue from your phone or at the door, follow your place live, and walk in when it is nearly your turn. A short guide for customers.`} themeColor="#f5f4f0">
+  <main id="main" class="ui cg" data-clips={JSON.stringify(clips.map((c) => [c[2], c[3]]))}>
+    <header class="cg__top">
+      <a class="cg__logo" href={`${base}/`}><img src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" />{product.name}</a>
+      <a class="u-btn u-btn--sm" href={`${base}/#partners`}>Find a barber shop</a>
+    </header>
+
+    <section class="cg__intro">
+      <p class="u-label">For customers</p>
+      <h1>How the queue <span>works</span></h1>
+      <p class="cg__lead">No appointment. Take a number from your phone or at the door, follow your place live, and walk in when it is nearly your turn.</p>
+    </section>
+
+    <ol class="cg__steps">
+      <li class="u-panel cg__step">
+        <div class="cg__head"><b class="cg__n">1</b><h2>Join the queue</h2></div>
+        <div class="cg__ways">
+          <div>
+            <h3>From your phone</h3>
+            <ul>
+              <li>Open your barber’s page and see the wait right now.</li>
+              <li>Make a free account once: Google or your email, then your first name and mobile.</li>
+              <li>Say how far away you are: 5, 10, 20 or 30 minutes.</li>
+              <li>You get a <b>ticket number</b>, your place in the line and a rough time.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>In the shop</h3>
+            <ul>
+              <li>Scan the code on the door or the TV with your phone camera, and tap <b>Join</b>.</li>
+              <li>No phone? Ask at the desk and they give you a number.</li>
+              <li>Everyone shares <b>one line, in number order</b>.</li>
+            </ul>
+          </div>
+        </div>
+      </li>
+
+      <li class="u-panel cg__step">
+        <div class="cg__head"><b class="cg__n">2</b><h2>Watch your place move</h2></div>
+        <ul>
+          <li>Your ticket updates <b>live, by itself</b>. You can see how many are ahead of you.</li>
+          <li>Turn on alerts and your phone tells you at about <b>20 and 10 minutes</b> to go, when you are next, and when a barber calls you.</li>
+          <li>Held up? Tap <b>Running late</b> and the shop gives you ten more minutes.</li>
+          <li>When you reach the shop, tap <b>I’m here</b>.</li>
+          <li>Changed your mind? <b>Leave the queue</b> at any time, and everyone behind you moves up.</li>
+        </ul>
+      </li>
+
+      <li class="u-panel cg__step">
+        <div class="cg__head"><b class="cg__n">3</b><h2>A chair comes free: your turn</h2></div>
+        <ul>
+          <li>When a barber finishes a cut, their chair is free and the <b>next number in the shop</b> is called.</li>
+          <li>Only people <b>in the shop</b> are called, in number order. If someone ahead of you is still on the way, you go first, and they keep their place for when they arrive.</li>
+          <li>Your number fills the shop TV with the chair to go to, and your phone says: <b>it’s your turn, come and take a seat</b>.</li>
+          <li>A barber on a break? Their chair shows it, and everyone’s waiting time updates straight away.</li>
+        </ul>
+      </li>
+    </ol>
+
+    <section class="cg__film" aria-labelledby="cg-film">
+      <h2 id="cg-film">See it in short clips</h2>
+      <p class="cg__sub">{clips.length} clips, about {total} minutes in all. Tap one to watch just that part.</p>
+      <div class="cg__screen">
+        <video data-video controls playsinline preload="none" poster={`${base}/demo/${clips[0][4]}.jpg`}>
+          <source src={film.src} type="video/mp4" />
+          <track kind="subtitles" src={film.vtt} srclang="en" label="English" />
+        </video>
+      </div>
+      <div class="cg__bar">
+        <p aria-live="polite"><span class="u-label">Now showing</span><b data-now>{clips[0][0]}</b></p>
+        <button class="u-btn u-btn--primary" type="button" data-all>Play all clips</button>
+      </div>
+      <ol class="cg__clips">
+        {clips.map(([t, d, from, to, pic], i) => (
+          <li>
+            <a class="cg__clip" href={`#clip-${i + 1}`} id={`clip-${i + 1}`} data-clip={i}>
+              <span class="cg__thumb"><img src={`${base}/demo/${pic}.jpg`} alt="" width="640" height="360" loading="lazy" decoding="async" /><span class="cg__dur">{clock(to - from)}</span></span>
+              <span class="cg__txt"><b>{t}</b><small>{d}</small></span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="cg__faq" aria-labelledby="cg-faq">
+      <h2 id="cg-faq">Questions</h2>
+      {faqs.map(([q, a]) => <details class="u-panel"><summary>{q}</summary><p>{a}</p></details>)}
+    </section>
+
+    <section class="u-panel cg__go">
+      <div><h2>Ready to skip the wait?</h2><p class="u-hint">Find your barber, see the wait, and take your number.</p></div>
+      <div class="cg__acts"><a class="u-btn u-btn--primary u-btn--lg" href={`${base}/#partners`}>Find a barber shop</a><a class="u-btn u-btn--lg" href={`${base}/account/`}>Create my free account</a></div>
+    </section>
+
+    <footer class="cg__foot"><a class="u-link" href={`${base}/`}>← Back to {product.name}</a></footer>
+  </main>
+</Base>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-clips]')!;
+  const video = root.querySelector<HTMLVideoElement>('[data-video]')!;
+  const clips = JSON.parse(root.dataset.clips!) as [number, number][];
+  const cards = [...root.querySelectorAll<HTMLAnchorElement>('[data-clip]')];
+  const now = root.querySelector<HTMLElement>('[data-now]')!;
+  const names = cards.map((c) => c.querySelector('b')!.textContent!);
+  let current = -1;
+  let all = false; // true while "Play all clips" runs: at the end of a clip the next one starts
+
+  const mark = (i: number) => {
+    current = i;
+    now.textContent = names[i];
+    cards.forEach((c, k) => { c.classList.toggle('is-on', k === i); if (k === i) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current'); });
+  };
+  const seek = (t: number) => new Promise<void>((done) => {
+    const go = () => { video.currentTime = t; done(); };
+    if (video.readyState >= 1) go(); else { video.preload = 'metadata'; video.addEventListener('loadedmetadata', go, { once: true }); video.load(); }
+  });
+  const play = async (i: number, scroll = true) => {
+    mark(i);
+    await seek(clips[i][0]);
+    video.play().catch(() => {});
+    if (scroll) root.querySelector('.cg__screen')!.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+  };
+
+  cards.forEach((c, i) => c.addEventListener('click', (e) => { e.preventDefault(); all = false; history.replaceState(null, '', `#clip-${i + 1}`); play(i); }));
+  root.querySelector('[data-all]')!.addEventListener('click', () => { all = true; play(0); });
+  // The video plays from the first clip if someone presses its own play button first.
+  video.addEventListener('play', () => { if (current < 0) { mark(0); if (video.currentTime < clips[0][0]) video.currentTime = clips[0][0]; } });
+  video.addEventListener('timeupdate', () => {
+    if (video.seeking || current < 0) return;
+    const [, end] = clips[current];
+    if (video.currentTime >= end - 0.2) {
+      if (all && current + 1 < clips.length) { play(current + 1, false); return; }
+      all = false;
+      video.pause();
+      video.currentTime = end - 0.3;
+    }
+  });
+  // Dragging outside the clip leaves clip mode, so nothing stops unexpectedly.
+  video.addEventListener('seeking', () => {
+    if (current < 0) return;
+    const [from, end] = clips[current];
+    if (video.currentTime < from - 1 || video.currentTime > end + 1) { const k = clips.findIndex(([a, b]) => video.currentTime >= a - 1 && video.currentTime <= b); if (k >= 0) mark(k); else current = -1; }
+  });
+  const m = /^#clip-(\d+)$/.exec(location.hash);
+  if (m && Number(m[1]) >= 1 && Number(m[1]) <= clips.length) { mark(Number(m[1]) - 1); seek(clips[current][0] + 0.4); }
+</script>
+
+<style is:global>
+  .cg { --wide: min(100% - 2rem, 62rem); padding-bottom: 2rem; }
+  .cg > * { width: var(--wide); margin-inline: auto; }
+  .cg__top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1rem; }
+  .cg__logo { display: inline-flex; align-items: center; gap: .6rem; font: 800 1.35rem/1 var(--display); letter-spacing: -.03em; color: var(--text); text-decoration: none; }
+  .cg__intro { display: grid; gap: .8rem; padding-block: clamp(1.4rem, 5vw, 3rem) clamp(1.4rem, 4vw, 2.2rem); }
+  .cg__intro h1 { font: 800 clamp(2.3rem, 8vw, 4.4rem)/.98 var(--display); letter-spacing: -.045em; }
+  .cg__intro h1 span { background: linear-gradient(110deg, #7c3aed, #be185d 50%, #c2410c); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .1em; display: inline-block; }
+  .cg__lead { max-width: 40rem; font-size: clamp(1.02rem, 2.2vw, 1.2rem); color: var(--muted); }
+
+  .cg__steps { list-style: none; padding: 0; display: grid; gap: 1rem; }
+  .cg__step { position: relative; display: grid; gap: .8rem; padding: 1.1rem 1.1rem 1.2rem; }
+  @media (min-width: 700px) { .cg__step { padding: 1.7rem 1.8rem 1.7rem 5.2rem; } .cg__n { position: absolute; left: 1.5rem; top: 1.6rem; } }
+  .cg__n { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: linear-gradient(135deg, #7c3aed, #be185d); color: #fff; font: 800 1.1rem/1 var(--display); }
+  .cg__head { display: flex; align-items: center; gap: .75rem; }
+  .cg__step h2 { font: 800 clamp(1.35rem, 3.6vw, 1.8rem)/1.1 var(--display); letter-spacing: -.03em; }
+  .cg__step h3 { font: 750 1.05rem/1.2 var(--display); margin-bottom: .4rem; }
+  .cg__step ul { display: grid; gap: .5rem; padding-left: 1.15rem; list-style: disc; color: var(--muted); line-height: 1.5; }
+  .cg__step li::marker { color: #be185d; }
+  .cg__step li b { color: var(--text); }
+  .cg__ways { display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+
+  .cg__film { display: grid; gap: .8rem; padding-block: clamp(2.2rem, 6vw, 3.4rem) 0; }
+  .cg__film h2, .cg__faq h2 { font: 800 clamp(1.6rem, 5vw, 2.3rem)/1.05 var(--display); letter-spacing: -.035em; }
+  .cg__sub { color: var(--muted); }
+  .cg__screen { border-radius: clamp(14px, 2vw, 22px); overflow: hidden; background: #0c0a12; box-shadow: 0 40px 80px -40px rgb(40 20 80 / .55), 0 0 0 1px rgb(0 0 0 / .06); scroll-margin: 1rem; }
+  .cg__screen video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #0c0a12; }
+  .cg__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1.2rem; }
+  .cg__bar p { display: grid; gap: .15rem; }
+  .cg__bar b { font: 750 clamp(1.05rem, 2.4vw, 1.3rem)/1.2 var(--display); letter-spacing: -.02em; }
+  .cg__clips { list-style: none; padding: 0; display: grid; gap: .9rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); margin-top: .4rem; }
+  .cg__clip { display: grid; gap: .6rem; height: 100%; padding: .55rem .55rem .85rem; border-radius: 18px; background: var(--s1); border: 2px solid transparent; color: var(--text); text-decoration: none; box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 16px 36px -24px rgb(0 0 0 / .3); transition: transform .2s, box-shadow .2s; }
+  .cg__clip:hover { transform: translateY(-3px); box-shadow: 0 24px 46px -26px rgb(90 40 160 / .55); }
+  .cg__clip:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
+  .cg__clip.is-on { background: linear-gradient(var(--s1), var(--s1)) padding-box, linear-gradient(110deg, #7c3aed, #be185d 50%, #c2410c) border-box; }
+  .cg__thumb { position: relative; display: block; border-radius: 12px; overflow: hidden; background: #0c0a12; }
+  .cg__thumb img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+  .cg__dur { position: absolute; right: .45rem; bottom: .45rem; padding: .15rem .45rem; border-radius: 6px; background: rgb(0 0 0 / .72); color: #fff; font-size: .78rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .cg__txt { display: grid; gap: .2rem; padding-inline: .3rem; }
+  .cg__txt b { font: 750 1.05rem/1.2 var(--display); letter-spacing: -.02em; }
+  .cg__txt small { color: var(--muted); font-size: .9rem; line-height: 1.4; }
+
+  .cg__faq { display: grid; gap: .6rem; padding-block: clamp(2.2rem, 6vw, 3.4rem) 0; }
+  .cg__faq h2 { margin-bottom: .3rem; }
+  .cg__faq details { padding: 0; }
+  .cg__faq summary { cursor: pointer; padding: 1rem 1.2rem; font: 700 1.02rem/1.3 var(--display); list-style-position: inside; }
+  .cg__faq summary:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; border-radius: inherit; }
+  .cg__faq details p { padding: 0 1.2rem 1.1rem; color: var(--muted); }
+
+  .cg__go { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; margin-top: clamp(2.2rem, 6vw, 3.4rem); }
+  .cg__go h2 { font: 800 clamp(1.3rem, 3.6vw, 1.7rem)/1.1 var(--display); letter-spacing: -.03em; margin-bottom: .3rem; }
+  .cg__acts { display: flex; flex-wrap: wrap; gap: .6rem; }
+  .cg__foot { padding-block: 1.6rem 0; }
+  @media (max-width: 559px) { .cg__acts .u-btn, .cg__bar .u-btn { flex: 1 1 100%; } }
+  @media (prefers-reduced-motion: reduce) { .cg__clip, .cg__clip:hover { transition: none; transform: none; } }
+</style>

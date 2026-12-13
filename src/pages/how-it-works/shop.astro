@@ -1,10 +1,11 @@
 ---
-// "How ChairQueue works": the full walk-through film, played straight through or one section at
-// a time. One video file holds every section; the list below jumps to where each one starts.
+// "How ChairQueue works" for shop owners and barbers: the full walk-through film, played straight
+// through or one section at a time. Not linked from the public pages: it is the link sent to a shop
+// owner, and the staff pages link to it. Customers have their own short guide at /how-it-works/. One video file holds every section; the list below jumps to where each one starts.
 // The film and its subtitles are made by scripts/video (see subtitles.mjs for the start times).
-import '../styles/ui.css';
-import Base from '../layouts/Base.astro';
-import { product } from '../data/site';
+import '../../styles/ui.css';
+import Base from '../../layouts/Base.astro';
+import { product } from '../../data/site';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const film = { src: `${base}/demo/chairqueue-demo.mp4`, vtt: `${base}/demo/chairqueue-demo.vtt`, poster: `${base}/demo/poster.jpg`, length: 803.08, size: '46 MB' };
 // [title, what it shows, where it starts in the film, in seconds]
@@ -24,20 +25,23 @@ const sections: [string, string, number][] = [
   ['Customer accounts and privacy', 'Only a name, an email and a mobile. The customer stays in control.', 736.444],
   ['Made for your shop', 'Everything you have seen can be changed to suit you.', 776.311],
 ];
+// Sections for barbers and the front desk (…/how-it-works/shop/?for=barber). The owner sees all.
+const team = [0, 2, 3, 4, 5, 6, 7, 8];
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const lengthOf = (i: number) => (sections[i + 1]?.[2] ?? film.length) - sections[i][2];
 ---
-<Base title={`How ${product.name} works: the full walk-through`} description={`A ${Math.round(film.length / 60)}-minute film of everything ${product.name} does, for customers, barbers and shop owners. Watch it all, or one section at a time.`} themeColor="#f5f4f0">
+<Base noindex title={`How ${product.name} works: the full walk-through for shops`} description={`A ${Math.round(film.length / 60)}-minute film of everything ${product.name} does, for customers, barbers and shop owners. Watch it all, or one section at a time.`} themeColor="#f5f4f0">
   <main id="main" class="ui hw" data-film data-starts={JSON.stringify(sections.map((s) => s[2]))}>
     <header class="hw__top">
       <a class="hw__logo" href={`${base}/`}><img src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" />{product.name}</a>
-      <a class="u-btn u-btn--sm" href={`${base}/#barbers`}>For barber shops</a>
+      <a class="u-btn u-btn--sm" href={`${base}/how-it-works/`}>Guide for customers</a>
     </header>
 
     <section class="hw__intro">
-      <p class="u-label">For shop owners</p>
+      <p class="u-label" data-who-label>For shop owners</p>
       <h1>See how {product.name} <span>works</span></h1>
-      <p class="hw__lead">The whole system in one film: what customers see, what barbers see, and what you control as the owner. Watch it from start to finish ({Math.round(film.length / 60)} minutes), or pick one section below.</p>
+      <p class="hw__lead" data-team-lead hidden>How your day works: how customers join and move up the queue, calling the next number when your chair is free, breaks, the shop TV, and the haircut a customer chose. Tap a section to watch just that part.</p>
+      <p class="hw__lead" data-owner-lead>The whole system in one film: what customers see, what barbers see, and what you control as the owner. Watch it from start to finish ({Math.round(film.length / 60)} minutes), or pick one section below.</p>
     </section>
 
     <section class="hw__player" aria-label="The film">
@@ -59,11 +63,11 @@ const lengthOf = (i: number) => (sections[i + 1]?.[2] ?? film.length) - sections
     </section>
 
     <section class="hw__list" aria-labelledby="hw-sections">
-      <h2 id="hw-sections">The {sections.length} sections</h2>
+      <h2 id="hw-sections"><span data-count>The {sections.length}</span> sections</h2>
       <p class="hw__sub">Tap a section to watch just that part. It stops at the end, so you can choose what to watch next.</p>
       <ol class="hw__grid">
         {sections.map(([t, d], i) => (
-          <li>
+          <li data-team={team.includes(i) ? '1' : undefined}>
             <a class="hw__sec" id={`section-${i}`} href={`#section-${i}`} data-sec={i}>
               <span class="hw__thumb"><img src={`${base}/demo/ch${String(i).padStart(2, '0')}.jpg`} alt="" width="640" height="360" loading="lazy" decoding="async" /><span class="hw__dur">{clock(lengthOf(i))}</span></span>
               <span class="hw__txt"><span class="hw__n">{i}</span><span><b>{t}</b><small>{d}</small></span></span>
@@ -91,6 +95,15 @@ const lengthOf = (i: number) => (sections[i + 1]?.[2] ?? film.length) - sections
 
 <script>
   const root = document.querySelector<HTMLElement>('[data-film]')!;
+  // Barbers and the front desk see their own sections; the whole film stays one tap away.
+  if (new URLSearchParams(location.search).get('for') === 'barber') {
+    const items = [...root.querySelectorAll<HTMLElement>('.hw__grid > li')];
+    items.forEach((li) => { if (!li.dataset.team) li.hidden = true; });
+    root.querySelector('[data-who-label]')!.textContent = 'For barbers and the front desk';
+    root.querySelector<HTMLElement>('[data-team-lead]')!.hidden = false;
+    root.querySelector<HTMLElement>('[data-owner-lead]')!.hidden = true;
+    root.querySelector('[data-count]')!.textContent = `Your ${items.filter((li) => !li.hidden).length}`;
+  }
   const video = root.querySelector<HTMLVideoElement>('[data-video]')!;
   const starts = JSON.parse(root.dataset.starts!) as number[];
   const cards = [...root.querySelectorAll<HTMLAnchorElement>('[data-sec]')];
@@ -134,7 +147,9 @@ const lengthOf = (i: number) => (sections[i + 1]?.[2] ?? film.length) - sections
     history.replaceState(null, '', location.pathname);
     await seek(0); video.play().catch(() => {});
   });
-  next.addEventListener('click', () => { if (current + 1 < starts.length) { history.replaceState(null, '', `#section-${current + 1}`); playSection(current + 1); } });
+  // The next section shown on this page (barbers' pages skip the owner's sections).
+  const nextShown = () => { let k = current + 1; while (k < starts.length && (cards[k].closest('li') as HTMLElement).hidden) k++; return k; };
+  next.addEventListener('click', () => { const k = nextShown(); if (k < starts.length) { history.replaceState(null, '', `#section-${k}`); playSection(k); } });
   video.addEventListener('timeupdate', () => {
     // While jumping to a section the old position can still be reported: wait for the jump.
     if (video.seeking) return;
@@ -146,7 +161,7 @@ const lengthOf = (i: number) => (sections[i + 1]?.[2] ?? film.length) - sections
       // Rest on the last picture of the section just watched, not the first of the next one.
       video.currentTime = end - 0.3;
       mode.textContent = `End of section ${current}. Play the next one, or pick any section below.`;
-      next.hidden = current + 1 >= starts.length;
+      next.hidden = nextShown() >= starts.length;
       return;
     }
     mark(sectionAt(t));

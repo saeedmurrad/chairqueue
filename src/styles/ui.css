@@ -557,3 +557,25 @@ select.u-input { appearance: none; padding-right: 2.2rem; background-image: line
 .u-tryon span { color: var(--muted); font-size: .88rem; font-weight: 500; }
 .u-hero__want { font-size: .98rem; color: var(--muted); }
 .u-hero__want b { color: var(--text); }
+
+/* Staff logins: Invite + Remove side by side. */
+.u-staff .is-btns { display: flex; gap: .45rem; align-self: center; }
+/* The invite message for a new staff login. */
+.u-invite { display: grid; gap: .7rem; margin-top: 1rem; padding: 1rem; border-radius: 16px; background: var(--s2); border: 1px solid var(--line); }
+.u-invite h3 { font: 750 1.05rem/1.2 var(--display); }
+.u-invite textarea { width: 100%; min-height: 14rem; font-family: inherit; font-size: .92rem; line-height: 1.5; resize: vertical; white-space: pre-wrap; }
+.u-invite__acts { display: flex; flex-wrap: wrap; gap: .5rem; }
+@media (max-width: 559px) { .u-invite__acts .u-btn { flex: 1 1 calc(50% - .5rem); } }
+/* "How it works" card for staff, after the status line on every staff page. */
+.u-guide-box:empty { display: none; }
+.u-guide-box { margin-bottom: 1rem; }
+.u-guide { display: grid; grid-template-columns: auto 1fr; gap: .9rem 1rem; align-items: center; padding: 1rem 1.1rem; border-radius: 18px; color: var(--text);
+  background: linear-gradient(var(--s1), var(--s1)) padding-box, linear-gradient(110deg, #7c3aed, #be185d 50%, #c2410c) border-box; border: 2px solid transparent; }
+.u-guide__play { display: grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 50%; background: linear-gradient(135deg, #7c3aed, #be185d); color: #fff; font-size: 1rem; padding-left: .15rem; }
+.u-guide__txt h2 { font: 750 1.08rem/1.25 var(--display); letter-spacing: -.01em; }
+.u-guide__txt p { margin-top: .2rem; font-size: .9rem; color: var(--muted); line-height: 1.45; }
+.u-guide__acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem; }
+@media (min-width: 760px) { .u-guide { grid-template-columns: auto 1fr auto; } .u-guide__acts { grid-column: auto; } }
+.u-guide--slim { display: flex; align-items: center; gap: .55rem; padding: .6rem .9rem; border-width: 1px; font-size: .92rem; font-weight: 650; text-decoration: none; }
+.u-guide--slim > span:first-child { color: #be185d; font-size: .8rem; }
+.u-guide__more { margin-left: auto; color: var(--muted); font-weight: 600; text-decoration: underline; }

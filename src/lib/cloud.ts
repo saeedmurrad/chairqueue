@@ -258,6 +258,10 @@ export async function googleSignIn() {
 export const emailSignIn = (email: string, password: string) => signInWithEmailAndPassword(fb().auth, email, password);
 export const emailSignUp = (email: string, password: string) => createUserWithEmailAndPassword(fb().auth, email, password);
 export const resetPassword = (email: string) => sendPasswordResetEmail(fb().auth, email);
+// For a new staff login made without a password: the email lets them choose their own, and its
+// Continue button opens their sign-in page.
+export const sendSetPassword = (email: string, continueUrl: string) => sendPasswordResetEmail(fb().auth, email, { url: continueUrl });
+export const currentUid = () => fb().auth.currentUser?.uid ?? '';
 export const accountSignOut = () => signOut(fb().auth);
 // What to tell someone when signing in did not work.
 export function authMessage(e: unknown): string {

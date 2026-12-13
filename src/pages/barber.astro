@@ -45,6 +45,8 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
   import { money, type Sale } from '../lib/sales';
   import { changePassword } from '../lib/cloud';
   import { BARBER_KEY, esc, newId, read, write } from '../lib/store';
+  import { mountGuide } from '../lib/guide';
+  mountGuide();
 
   const root = document.querySelector<HTMLElement>('[data-barber-app]')!;
   const shops = JSON.parse(root.dataset.shops!) as { id: string; name: string }[];

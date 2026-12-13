@@ -74,12 +74,22 @@ const icons = {
           <form class="u-form" data-new-login style="margin-top:.9rem">
             <input class="u-input" name="name" placeholder="First name" required maxlength="30" autocomplete="off" aria-label="First name" />
             <input class="u-input" name="email" type="email" placeholder="Their email" required autocomplete="off" aria-label="Their email" />
-            <input class="u-input" name="password" type="text" placeholder="A password for them" required minlength="8" autocomplete="off" aria-label="A password for them, 8 or more characters" />
+            <input class="u-input" name="password" type="text" placeholder="Password (or leave empty)" minlength="8" autocomplete="off" aria-label="A password for them, 8 or more characters, or leave it empty and they get an email to choose their own" />
             <select class="u-input" name="for" aria-label="Who the login is for" data-login-for></select>
             <button type="submit" class="u-btn u-btn--primary">Create login</button>
           </form>
-          <p class="u-hint" style="margin-top:.7rem">They sign in on the barber panel with that email and password, and can change the password there. No email is sent.</p>
+          <p class="u-hint" style="margin-top:.7rem">Leave the password empty and they get an email to choose their own. Then send them the invite below: their sign-in link and the “how it works” film made for their role.</p>
           <p class="u-msg" data-login-msg role="status" hidden></p>
+          <div class="u-invite" data-invite hidden>
+            <h3>Invite <span data-invite-name></span></h3>
+            <textarea class="u-input" rows="11" data-invite-text aria-label="The invite message"></textarea>
+            <div class="u-invite__acts">
+              <a class="u-btn u-btn--primary" data-invite-mail href="#">Send by email</a>
+              <a class="u-btn" data-invite-wa href="#" rel="noopener" target="_blank">Send on WhatsApp</a>
+              <button type="button" class="u-btn" data-invite-copy>Copy</button>
+              <button type="button" class="u-btn" data-invite-close>Close</button>
+            </div>
+          </div>
         </section>
       </div>
 
@@ -148,6 +158,7 @@ const icons = {
   import { customerContact } from '../../lib/cloud';
   import { esc, newId } from '../../lib/store';
   import * as cloud from '../../lib/cloud';
+  import { inviteText, mountGuide } from '../../lib/guide';
 
   const root = document.querySelector<HTMLElement>('[data-desk]')!;
   let services = JSON.parse(root.dataset.services || '[]') as Service[];
@@ -171,6 +182,28 @@ const icons = {
   let loginsAsked = false;
   const loginsEl = $('[data-logins]'), loginList = $('[data-login-list]'), loginFor = $<HTMLSelectElement>('[data-login-for]'), loginMsg = $('[data-login-msg]');
   const reloadLogins = () => { loginsAsked = true; cloud.listStaff(desk.role() === 'owner' ? undefined : desk.me()?.shop).then((list) => { logins = list; draw(); }).catch(() => { logins = []; draw(); }); };
+
+  // The invite for a staff login: a ready message with their sign-in link and the guide film.
+  const inviteEl = $('[data-invite]'), inviteBox = $<HTMLTextAreaElement>('[data-invite-text]');
+  const inviteMail = $<HTMLAnchorElement>('[data-invite-mail]'), inviteWa = $<HTMLAnchorElement>('[data-invite-wa]');
+  let inviteTo = '';
+  const inviteLinks = () => {
+    const text = inviteBox.value;
+    inviteMail.href = `mailto:${encodeURIComponent(inviteTo)}?subject=${encodeURIComponent('Your ChairQueue login')}&body=${encodeURIComponent(text)}`;
+    inviteWa.href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  };
+  const showInvite = (l: cloud.StaffInfo, setLink: boolean) => {
+    inviteTo = l.email;
+    $('[data-invite-name]').textContent = l.name;
+    inviteBox.value = inviteText({ name: l.name, email: l.email, who: l.role, shop: shopName(l.shop), setLink });
+    inviteLinks();
+    inviteEl.hidden = false;
+    inviteEl.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  inviteBox.addEventListener('input', inviteLinks);
+  $('[data-invite-copy]').addEventListener('click', () => navigator.clipboard.writeText(inviteBox.value).then(() => toast('Invite copied. Paste it into any message.'), () => { inviteBox.select(); toast('Select all and copy the message.'); }));
+  $('[data-invite-close]').addEventListener('click', () => { inviteEl.hidden = true; });
+  mountGuide();
 
   const toast = (msg: string, action?: { label: string; run: () => void }) => {
     document.querySelector('.staff-toast')?.remove();
@@ -346,7 +379,7 @@ const icons = {
     if (!canLogins) { logins = null; loginsAsked = false; return; }
     if (!loginsAsked) reloadLogins();
     const chairOf = (l: cloud.StaffInfo) => { const x = desk.board(l.shop, now).staff[l.b]; return x ? `chair ${x.chair}${x.name ? `, ${esc(x.name)}` : ''}` : 'a profile that has been removed'; };
-    fill(loginList, logins === null ? '<li class="u-empty">Loading…</li>' : logins.map((l) => `<li><span class="is-who"><b>${esc(l.name)}</b><small>${esc(l.email)} · ${l.role === 'admin' ? `shop admin, ${esc(shopName(l.shop))}` : l.role === 'barber' ? `barber at ${esc(shopName(l.shop))}, ${chairOf(l)}` : `front desk, ${esc(shopName(l.shop))}`}</small></span><button type="button" class="u-btn u-btn--sm" data-remove-login="${l.uid}" aria-label="Remove the login for ${esc(l.name)}">Remove</button></li>`).join('') || '<li class="u-empty">No staff logins yet. The only login is yours.</li>');
+    fill(loginList, logins === null ? '<li class="u-empty">Loading…</li>' : logins.map((l) => `<li><span class="is-who"><b>${esc(l.name)}</b><small>${esc(l.email)} · ${l.role === 'admin' ? `shop admin, ${esc(shopName(l.shop))}` : l.role === 'barber' ? `barber at ${esc(shopName(l.shop))}, ${chairOf(l)}` : `front desk, ${esc(shopName(l.shop))}`}</small></span><span class="is-btns"><button type="button" class="u-btn u-btn--sm" data-invite-login="${l.uid}" aria-label="Invite ${esc(l.name)}">Invite</button><button type="button" class="u-btn u-btn--sm" data-remove-login="${l.uid}" aria-label="Remove the login for ${esc(l.name)}">Remove</button></span></li>`).join('') || '<li class="u-empty">No staff logins yet. The only login is yours.</li>');
     if (document.activeElement !== loginFor) {
       const keep = loginFor.value;
       const mayRun = shops.filter((sh) => isOwner || sh.id === desk.me()?.shop);
@@ -411,6 +444,7 @@ const icons = {
     else if ('addBarber' in d) desk.act(tab, (b, now) => setBarber(b, newId('b'), {}, now));
     else if (d.dropBarber) { if (confirm('Remove this barber from the shop’s list?')) desk.act(tab, (b, now) => dropBarber(b, d.dropBarber!, now)); }
     else if ('clear' in d) { if (confirm(`Remove everyone from the queue for ${shopName(tab)}? This cannot be undone.`)) desk.act(tab, (b, now) => clearQueue(b, now)); }
+    else if (d.inviteLogin) { const l = logins?.find((x) => x.uid === d.inviteLogin); if (l) showInvite(l, false); }
     else if (d.removeLogin) { if (confirm('Remove this staff login? That person will no longer be able to run the queue or record payments.')) cloud.removeStaffLogin(d.removeLogin).then(reloadLogins).catch(() => toast('Could not remove the login. Try again.')); }
     else if ('out' in d) desk.signOut();
   });
@@ -422,9 +456,17 @@ const icons = {
     const say = (t: string) => { loginMsg.textContent = t; loginMsg.hidden = !t; };
     say('Creating the login…');
     try {
-      const made = await cloud.createStaffLogin({ email: String(f.get('email')).trim(), password: String(f.get('password')), name: String(f.get('name')).trim(), shop, b, admin: kind === 'admin' });
+      const typed = String(f.get('password') ?? '');
+      // No password typed: a long random one nobody knows, then an email to choose their own.
+      const password = typed || Array.from(crypto.getRandomValues(new Uint8Array(18)), (x) => x.toString(36).padStart(2, '0')).join('');
+      const made = await cloud.createStaffLogin({ email: String(f.get('email')).trim(), password, name: String(f.get('name')).trim(), shop, b, admin: kind === 'admin' });
+      let emailed = false;
+      if (!typed) emailed = await cloud.sendSetPassword(made.email, `${location.origin}${base}/${made.role === 'admin' ? 'admin/live/' : 'barber/'}`).then(() => true, () => false);
       form.reset();
-      say(`Login created for ${made.name}. They sign in on the barber panel with that email and password.`);
+      say(!typed
+        ? (emailed ? `Login created for ${made.name}. We have emailed ${made.email} a link to choose their password. Now send the invite below.` : `Login created for ${made.name}, but the password email could not be sent. Ask them to tap “Forgot password” on the sign-in page.`)
+        : `Login created for ${made.name}. Now send the invite below.`);
+      showInvite(made, !typed && emailed);
       reloadLogins();
     } catch (err) {
       const code = String((err as { code?: string }).code ?? '');

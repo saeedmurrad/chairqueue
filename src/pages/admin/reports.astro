@@ -81,6 +81,8 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
   import { signInHtml, wireSignIn } from '../../lib/signin';
   import { shopName } from '../../lib/shops';
   import * as cloud from '../../lib/cloud';
+  import { mountGuide } from '../../lib/guide';
+  mountGuide();
 
   const root = document.querySelector<HTMLElement>('.rp')!;
   const shops = JSON.parse(root.dataset.shops!) as { id: string; name: string }[];

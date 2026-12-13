@@ -76,6 +76,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   import { signInHtml, wireSignIn } from '../../lib/signin';
   import { shopInfo, rememberShop } from '../../lib/shops';
   import { PICTURE_USD } from '../../lib/tryon';
+  import { mountGuide } from '../../lib/guide';
+  mountGuide();
 
   const root = document.querySelector<HTMLElement>('[data-super]')!;
   const shops = JSON.parse(root.dataset.shops!) as { id: string; path: string; area: string }[];
