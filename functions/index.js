@@ -78,7 +78,7 @@ async function makePicture(key, image, choice) {
 
 export const tryOn = onCall({
   region: 'europe-west2', secrets: [FAL_KEY], timeoutSeconds: 120, memory: '512MiB', maxInstances: 5,
-  cors: ['https://chairqueue.snatech.co.uk', 'https://saeedmurrad.github.io', /^http:\/\/(localhost|127\.0\.0\.1|dist\.test)(:\d+)?$/],
+  cors: ['https://chairqueue.com', 'https://www.chairqueue.com', 'https://chairqueue.snatech.co.uk', 'https://saeedmurrad.github.io', /^http:\/\/(localhost|127\.0\.0\.1|dist\.test)(:\d+)?$/],
 }, async (request) => {
   // A real account only (email and password, or Google), as everywhere else in ChairQueue.
   const provider = request.auth?.token?.firebase?.sign_in_provider;

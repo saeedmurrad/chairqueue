@@ -38,7 +38,7 @@ for (const view of VIEWS) {
       try { await stat(f); req.respond({ status: 200, contentType: MIME[path.extname(f)] ?? 'application/octet-stream', body: await readFile(f) }); }
       catch { req.respond({ status: 404, body: '' }); }
     });
-    await p.goto(LIVE ? `https://chairqueue.snatech.co.uk${BASE}/${d}/?nocache=${Date.now()}` : `${ORIGIN}${BASE}/${d}/`, { waitUntil: 'load' });
+    await p.goto(LIVE ? `https://chairqueue.com${BASE}/${d}/?nocache=${Date.now()}` : `${ORIGIN}${BASE}/${d}/`, { waitUntil: 'load' });
     await p.addStyleTag({ content: '.designs,.fab,.draftnote{display:none!important}' });
     await p.evaluate(async () => {
       for (let y = 0; y < document.body.scrollHeight; y += 400) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); }

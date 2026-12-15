@@ -4,7 +4,7 @@
 import puppeteer from 'puppeteer-core';
 import { mkdirSync } from 'node:fs';
 
-const U = 'https://chairqueue.snatech.co.uk';
+const U = 'https://chairqueue.com';
 const OUT = '.check';
 mkdirSync(OUT, { recursive: true });
 const pages = [
