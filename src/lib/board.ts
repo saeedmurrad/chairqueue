@@ -226,12 +226,13 @@ const copy = (b: Board): Board => ({ ...b, staff: { ...b.staff }, t: { ...b.t },
 const touch = (b: Board, now: number): Board => { b.updatedAt = Math.max(now, b.updatedAt + 1); return b; };
 
 // A new day starts a new queue: numbers go back to 1 and yesterday's tickets are dropped.
+// A queue the shop stopped yesterday is open again: stopping it lasts for the rest of that day.
 export function openToday(b: Board | null, now: number): Board {
   const day = londonDay(now);
   if (b && b.day === day) return b;
   const staff: Record<string, Barber> = {};
   for (const [id, s] of Object.entries(b && Object.keys(b.staff).length ? b.staff : starterStaff())) staff[id] = { ...s, brk: false, done: 0 };
-  return { ...emptyBoard(day), staff, avg: b?.avg ?? 20, online: b?.online ?? true };
+  return { ...emptyBoard(day), staff, avg: b?.avg ?? 20 };
 }
 // Drops online places whose owner never arrived.
 export function expire(b: Board, now: number): Board {

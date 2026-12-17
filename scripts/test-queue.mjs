@@ -283,11 +283,22 @@ try {
   ok(await waitText(A, '[data-queue]', /6 Lee Due [\d:]+ [ap]m On the way/), 'desk: sees a second customer, Lee, number 6', await txt(A, '[data-queue]'));
   await tap(E, '[data-leave]');
   ok(await waitText(A, '[data-queue]', /Nobody waiting/), 'desk: Lee leaves and disappears from the queue', await txt(A, '[data-queue]'));
+  ok(await waitText(A, '[data-qctl]', /Queue open.*Stop the queue/), 'desk: the queue screen shows the queue is open, with a button to stop it', await txt(A, '[data-qctl]'));
+  await tap(A, '[data-stop]');
+  ok(await waitText(A, '[data-qctl]', /Queue stopped.*Reopen the queue/), 'desk: “Stop the queue” stops it and offers to reopen it', await txt(A, '[data-qctl]'));
+  ok(await A.$eval('#qd-online', (s) => s.value) === 'off', 'desk: the setting under Settings agrees');
+  await E.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); // the page re-checks when looked at again
+  ok(await waitText(E, '[data-join-hint]', /stopped the queue/) && await E.$eval('[data-join]', (b) => b.disabled), 'customer: the join button is switched off, with the reason', await txt(E, '[data-join-hint]'));
+  ok(await waitText(E, '[data-live="label"]', /Queue closed/), 'customer: the page says the queue is closed', await txt(E, '[data-live="label"]'));
+  ok(await waitText(T, '[data-wait]', /Queue closed/) && /The queue is closed/.test(await txt(T, '[data-how]')) && await T.$eval('.tv__qr', (e) => getComputedStyle(e).display === 'none'), 'tv: says the queue is closed and hides the join code', await txt(T, '[data-how]'));
+  await shot(A, 'stop-desk'); await shot(T, 'stop-tv'); await shot(E, 'stop-customer');
+  await tap(A, '[data-reopen]');
+  await sleep(1200);
+  await E.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  ok(await waitText(A, '[data-qctl]', /Queue open/) && await waitText(T, '[data-wait]', /Walk in now|Not cutting/) && await waitText(E, '[data-join-hint]', /^(?!.*stopped the queue)/), 'desk: “Reopen the queue” opens it again on every screen', await txt(T, '[data-wait]'));
+  ok(!(await E.$eval('[data-join]', (b) => b.disabled)), 'customer: can join again once reopened');
   await setValue(A, '#qd-online', 'off');
   await sleep(1200);
-  await joinAs(E, 'Lee', 'lee.customer@test.local');
-  ok(await waitText(E, '[data-join-error]', /not open at this shop/), 'customer: cannot join while the shop has paused online joining', await txt(E, '[data-join-error]'));
-  ok(await waitText(E, '[data-join-hint]', /not open at this shop/) && await E.$eval('[data-join]', (b) => b.disabled), 'customer: the join button is then switched off, with the reason', await txt(E, '[data-join-hint]'));
 
   // ---------- nobody signed in: there is no demo, only a sign-in ----------
   const seqBefore = (await readQueue()).seq;

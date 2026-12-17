@@ -162,7 +162,7 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
   const GEO_OK = 'hb-geo-ok';
   const ARRIVE_M = 150;
   const JOIN_HINT = atDoor ? 'You’re at the shop: take a ticket and you go straight into the line.' : joinHint.textContent!;
-  const CLOSED = 'Online joining is not open at this shop right now. Walk in, or call the shop.';
+  const CLOSED = 'The shop has stopped the queue for now, so nobody new can join. Please try again later, or call the shop.';
   const NOT_YET = 'The shop has not started today’s online queue yet. Walk in as normal, or try again a little later.';
   const FULL = 'The queue is full right now. Please try again in a little while.';
 
@@ -414,6 +414,15 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
       // The shop has not opened today's queue: say that, plainly.
       root.querySelectorAll('[data-live="label"]').forEach((el) => say(el, 'Queue not started yet'));
       root.querySelectorAll('[data-live="range"]').forEach((el) => say(el, 'Walk in as normal, or check back shortly'));
+    } else if (!pending && !cur.board.online) {
+      // The shop has stopped the queue: people already in it keep their place, nobody new joins.
+      root.dataset.level = '0';
+      root.querySelectorAll('[data-live="label"]').forEach((el) => say(el, 'Queue closed'));
+      root.querySelectorAll('[data-live="headline"]').forEach((el) => say(el, 'Closed'));
+      root.querySelectorAll('[data-live="unit"]').forEach((el) => say(el, ''));
+      root.querySelectorAll('[data-live="range"]').forEach((el) => say(el, 'Not taking new customers right now'));
+      $('.u-wait__big').classList.add('is-text');
+      root.querySelectorAll('[data-live-meter] i').forEach((seg) => seg.classList.remove('on'));
     }
     const t = paintTicket(now);
     paintLine(view, pending, t.id);

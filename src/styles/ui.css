@@ -81,6 +81,15 @@
 /* ---------- queue desk ---------- */
 .u-desk__body { display: grid; gap: 1rem; padding: 1rem var(--pad) 6.5rem; max-width: 96rem; margin-inline: auto; }
 .u-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+/* Stop or reopen the queue: a strip at the top of the queue desk. */
+.u-qctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; padding: .75rem 1rem; border-radius: 16px; background: rgb(var(--ok-c) / .07); border: 1px solid rgb(var(--ok-c) / .3); }
+.u-qctl[hidden] { display: none; }
+.u-qctl > span { display: grid; gap: .15rem; flex: 1 1 18rem; }
+.u-qctl b { color: var(--ok); }
+.u-qctl small { color: var(--muted); font-size: .88rem; }
+.u-qctl .u-btn--danger { border-color: rgb(var(--alert-c) / .45); }
+.u-qctl.is-stopped { background: rgb(var(--alert-c) / .08); border-color: rgb(var(--alert-c) / .45); }
+.u-qctl.is-stopped b { color: var(--alert); }
 .u-stat { padding: .85rem 1rem; border-radius: 16px; background: var(--s1); border: 1px solid var(--line); min-width: 0; }
 .u-stat b { display: block; margin-top: .3rem; font: 800 1.7rem/1 var(--display); letter-spacing: -.035em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .u-stat b small { font: 600 .8rem/1 'Inter Variable', system-ui, sans-serif; letter-spacing: 0; color: var(--muted); margin-left: .2rem; }
