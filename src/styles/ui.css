@@ -238,6 +238,15 @@
 .u-pass .u-alerts__btn { gap: .55rem; min-width: 0; max-width: 100%; white-space: normal; text-align: center; line-height: 1.25; background: rgb(var(--tint) / .14); border-color: rgb(var(--tint) / .45); color: var(--text); }
 .u-alerts__btn::before { content: ''; width: 1.2rem; height: 1.2rem; flex: none; background: currentColor; -webkit-mask: var(--bell) center / contain no-repeat; mask: var(--bell) center / contain no-repeat; }
 .u-pass .u-alerts__btn:hover { background: rgb(var(--tint) / .22); border-color: rgb(var(--tint) / .6); }
+.u-alerts > .u-alerts__lead { display: grid; gap: .45rem; justify-items: center; }
+.u-alerts .u-pick--sm { justify-content: center; flex-wrap: nowrap; width: 100%; gap: .35rem; }
+.u-alerts .u-pick--sm button { flex: 1 1 0; min-width: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.u-alerts .u-pick--sm span { min-height: 2.5rem; padding: 0 .25rem; font-size: .84rem; border-color: rgb(255 255 255 / .4); background: rgb(255 255 255 / .14); color: inherit; }
+.u-alerts .u-pick--sm button[aria-pressed="true"] span { background: #fff; border-color: #fff; color: #1b1b1b; }
+.u-alerts .u-pick--sm button:focus-visible span { outline: 2px solid #fff; outline-offset: 3px; }
+.u-alerts .u-alerts__own { display: inline-flex; align-items: center; gap: .45rem; flex-wrap: wrap; justify-content: center; color: var(--muted); font-size: .86rem; }
+.u-alerts .u-alerts__own .u-input { width: 5.5rem; min-height: 2.5rem; text-align: center; color: #1b1b1b; background: #fff; }
+.u-alerts .u-alerts__own { color: inherit; opacity: .9; }
 .u-alerts { --bell: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z'/%3E%3C/svg%3E"); }
 .u-pass.is-turn { border-color: transparent; background: radial-gradient(22rem 14rem at 100% 0, rgb(255 255 255 / .28), transparent 70%), linear-gradient(135deg, #059669, #0f766e); box-shadow: 0 26px 50px -22px rgb(5 150 105 / .75); }
 .u-pass.is-turn .u-pass__top { color: var(--ok); }
@@ -598,6 +607,18 @@ a.u-offer--link { display: block; text-decoration: none; }
 /* The staff menu: one button, top right, on every staff screen. It opens a list of the
    screens this login can use. On phones the list fills the width under the header. */
 .u-menu { position: relative; flex: none; }
+/* The role bar under the top bar of every staff screen: which role this login has. */
+.u-rolebar { --rb: 90 90 90; display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin: .6rem clamp(.75rem, 3vw, 1.5rem) .2rem; padding: .6rem .85rem; border-radius: 14px; border: 1px solid rgb(var(--rb) / .35); background: rgb(var(--rb) / .08); }
+.u-rolebar[hidden] { display: none; }
+.u-rolebar[data-role="super"] { --rb: 109 40 217; }
+.u-rolebar[data-role="owner"] { --rb: 29 78 216; }
+.u-rolebar[data-role="desk"] { --rb: 4 120 87; }
+.u-rolebar[data-role="barber"] { --rb: 180 83 9; }
+.u-rolebar__tag { flex: none; padding: .3rem .7rem; border-radius: 999px; background: rgb(var(--rb)); color: #fff; font-weight: 800; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; }
+.u-rolebar__txt { display: grid; gap: .1rem; flex: 1 1 16rem; min-width: 0; }
+.u-rolebar__txt b { font-size: .95rem; }
+.u-rolebar__txt small { color: var(--muted); font-size: .84rem; line-height: 1.35; }
+.u-rolebar__help { flex: none; font-size: .86rem; }
 .u-menu > summary { list-style: none; display: inline-flex; align-items: center; gap: .45rem; min-height: 2.6rem; padding: 0 .9rem; border-radius: 999px; border: 1px solid var(--line2); background: var(--s1); color: var(--text); font-weight: 650; font-size: .92rem; cursor: pointer; user-select: none; }
 .u-menu > summary::-webkit-details-marker { display: none; }
 .u-menu > summary svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
@@ -652,3 +673,13 @@ a.u-offer--link { display: block; text-decoration: none; }
 .u-sguide__items details { border-radius: 14px; background: var(--s2); }
 .u-sguide__items summary { cursor: pointer; padding: .8rem .95rem; font-weight: 650; font-size: .94rem; }
 .u-sguide__items p { padding: 0 .95rem .85rem; color: var(--muted); font-size: .92rem; line-height: 1.5; }
+
+/* Super admin: a shop's features at a glance. */
+.u-feats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: .5rem; margin: .2rem 0 .9rem; }
+.u-feat { display: grid; gap: .15rem; text-align: left; padding: .6rem .75rem; border-radius: 12px; border: 1px dashed var(--line2); background: transparent; color: var(--muted); font: inherit; cursor: pointer; }
+.u-feat small { font-size: .74rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.u-feat b { font-size: .9rem; font-weight: 600; }
+.u-feat.is-on { border-style: solid; border-color: rgb(4 120 87 / .45); background: rgb(4 120 87 / .08); color: var(--text); }
+.u-feat.is-on small::before { content: '● '; color: rgb(4 120 87); }
+.u-feats--list { grid-template-columns: 1fr; }
+.u-feats--list .u-feat { cursor: default; }

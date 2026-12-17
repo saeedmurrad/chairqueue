@@ -106,6 +106,16 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       say(chip, i.status === 'setup' ? 'Being set up' : i.status === 'paused' ? 'Paused' : '');
       chip.className = `u-chip ${i.status === 'setup' ? 'u-chip--info' : ''}`;
       if (i.website) $<HTMLAnchorElement>('[data-website]', c).href = i.website;
+      // The shop's features at a glance: on in colour, off greyed. Tap one to change it.
+      const feats: [string, boolean, string][] = [
+        ['Online queue', Boolean(i.queue), i.queue ? 'On' : 'Off: walk-ins at the desk only'],
+        ['Loyalty card', i.loyalty > 0, i.loyalty ? `On: ${i.loyalty} paid haircuts, then 1 free` : 'Off'],
+        ['First-visit discount', i.offer > 0, i.offer ? `${i.offer}% off for members` : 'Off'],
+        ['Haircut try-on', Boolean(i.tryOn), i.tryOn ? 'On' : 'Off'],
+      ];
+      const fh = feats.map(([k, on, v]) => `<button type="button" class="u-feat${on ? ' is-on' : ''}" data-edit-feats><small>${k}</small><b>${esc(v)}</b></button>`).join('');
+      const fe = $('[data-feats]', c);
+      if (fe.innerHTML !== fh) fe.innerHTML = fh;
     }
     paintOnboarding();
   };
@@ -152,6 +162,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
   fillForms();
   document.addEventListener('hb-shops', fillForms);
+  // Tapping a feature opens the shop's switches.
+  document.addEventListener('click', (e) => {
+    const t = (e.target as HTMLElement).closest('[data-edit-feats]');
+    const d = t?.closest('[data-shop]')?.querySelector<HTMLDetailsElement>('.u-sshop__edit');
+    if (!d) return;
+    d.open = true;
+    d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 
   const boards: Record<string, Board | null> = {};
   const paint = () => {

@@ -24,7 +24,7 @@ const items = [
   { id: 'agreement', href: `${base}/agreement/`, label: 'Partner agreement', hint: 'Read and sign', who: 'admin' },
 ];
 ---
-<details class="u-menu" data-staff-menu>
+<details class="u-menu" data-staff-menu data-current={current}>
   <summary aria-label="Open the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg><span>Menu</span></summary>
   <nav class="u-menu__panel" aria-label="All staff screens" hidden>
     <p class="u-menu__who" data-menu-who>Not signed in</p>
@@ -41,6 +41,16 @@ const items = [
     </ul>
   </nav>
 </details>
+
+<!-- Which role this login has, said plainly under the top bar of every staff screen, with
+     what that role is for. Filled in after sign-in; hidden while signed out. -->
+<template data-role-bar-tpl>
+  <aside class="u-rolebar" data-role-bar aria-label="Your role">
+    <span class="u-rolebar__tag" data-rb-tag></span>
+    <span class="u-rolebar__txt"><b data-rb-where></b><small data-rb-can></small></span>
+    <button type="button" class="u-link u-rolebar__help" data-rb-guide>What can I do here?</button>
+  </aside>
+</template>
 
 <!-- The staff guide. It is kept in a template and only put on the page once someone has
      signed in, so it never shows to the public. -->
@@ -63,9 +73,40 @@ const items = [
 
 <script>
   import * as cloud from '../lib/cloud';
+  import { shopName } from '../lib/shops';
   import { CONNECTED } from '../lib/store';
 
   const rank: Record<string, number> = { team: 0, admin: 1, owner: 2 };
+
+  // ---- the role bar: who you are signed in as, and what that role is for ----
+  type RoleKey = 'super' | 'owner' | 'desk' | 'barber' | 'none';
+  const ROLES: Record<RoleKey, { tag: string; can: string; guide: string }> = {
+    super: { tag: 'Super admin', can: 'You run ChairQueue: add shops, make shop owners after their agreement is signed, and choose each shop’s features and offers.', guide: 'super' },
+    owner: { tag: 'Shop owner', can: 'You run your shop: the queue, your barbers and their logins, takings and your partner agreement. Features and offers are set by ChairQueue.', guide: 'owners' },
+    desk: { tag: 'Front desk', can: 'You run the queue: open or stop it, add walk-ins, call customers to a chair and take payment.', guide: 'desk' },
+    barber: { tag: 'Barber', can: 'Your own chair: start your shift, call your next customer, finish the cut and take payment.', guide: 'barbers' },
+    none: { tag: 'No role yet', can: 'This login has not been added to a shop. Ask your shop owner to add it under Barbers, Staff logins.', guide: 'fixes' },
+  };
+  const showRole = (key: RoleKey | null, where: string) => {
+    let bar = document.querySelector<HTMLElement>('[data-role-bar]');
+    if (!key) { if (bar) bar.hidden = true; return; }
+    if (!bar) {
+      const tpl = document.querySelector<HTMLTemplateElement>('[data-role-bar-tpl]');
+      const top = document.querySelector('[data-whobar]') ?? document.querySelector('main header.u-top') ?? document.querySelector('main header');
+      if (!tpl || !top) return;
+      top.after(tpl.content.cloneNode(true));
+      bar = document.querySelector<HTMLElement>('[data-role-bar]')!;
+      bar.querySelector('[data-rb-guide]')!.addEventListener('click', () => openGuide(bar!.dataset.guide));
+    }
+    const r = ROLES[key];
+    bar.hidden = false;
+    bar.dataset.role = key;
+    bar.dataset.guide = r.guide;
+    bar.querySelector('[data-rb-tag]')!.textContent = r.tag;
+    bar.querySelector('[data-rb-where]')!.textContent = where;
+    bar.querySelector('[data-rb-can]')!.textContent = r.can;
+    document.documentElement.dataset.staffRole = key;
+  };
   let level = -1; // -1 while signed out: no staff guide
 
   // ---- the staff guide (signed-in staff only) ----
@@ -119,16 +160,19 @@ const items = [
 
     menu.querySelector('[data-menu-signout]')?.addEventListener('click', async () => { await cloud.staffSignOut(); location.reload(); });
     if (!CONNECTED) return;
+    let turn = 0; // a sign-out while the role is still being looked up must win
     cloud.onAccount(async (a) => {
+      const mine = ++turn;
       menu.querySelector<HTMLElement>('[data-menu-out]')!.hidden = !a;
-      if (!a) { show(0, 'Not signed in', '', false); return; }
+      if (!a) { show(0, 'Not signed in', '', false); showRole(null, ''); return; }
       const me = await cloud.whoAmI().catch(() => null);
-      if (!me) return;
-      if (me.role === 'owner' || me.role === 'new') show(2, `${a.email} · super admin`, '');
+      if (!me || mine !== turn) return;
+      if (me.role === 'owner' || me.role === 'new') { show(2, `${a.email} · super admin`, ''); showRole('super', 'Every shop on ChairQueue'); }
       else if (me.role === 'staff' && me.staff) {
         const r = me.staff.role;
         show(r === 'admin' ? 1 : 0, `${a.email} · ${r === 'admin' ? 'shop owner' : r === 'desk' ? 'front desk' : 'barber'}`, me.staff.shop);
-      } else show(0, `${a.email} · not added to a shop yet`, '');
+        showRole(r === 'admin' ? 'owner' : r === 'desk' ? 'desk' : 'barber', `${me.staff.name ? `${me.staff.name} · ` : ''}${shopName(me.staff.shop)}`);
+      } else { show(0, `${a.email} · not added to a shop yet`, ''); showRole(menu.dataset.current === 'agreement' ? null : 'none', a.email); }
     });
   });
 </script>
