@@ -1,0 +1,1 @@
+import{a as e}from"./shops.m_QLtfph.js";import{c as t}from"./push.CcMJSY3M.js";e(),t();

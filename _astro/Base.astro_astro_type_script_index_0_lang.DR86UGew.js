@@ -1,1 +1,0 @@
-import{a as e}from"./shops.JFUr2Fqd.js";import{c as t}from"./push.BfM2fzPF.js";e(),t();
