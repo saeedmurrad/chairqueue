@@ -1,6 +1,6 @@
-# Hampton Barbers website
+# ChairQueue
 
-Demo site for Hampton Barbers, Hampton Vale, Peterborough. Built with Astro (static output).
+Live walk-in queues, shop websites and staff tools for barber shops, by SNA Tech. Built with Astro (static output) and Firebase. Live at https://chairqueue.com/
 
 - `npm run dev` to work locally
 - `npm run deploy` to build and publish to GitHub Pages (gh-pages branch)

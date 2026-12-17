@@ -163,7 +163,7 @@ service cloud.firestore {
       match /sales/{id} {
         function sale() { return request.resource.data; }
         function validSale() {
-          return sale().keys().hasOnly(['shop', 'day', 'at', 'ts', 'b', 'bn', 'chair', 'n', 'src', 'svc', 'price', 'pay', 'wait', 'mins', 'by', 'was', 'void', 'disc'])
+          return sale().keys().hasOnly(['shop', 'day', 'at', 'ts', 'b', 'bn', 'chair', 'n', 'src', 'svc', 'price', 'pay', 'wait', 'mins', 'by', 'was', 'void', 'disc', 'free'])
             && sale().shop == shop
             && sale().day is string && sale().day.size() == 10
             && sale().at is int
@@ -174,7 +174,8 @@ service cloud.firestore {
             && sale().price is int && sale().price >= 0 && sale().price <= 100000
             && sale().pay in ['cash', 'online', 'none']
             && sale().wait is int && sale().mins is int
-            && (!('disc' in sale()) || (sale().disc is int && sale().disc >= 1 && sale().disc <= 50));
+            && (!('disc' in sale()) || (sale().disc is int && sale().disc >= 1 && sale().disc <= 50))
+            && (!('free' in sale()) || sale().free == true);
         }
         allow create: if worksAt(shop) && validSale()
           && sale().by == request.auth.uid
@@ -205,6 +206,83 @@ service cloud.firestore {
           && request.resource.data.at is int
           && request.resource.data.pct is int && request.resource.data.pct >= 1 && request.resource.data.pct <= 50;
         allow update, delete: if false;
+      }
+
+      // Loyalty card: a customer with an account joins the shop's scheme, and every paid haircut
+      // earns a stamp. With as many stamps as the shop asks for (shops/{shop}.loyalty, 0 = off),
+      // the next haircut is free. Only the customer can join, and only the shop's staff can
+      // stamp or redeem, one visit at a time; the numbers can only move the way a visit moves them.
+      // Kept for 24 months after the last visit; the customer can remove it at any time.
+      match /loyalty/{uid} {
+        function need() { return get(/databases/$(database)/documents/shops/$(shop)).data.get('loyalty', 0); }
+        function card() { return request.resource.data; }
+        function stale(ms) { return ms < request.time.toMillis() - 63072000000; }
+        function visitPath(id) { return /databases/$(database)/documents/boards/$(shop)/loyalty/$(uid)/visits/$(id); }
+        allow get: if request.auth != null && (request.auth.uid == uid || worksAt(shop));
+        // The owner and the shop's admin can list the shop's members (to see a customer's visits).
+        allow list: if runsShop(shop);
+        allow create: if isCustomer() && request.auth.uid == uid && need() > 0
+          && card().keys().hasOnly(['at', 'stamps', 'visits', 'free', 'last', 'lv'])
+          && card().keys().hasAll(['at', 'stamps', 'visits', 'free', 'last', 'lv'])
+          && card().at is int && card().last == card().at && card().lv == ''
+          && card().stamps == 0 && card().visits == 0 && card().free == 0;
+        allow update: if worksAt(shop) && need() > 0
+          && card().diff(resource.data).affectedKeys().hasOnly(['stamps', 'visits', 'free', 'last', 'lv'])
+          && card().last is int && card().last >= resource.data.last
+          // `lv` names the visit written in the same save: a new one, so every move has its visit.
+          && card().lv is string && card().lv.size() >= 1 && card().lv.size() <= 40
+          && !exists(visitPath(card().lv)) && existsAfter(visitPath(card().lv))
+          && card().visits == resource.data.visits + 1
+          && (
+            // A paid haircut: one more stamp.
+            (card().stamps == resource.data.stamps + 1 && card().stamps <= 100 && card().free == resource.data.free)
+            // A free haircut: the card had enough stamps, and that many are used up.
+            || (resource.data.stamps >= need() && card().stamps == resource.data.stamps - need() && card().free == resource.data.free + 1)
+          );
+        allow delete: if request.auth != null && (request.auth.uid == uid || (isOwner() && stale(resource.data.last)));
+
+        // Visit history: one record per visit (when, what they had, which barber, whether it
+        // was the free one). Written by staff in the same save as the stamp, so every visit
+        // matches one move of the card. The barber who wrote it can correct "what they had"
+        // for ten minutes, as with a sale.
+        match /visits/{id} {
+          function cardPath() { return /databases/$(database)/documents/boards/$(shop)/loyalty/$(uid); }
+          function v() { return request.resource.data; }
+          allow get, list: if request.auth != null && (request.auth.uid == uid || worksAt(shop));
+          allow create: if worksAt(shop)
+            && v().keys().hasOnly(['at', 'day', 'svc', 'bn', 'free', 'by'])
+            && v().keys().hasAll(['at', 'day', 'svc', 'bn', 'free', 'by'])
+            && v().at is int && v().at <= request.time.toMillis() + 300000
+            && v().day is string && v().day.size() == 10
+            && v().svc is string && v().svc.size() >= 1 && v().svc.size() <= 80
+            && v().bn is string && v().bn.size() <= 30
+            && v().by == request.auth.uid
+            && getAfter(cardPath()).data.visits == get(cardPath()).data.visits + 1
+            && v().free == (getAfter(cardPath()).data.free == get(cardPath()).data.free + 1);
+          allow update: if worksAt(shop) && resource.data.by == request.auth.uid
+            && request.time.toMillis() < resource.data.at + 600000
+            && v().diff(resource.data).affectedKeys().hasOnly(['svc'])
+            && v().svc is string && v().svc.size() >= 1 && v().svc.size() <= 80;
+          allow delete: if request.auth != null && (request.auth.uid == uid || (isOwner() && stale(resource.data.at)));
+        }
+      }
+
+      // Loyalty card by mobile number, so the desk can find the card of a walk-in who did not
+      // join the queue online. One record per card holder, named by their mobile number written
+      // the UK way (07…). Staff can open one record by its exact number but can never list them.
+      // Only the card holder writes it, and only under the mobile number on their own details.
+      match /loyaltyPhones/{key} {
+        function myMobile() { return get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.mobile.replace('^[+]44', '0').replace('^0044', '0'); }
+        allow get: if worksAt(shop) || (request.auth != null && resource.data.uid == request.auth.uid);
+        // The owner only, to tidy up when a card unused for 24 months is removed.
+        allow list: if isOwner();
+        allow create: if isCustomer()
+          && request.resource.data.keys().hasOnly(['uid', 'at'])
+          && request.resource.data.uid == request.auth.uid && request.resource.data.at is int
+          && exists(/databases/$(database)/documents/boards/$(shop)/loyalty/$(request.auth.uid))
+          && key == myMobile();
+        allow update: if false;
+        allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || isOwner());
       }
 
       // The owner's private settings for this shop, such as each barber's percentage.
@@ -282,7 +360,7 @@ service cloud.firestore {
     match /shops/{shop} {
       allow read: if true;
       allow create, update: if isOwner() && shop in ['hampton-vale', 'kings', 'rivergate']
-        && request.resource.data.keys().hasOnly(['name', 'place', 'phone', 'hours', 'directionsUrl', 'offer', 'tryOn', 'tryCap', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'place', 'phone', 'hours', 'directionsUrl', 'offer', 'tryOn', 'tryCap', 'loyalty', 'updatedAt'])
         // Haircut try-on: free tries per member each month (0 = switched off), and the most
         // pictures the shop can make in a month.
         && request.resource.data.get('tryOn', 0) is int && request.resource.data.get('tryOn', 0) >= 0 && request.resource.data.get('tryOn', 0) <= 20
@@ -293,6 +371,9 @@ service cloud.firestore {
         && request.resource.data.hours is string && request.resource.data.hours.size() <= 200
         && request.resource.data.directionsUrl is string && request.resource.data.directionsUrl.size() <= 300
         && request.resource.data.get('offer', 0) is int && request.resource.data.get('offer', 0) >= 0 && request.resource.data.get('offer', 0) <= 50
+        // Loyalty card: paid haircuts needed for a free one (0 = no loyalty card at this shop).
+        && request.resource.data.get('loyalty', 0) is int && (request.resource.data.get('loyalty', 0) == 0
+          || (request.resource.data.get('loyalty', 0) >= 2 && request.resource.data.get('loyalty', 0) <= 20))
         && request.resource.data.updatedAt is int;
       allow delete: if false;
     }

@@ -287,6 +287,91 @@ allowed(await putSale(kbarber, `${KINGS}/sales/d1`, kSale(kbarber, { disc: 10 })
 refused(await putSale(kbarber, `${KINGS}/sales/d2`, kSale(kbarber, { disc: 75 })), 'discount: but not a silly one');
 refused(await putSale(kbarber, `${KINGS}/sales/d3`, kSale(kbarber, { disc: 'ten' })), 'discount: and it must be a number');
 
+// ---------- loyalty card and visit history ----------
+// Several writes in one save, as the website's finish-and-pay step does.
+const commit = (who, writes) => call('POST', `${DOCS}:commit`, { writes }, who?.token);
+const upd = (path, data, mask) => ({ update: { name: NAME(path), fields: enc(data).mapValue.fields }, ...(mask ? { updateMask: { fieldPaths: mask }, currentDocument: { exists: true } } : {}) });
+const CARD = (uid) => `${KINGS}/loyalty/${uid}`;
+const VISIT = (uid, id) => `${CARD(uid)}/visits/${id}`;
+const card0 = { at: now, stamps: 0, visits: 0, free: 0, last: now, lv: '' };
+const visit = (who, extra = {}) => ({ at: Date.now(), day: '2026-12-17', svc: 'Skin Fade', bn: 'Barber 1', free: false, by: who.uid, ...extra });
+const mask = ['stamps', 'visits', 'free', 'last', 'lv'];
+const stampN = (who, uid, before, id, extra = {}) => commit(who, [
+  upd(CARD(uid), { stamps: before.stamps + 1, visits: before.visits + 1, free: before.free, last: Date.now(), lv: id }, mask),
+  upd(VISIT(uid, id), visit(who, extra)),
+]);
+allowed(await put(a, `customers/${a.uid}`, details('a@test.local')), 'loyalty: customer a saves their details again');
+refused(await put(a, CARD(a.uid), card0), 'loyalty: nobody can join while the shop has no loyalty card');
+refused(await put(owner, 'shops/kings', info({ offer: 10, loyalty: 1 })), 'loyalty: a card of one haircut is refused');
+refused(await put(owner, 'shops/kings', info({ offer: 10, loyalty: 40 })), 'loyalty: so is one of forty');
+refused(await put(kadmin, 'shops/kings', info({ offer: 10, loyalty: 6 })), 'loyalty: a shop admin cannot switch it on');
+allowed(await put(owner, 'shops/kings', info({ offer: 10, loyalty: 6 })), 'loyalty: the owner sets 6 paid haircuts for a free one');
+refused(await put(anon, CARD(anon.uid), card0), 'loyalty: an anonymous sign-in cannot join');
+refused(await put(other, CARD(other.uid), card0), 'loyalty: an account without details cannot join');
+refused(await put(a, CARD(b.uid), card0), 'loyalty: a customer cannot make a card for someone else');
+refused(await put(a, CARD(a.uid), { ...card0, stamps: 5 }), 'loyalty: a new card cannot start with stamps');
+refused(await put(a, CARD(a.uid), { ...card0, dob: '1990-01-01' }), 'loyalty: no extra fields (no date of birth)');
+refused(await put(a, `boards/hampton-vale/loyalty/${a.uid}`, card0), 'loyalty: not at a shop that has not switched it on');
+allowed(await put(a, CARD(a.uid), card0), 'loyalty: a customer with details joins');
+const PHONE = (k) => `${KINGS}/loyaltyPhones/${k}`;
+refused(await put(a, PHONE('07700900999'), { uid: a.uid, at: now }), 'by mobile: a customer cannot file their card under someone else’s number');
+refused(await put(a, PHONE('07700900123'), { uid: b.uid, at: now }), 'by mobile: or file it for another account');
+refused(await put(a, PHONE('07700900123'), { uid: a.uid, at: now, name: 'Sam' }), 'by mobile: no extra fields');
+allowed(await put(a, PHONE('07700900123'), { uid: a.uid, at: now }), 'by mobile: the card holder files their card under their own mobile');
+refused(await put(a, PHONE('07700900123'), { uid: a.uid, at: now + 1 }), 'by mobile: the record cannot be overwritten');
+refused(await put(b, PHONE('07700900123'), { uid: b.uid, at: now }), 'by mobile: someone without a card cannot take it over');
+allowed(await get(kbarber, PHONE('07700900123')), 'by mobile: the shop’s barber finds a card by the exact number');
+refused(await get(other, PHONE('07700900123')), 'by mobile: someone outside the shop cannot');
+refused(await get(b, PHONE('07700900123')), 'by mobile: another customer cannot');
+refused(await call('GET', `${DOCS}/${KINGS}/loyaltyPhones`, undefined, kbarber.token), 'by mobile: staff cannot list the numbers');
+allowed(await put(c, `customers/${c.uid}`, details('c@test.local', { mobile: '+447700900456' })), 'by mobile: customer c gives a +44 number');
+allowed(await put(c, CARD(c.uid), card0), 'by mobile: c joins');
+refused(await put(c, PHONE('+447700900456'), { uid: c.uid, at: now }), 'by mobile: numbers are filed the UK way, not +44');
+allowed(await put(c, PHONE('07700900456'), { uid: c.uid, at: now }), 'by mobile: c’s +44 number is filed as 07…');
+refused(await del(a, PHONE('07700900456')), 'by mobile: a customer cannot remove someone else’s record');
+allowed(await del(c, PHONE('07700900456')), 'by mobile: the holder removes their own record');
+allowed(await get(a, CARD(a.uid)), 'loyalty: the customer sees their card');
+refused(await get(b, CARD(a.uid)), 'loyalty: another customer cannot');
+allowed(await get(kbarber, CARD(a.uid)), 'loyalty: the shop’s barber can see it');
+refused(await get(other, CARD(a.uid)), 'loyalty: an account from outside the shop cannot');
+refused(await patch(a, CARD(a.uid), { stamps: 6, visits: 6, free: 0, last: Date.now(), lv: 'x' }, mask), 'loyalty: the customer cannot stamp their own card');
+refused(await patch(kbarber, CARD(a.uid), { stamps: 1, visits: 1, free: 0, last: Date.now(), lv: 'nothing' }, mask), 'loyalty: a stamp needs a visit on the history in the same save');
+refused(await commit(kbarber, [upd(CARD(a.uid), { stamps: 2, visits: 1, free: 0, last: Date.now(), lv: 'v0' }, mask), upd(VISIT(a.uid, 'v0'), visit(kbarber))]), 'loyalty: one visit gives one stamp, not two');
+refused(await commit(kbarber, [upd(VISIT(a.uid, 'v0'), visit(kbarber))]), 'loyalty: a visit cannot be added without its stamp');
+refused(await stampN(kbarber, a.uid, { stamps: 0, visits: 0, free: 0 }, 'v0', { free: true }), 'loyalty: a stamped visit cannot be marked free');
+refused(await stampN(kbarber, a.uid, { stamps: 0, visits: 0, free: 0 }, 'v0', { phone: '0770' }), 'loyalty: no extra fields on a visit');
+let lc = { stamps: 0, visits: 0, free: 0 };
+for (let i = 1; i <= 6; i++) { allowed(await stampN(kbarber, a.uid, lc, `v${i}`), `loyalty: paid haircut ${i} gets a stamp and goes on the history`); lc = { stamps: lc.stamps + 1, visits: lc.visits + 1, free: 0 }; }
+const redeem = (who, before, id, freeFlag = true) => commit(who, [
+  upd(CARD(a.uid), { stamps: before.stamps - 6, visits: before.visits + 1, free: before.free + 1, last: Date.now(), lv: id }, mask),
+  upd(VISIT(a.uid, id), visit(who, { free: freeFlag })),
+]);
+refused(await redeem(kbarber, lc, 'v7', false), 'loyalty: a free haircut must be marked free on the history');
+allowed(await redeem(kbarber, lc, 'v7'), 'loyalty: with 6 stamps, the 7th haircut is free');
+lc = { stamps: 0, visits: 7, free: 1 };
+refused(await stampN(kbarber, a.uid, lc, 'v3'), 'loyalty: an old visit cannot be written again for another stamp');
+refused(await redeem(kbarber, { ...lc, stamps: 6 }, 'v8'), 'loyalty: no second free haircut without six more stamps');
+allowed(await get(a, VISIT(a.uid, 'v7')), 'loyalty: the customer sees their visits');
+allowed(await get(kbarber, VISIT(a.uid, 'v3')), 'loyalty: the shop’s barber sees them too');
+refused(await get(b, VISIT(a.uid, 'v3')), 'loyalty: another customer cannot');
+allowed(await patch(kbarber, VISIT(a.uid, 'v7'), { svc: 'Skin Fade + Beard Trim' }, ['svc']), 'loyalty: the barber corrects what they had, just after');
+refused(await patch(kdesk, VISIT(a.uid, 'v7'), { svc: 'Something else' }, ['svc']), 'loyalty: only the login that wrote it can correct it');
+refused(await patch(kbarber, VISIT(a.uid, 'v7'), { free: false }, ['free']), 'loyalty: a visit’s free mark cannot be changed afterwards');
+const list = (who, path) => call('GET', `${DOCS}/${path}`, undefined, who?.token);
+allowed(await list(kadmin, `${KINGS}/loyalty`), 'loyalty: the shop admin can list the shop’s cards');
+refused(await list(kbarber, `${KINGS}/loyalty`), 'loyalty: a barber cannot list every card');
+refused(await list(a, `${KINGS}/loyalty`), 'loyalty: nor can a customer');
+refused(await del(kbarber, CARD(a.uid)), 'loyalty: the shop cannot delete a customer’s card');
+refused(await del(owner, CARD(a.uid)), 'loyalty: nor can the owner while it is in use');
+allowed(await del(a, VISIT(a.uid, 'v1')), 'loyalty: the customer can remove their visits');
+allowed(await del(a, CARD(a.uid)), 'loyalty: and leave the card');
+allowed(await put(b, `customers/${b.uid}`, details('b@test.local')), 'loyalty: customer b keeps their details');
+allowed(await put(b, CARD(b.uid), { ...card0, at: now - 800 * 86400000, last: now - 800 * 86400000 }), 'loyalty: b joined long ago');
+allowed(await del(owner, CARD(b.uid)), 'loyalty: the owner removes a card unused for 24 months');
+const saleF = (who, extra = {}) => ({ shop: 'kings', day: '2026-12-17', at: Date.now(), b: 'b1', bn: 'Barber 1', chair: 1, n: 2, src: 'web', svc: 'Skin Fade', price: 0, pay: 'none', wait: 5, mins: 20, by: who.uid, ...extra });
+allowed(await putSale(kbarber, `${KINGS}/sales/f1`, saleF(kbarber, { free: true })), 'loyalty: a sale can say it was the free haircut');
+refused(await putSale(kbarber, `${KINGS}/sales/f2`, saleF(kbarber, { free: 'yes' })), 'loyalty: and that mark must be true');
+
 // ---------- partner agreements ----------
 // Saves with the server's own time in the listed fields, as the website does (serverTimestamp).
 const timed = (who, path, data, times, mask) => call('POST', `${DOCS}:commit`, { writes: [{ update: { name: NAME(path), fields: enc(data).mapValue.fields }, ...(mask ? { updateMask: { fieldPaths: mask }, currentDocument: { exists: true } } : {}), updateTransforms: times.map((fieldPath) => ({ fieldPath, setToServerValue: 'REQUEST_TIME' })) }] }, who?.token);

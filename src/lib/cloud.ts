@@ -2,7 +2,7 @@
 // is needed: staff pages, the shop TV, and a customer's page once they hold a ticket.
 import { initializeApp, getApps, deleteApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator, signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, initializeAuth, inMemoryPersistence, updatePassword, GoogleAuthProvider, signInWithPopup, signInWithCredential, sendPasswordResetEmail, deleteUser } from 'firebase/auth';
-import { getFirestore, connectFirestoreEmulator, doc, collection, onSnapshot, runTransaction, setDoc, deleteDoc, deleteField, getDoc, getDocs, query, where, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { getFirestore, connectFirestoreEmulator, doc, collection, onSnapshot, runTransaction, setDoc, deleteDoc, deleteField, getDoc, getDocs, query, where, orderBy, limit, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { cleanBoard, londonDay, openToday, QueueError, type Board } from './board';
 import { cleanRules, cleanSale, type PayRules, type Sale } from './sales';
 import { useEmulator, emulatorPorts, write } from './store';
@@ -131,7 +131,10 @@ export async function actCustomer(shop: string, fn: (b: Board, id: string, now: 
 // Finishing a cut and writing down the sale happen together, so a chair is never freed
 // without its sale being saved, and a sale is never saved twice.
 // `member` records that this customer has now had their first-visit member discount here.
-export async function finishSale(shop: string, make: (b: Board, now: number) => { board: Board; sale: Omit<Sale, 'id'> }, member?: { uid: string; pct: number }): Promise<{ board: Board; sale: Sale }> {
+// `loyal` is the customer in the chair, when they joined with their account: if they hold this
+// shop's loyalty card, the visit goes on their history and earns a stamp (or, with `need`
+// stamps and a free cut given, uses them up). `need` is the shop's number of stamps.
+export async function finishSale(shop: string, make: (b: Board, now: number) => { board: Board; sale: Omit<Sale, 'id'> }, member?: { uid: string; pct: number }, loyal?: { uid: string; need: number }): Promise<{ board: Board; sale: Sale; card: LoyaltyCard | null }> {
   const { auth, db } = fb();
   const ref = doc(db, 'boards', shop);
   const saleRef = doc(collection(db, 'boards', shop, 'sales'));
@@ -139,14 +142,111 @@ export async function finishSale(shop: string, make: (b: Board, now: number) => 
     const snap = await tx.get(ref);
     const memberRef = member ? doc(db, 'boards', shop, 'members', member.uid) : null;
     const had = memberRef ? (await tx.get(memberRef)).exists() : false;
+    const cardRef = loyal && loyal.need > 0 ? doc(db, 'boards', shop, 'loyalty', loyal.uid) : null;
+    const cardSnap = cardRef ? await tx.get(cardRef) : null;
     const now = Date.now();
     const made = make(openToday(snap.exists() ? cleanBoard(snap.data()) : null, now), now);
     if (memberRef && !had) tx.set(memberRef, { at: now, pct: member!.pct });
-    const sale = { ...made.sale, by: auth.currentUser!.uid };
+    const by = auth.currentUser!.uid;
+    const sale = { ...made.sale, by };
     tx.set(ref, made.board);
     tx.set(saleRef, { ...sale, ts: serverTimestamp() }); // the server's own time, used for the ten-minute correction window
-    return { board: made.board, sale: { ...sale, id: saleRef.id } };
+    let card: LoyaltyCard | null = null;
+    if (cardRef && cardSnap?.exists()) {
+      const c = cardOf(cardSnap.data());
+      // A free cut only when the card is full; otherwise the visit earns a stamp as usual.
+      const free = sale.free === true && c.stamps >= loyal!.need;
+      card = free ? { ...c, stamps: c.stamps - loyal!.need, free: c.free + 1, visits: c.visits + 1, last: Math.max(now, c.last) }
+        : { ...c, stamps: c.stamps + 1, visits: c.visits + 1, last: Math.max(now, c.last) };
+      tx.update(cardRef, { stamps: card.stamps, visits: card.visits, free: card.free, last: card.last, lv: saleRef.id });
+      tx.set(doc(db, 'boards', shop, 'loyalty', loyal!.uid, 'visits', saleRef.id), { at: now, day: sale.day, svc: sale.svc, bn: sale.bn.slice(0, 30), free, by });
+    }
+    return { board: made.board, sale: { ...sale, id: saleRef.id }, card };
   });
+}
+
+// ---------- loyalty card and visit history ----------
+// One card per customer per shop: `stamps` paid haircuts since the last free one, `visits` in
+// all, `free` haircuts given, `at` when they joined and `last` their latest visit (ms).
+export type LoyaltyCard = { at: number; stamps: number; visits: number; free: number; last: number };
+// One visit: when, what they had, which barber, and whether it was a free one from the card.
+export type Visit = { id: string; at: number; day: string; svc: string; bn: string; free: boolean };
+const whole = (x: unknown) => Math.max(0, Math.round(Number(x)) || 0);
+const cardOf = (d: Record<string, unknown>): LoyaltyCard => ({ at: whole(d.at), stamps: whole(d.stamps), visits: whole(d.visits), free: whole(d.free), last: whole(d.last) });
+const visitOf = (id: string, d: Record<string, unknown>): Visit => ({ id, at: whole(d.at), day: String(d.day ?? '').slice(0, 10), svc: String(d.svc ?? '').slice(0, 80), bn: String(d.bn ?? '').slice(0, 30), free: d.free === true });
+// A customer's card at a shop, or null if they have not joined. The customer can read their own;
+// the shop's staff can read the card of a customer in their queue.
+export async function loadCard(shop: string, uid: string): Promise<LoyaltyCard | null> {
+  const s = await getDoc(doc(fb().db, 'boards', shop, 'loyalty', uid));
+  return s.exists() ? cardOf(s.data()) : null;
+}
+// The customer's visits at a shop, newest first.
+export async function loadVisits(shop: string, uid: string, max = 50): Promise<Visit[]> {
+  const snap = await getDocs(query(collection(fb().db, 'boards', shop, 'loyalty', uid, 'visits'), orderBy('at', 'desc'), limit(max)));
+  return snap.docs.map((d) => visitOf(d.id, d.data()));
+}
+// The signed-in customer joins a shop's loyalty card scheme. Their details must be saved first.
+export async function joinLoyalty(shop: string): Promise<LoyaltyCard> {
+  const { auth, db } = fb();
+  const now = Date.now();
+  const card: LoyaltyCard = { at: now, stamps: 0, visits: 0, free: 0, last: now };
+  await setDoc(doc(db, 'boards', shop, 'loyalty', auth.currentUser!.uid), { ...card, lv: '' }); // lv: the latest visit's record
+  await savePhoneKey(shop).catch(() => { /* tried again when they next open their account */ });
+  return card;
+}
+
+// ---- finding a card by mobile number (for walk-ins the desk added by hand) ----
+// A mobile number written one way only: no spaces, and 07… rather than +44 7….
+export const phoneKey = (mobile: string) => cleanMobile(mobile).replace(/^\+44/, '0').replace(/^0044/, '0');
+const phoneRef = (shop: string, mobile: string) => doc(fb().db, 'boards', shop, 'loyaltyPhones', phoneKey(mobile));
+// The card holder files their card under the mobile number on their details. Does nothing if
+// it is already filed (the database refuses a second record under the same number).
+export async function savePhoneKey(shop: string, mobile?: string): Promise<void> {
+  const { auth } = fb();
+  const m = mobile ?? (await loadProfile())?.mobile ?? '';
+  if (!validMobile(m)) return;
+  const ref = phoneRef(shop, m);
+  const had = await getDoc(ref).then((x) => x.exists(), () => false);
+  if (!had) await setDoc(ref, { uid: auth.currentUser!.uid, at: Date.now() });
+}
+export const dropPhoneKey = (shop: string, mobile: string) => (validMobile(mobile) ? deleteDoc(phoneRef(shop, mobile)).catch(() => { /* not filed */ }) : Promise.resolve());
+// Staff: the loyalty card held under a mobile number at this shop, with the holder's first name.
+export async function findCardByMobile(shop: string, mobile: string): Promise<{ uid: string; name: string; card: LoyaltyCard; visits: Visit[] } | null> {
+  if (!validMobile(mobile)) return null;
+  const key = await getDoc(phoneRef(shop, mobile));
+  const uid = key.exists() ? String(key.data().uid ?? '') : '';
+  if (!uid) return null;
+  const card = await loadCard(shop, uid);
+  if (!card) return null;
+  const who = await customerContact(uid).catch(() => null);
+  return { uid, name: who?.name ?? '', card, visits: await loadVisits(shop, uid, 3).catch(() => []) };
+}
+
+// Removes a customer's card and visit history at a shop: the customer's own choice, or, for the
+// owner, a card nobody has used for 24 months.
+async function dropCard(shop: string, uid: string, mobile?: string): Promise<void> {
+  const { db } = fb();
+  const visits = await getDocs(collection(db, 'boards', shop, 'loyalty', uid, 'visits'));
+  await Promise.all(visits.docs.map((d) => deleteDoc(d.ref)));
+  if (mobile !== undefined) await dropPhoneKey(shop, mobile);
+  else {
+    const keys = await getDocs(query(collection(db, 'boards', shop, 'loyaltyPhones'), where('uid', '==', uid))).catch(() => null);
+    await Promise.all((keys?.docs ?? []).map((d) => deleteDoc(d.ref)));
+  }
+  await deleteDoc(doc(db, 'boards', shop, 'loyalty', uid));
+}
+export const leaveLoyalty = async (shop: string) => dropCard(shop, fb().auth.currentUser!.uid, (await loadProfile().catch(() => null))?.mobile ?? '');
+// A correction of "what they had" made just after the cut also corrects the visit history.
+export const changeVisit = (shop: string, uid: string, id: string, svc: string) => updateDoc(doc(fb().db, 'boards', shop, 'loyalty', uid, 'visits', id), { svc: svc.slice(0, 80) });
+// Run from the owner's queue desk with the customer clean-up: cards with no visit for 24 months.
+export async function removeExpiredCards(shops: string[]): Promise<number> {
+  const { db } = fb();
+  let n = 0;
+  for (const shop of shops) {
+    const snap = await getDocs(query(collection(db, 'boards', shop, 'loyalty'), where('last', '<', Date.now() - (RETENTION_DAYS + 1) * DAY)));
+    for (const d of snap.docs) await dropCard(shop, d.id).then(() => { n++; }, () => { /* tried again another day */ });
+  }
+  return n;
 }
 export const changeSale = (shop: string, id: string, patch: Record<string, unknown>) => updateDoc(doc(fb().db, 'boards', shop, 'sales', id), patch);
 // The owner's reports: every sale at a shop between two dates (inclusive).
@@ -331,19 +431,26 @@ export async function exportMine(shops: string[]): Promise<Record<string, unknow
   }
   const tries: Record<string, unknown> = {};
   await getDocs(collection(db, 'tryonUsers', u.uid, 'months')).then((snap) => snap.forEach((d) => { tries[d.id] = d.data(); }), () => { /* none */ });
-  return { exportedAt: new Date().toISOString(), account: { email: u.email, signInMethods: u.providerData.map((x) => x.providerId), created: u.metadata.creationTime, lastSignIn: u.metadata.lastSignInTime }, details: await loadProfile(), ticketsToday: tickets, haircutTryOnCounts: tries };
+  const loyalty: Record<string, unknown> = {};
+  for (const shop of shops) {
+    const card = await loadCard(shop, u.uid).catch(() => null);
+    if (card) loyalty[shop] = { card, visits: await loadVisits(shop, u.uid, 1000).catch(() => []) };
+  }
+  return { exportedAt: new Date().toISOString(), account: { email: u.email, signInMethods: u.providerData.map((x) => x.providerId), created: u.metadata.creationTime, lastSignIn: u.metadata.lastSignInTime }, details: await loadProfile(), ticketsToday: tickets, haircutTryOnCounts: tries, loyaltyCards: loyalty };
 }
 // "Delete my account": gives up any place in a queue, removes the customer's details and then
 // the sign-in itself. Firebase asks for a recent sign-in before it will remove the sign-in.
 export async function deleteMine(shops: string[]): Promise<void> {
   const { auth, db } = fb();
   const u = auth.currentUser!;
+  const mobile = (await loadProfile().catch(() => null))?.mobile ?? '';
   for (const shop of shops) {
     const ref = doc(db, 'boards', shop);
     const b = await getDoc(ref);
     const t = b.exists() ? cleanBoard(b.data()).t[u.uid] : undefined;
     if (t && t.s !== 'chair') await updateDoc(ref, { [`t.${u.uid}`]: deleteField(), updatedAt: Date.now() }).catch(() => { /* the shop clears it at the end of the day */ });
     await deleteDoc(doc(db, 'boards', shop, 'names', u.uid)).catch(() => { /* nothing stored */ });
+    await dropCard(shop, u.uid, mobile).catch(() => { /* no loyalty card here */ });
   }
   // Old monthly counts of haircut previews. The database keeps the running total, so the free previews cannot be claimed twice.
   await getDocs(collection(db, 'tryonUsers', u.uid, 'months')).then((snap) => Promise.all(snap.docs.map((d) => deleteDoc(d.ref).catch(() => { /* this month's */ }))), () => { /* none */ });
@@ -359,10 +466,10 @@ export async function moneyShops(all: string[]): Promise<string[]> {
   if (who.role === 'owner') return all;
   return who.role === 'staff' && who.staff?.role === 'admin' ? all.filter((s) => s === who.staff!.shop) : [];
 }
-export type ShopDetails = { name: string; place: string; phone: string; hours: string; directionsUrl: string; offer: number; tryOn: number; tryCap: number };
+export type ShopDetails = { name: string; place: string; phone: string; hours: string; directionsUrl: string; offer: number; tryOn: number; tryCap: number; loyalty: number };
 const within = (x: number, max: number) => Math.min(max, Math.max(0, Math.round(x) || 0));
 export const saveShopDetails = (shop: string, d: ShopDetails) => setDoc(doc(fb().db, 'shops', shop), {
-  name: d.name.trim().slice(0, 40), place: d.place.trim().slice(0, 160), phone: d.phone.trim().slice(0, 24), hours: d.hours.trim().slice(0, 200), directionsUrl: d.directionsUrl.trim().slice(0, 300), offer: within(d.offer, 50), tryOn: within(d.tryOn, 20), tryCap: within(d.tryCap, 5000), updatedAt: Date.now(),
+  name: d.name.trim().slice(0, 40), place: d.place.trim().slice(0, 160), phone: d.phone.trim().slice(0, 24), hours: d.hours.trim().slice(0, 200), directionsUrl: d.directionsUrl.trim().slice(0, 300), offer: within(d.offer, 50), tryOn: within(d.tryOn, 20), tryCap: within(d.tryCap, 5000), loyalty: d.loyalty >= 2 ? within(d.loyalty, 20) : 0, updatedAt: Date.now(),
 });
 // Whether this customer has already had their first-visit member discount at this shop.
 // A customer can ask about themselves; the shop's staff can ask about a customer in their queue.

@@ -93,7 +93,11 @@ ok(!('disc' in S.cleanInput({ svc: 'Cut', price: 1700, pay: 'cash' })) && !('dis
 ok(S.cleanInput({ svc: 'Cut', price: 1700, pay: 'cash', disc: 99 }).disc === 50 && !('disc' in S.cleanInput({ svc: 'Cut', price: 1700, pay: 'cash', disc: -5 })) && !('disc' in S.cleanInput({ svc: 'Cut', price: 1700, pay: 'cash', disc: 'lots' })), 'a discount is kept between 1 and 50 percent, and junk is dropped');
 ok(!('disc' in S.cleanInput({ svc: 'Cut', price: 0, pay: 'none', disc: 10 })), 'a free cut records no discount');
 ok(S.cleanSale({ shop: 'kings', day: '2026-11-28', at: now, b: 'b1', bn: 'A', chair: 1, n: 3, src: 'web', svc: 'Cut', price: 1530, pay: 'cash', disc: 10, wait: 1, mins: 2 }, 'x').disc === 10, 'a saved sale reads its discount back');
-ok(/Member discount %$/.test(S.toCsv([], {}, (x) => x).split('\r\n')[0]), 'the spreadsheet has a member discount column');
+ok(/Member discount %,Loyalty free cut$/.test(S.toCsv([], {}, (x) => x).split('\r\n')[0]), 'the spreadsheet has member discount and loyalty free cut columns');
+ok(S.cleanInput({ svc: 'Cut', price: 0, pay: 'none', free: true }).free === true, 'a free haircut from the loyalty card is recorded as such');
+ok(!('free' in S.cleanInput({ svc: 'Cut', price: 1700, pay: 'cash' })), 'a paid cut is not marked free');
+ok(S.cleanSale({ shop: 'kings', day: '2026-12-17', at: now, b: 'b1', bn: 'A', chair: 1, n: 3, src: 'web', svc: 'Cut', price: 0, pay: 'none', free: true, wait: 1, mins: 2 }, 'x').free === true, 'a saved sale reads its loyalty mark back');
+ok(S.toCsv([S.cleanSale({ shop: 'kings', day: '2026-12-17', at: now, b: 'b1', bn: 'A', chair: 1, n: 3, src: 'web', svc: 'Cut', price: 0, pay: 'none', free: true, wait: 1, mins: 2 }, 'x')], {}, (x) => x).split('\r\n')[1].endsWith(',yes'), 'the spreadsheet marks the free haircut');
 
 console.log(res.join('\n'));
 console.log(`\n${res.filter((r) => r.startsWith('PASS')).length} of ${res.length} passed`);
