@@ -13,8 +13,9 @@ export const LAPTOP = { width: 1366, height: 900 };
 export const TV = { width: 1920, height: 1080 };
 
 export const launch = () => puppeteer.launch({
-  executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, protocolTimeout: 60000,
-  args: ['--mute-audio', '--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessSendPreflights,BlockInsecurePrivateNetworkRequests'],
+  // CHROME_PATH runs the tests elsewhere than a Mac (e.g. a Linux machine with Chromium).
+  executablePath: process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, protocolTimeout: 60000,
+  args: [...(process.env.CHROME_PATH ? ['--no-sandbox'] : []), '--mute-audio', '--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessSendPreflights,BlockInsecurePrivateNetworkRequests'],
 });
 
 // Results, and script errors seen on any page.
@@ -33,6 +34,7 @@ export async function open(ctx, p, vp, tag) {
   const page = await ctx.newPage();
   await page.setViewport(vp);
   page.on('pageerror', (e) => errs.push(`${tag}: ${e.message}`));
+  if (process.env.HB_CONSOLE) page.on('console', (m) => console.log(`[${tag}] ${m.text()}`));
   page.on('dialog', (d) => d.accept(d.type() === 'prompt' ? 'test reason' : undefined));
   await page.setRequestInterception(true);
   page.on('request', async (req) => {

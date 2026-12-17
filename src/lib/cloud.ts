@@ -1,7 +1,7 @@
 // The Firebase side of the queue: sign-in, live updates and safe saves. Loaded only where it
 // is needed: staff pages, the shop TV, and a customer's page once they hold a ticket.
 import { initializeApp, getApps, deleteApp } from 'firebase/app';
-import { getAuth, connectAuthEmulator, signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, initializeAuth, inMemoryPersistence, updatePassword, GoogleAuthProvider, signInWithPopup, signInWithCredential, sendPasswordResetEmail, deleteUser } from 'firebase/auth';
+import { getAuth, connectAuthEmulator, signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, initializeAuth, inMemoryPersistence, updatePassword, GoogleAuthProvider, signInWithPopup, signInWithCredential, sendPasswordResetEmail, sendEmailVerification, deleteUser } from 'firebase/auth';
 import { getFirestore, connectFirestoreEmulator, doc, collection, onSnapshot, runTransaction, setDoc, deleteDoc, deleteField, getDoc, getDocs, query, where, orderBy, limit, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { cleanBoard, londonDay, openToday, QueueError, type Board } from './board';
 import { cleanRules, cleanSale, type PayRules, type Sale } from './sales';
@@ -340,10 +340,10 @@ export async function loadBarberDay(shop: string, b: string, day: string): Promi
 
 
 // ---------- accounts: one sign-in for everyone (owner, staff and customers) ----------
-export type Account = { uid: string; email: string; name: string };
+export type Account = { uid: string; email: string; name: string; verified: boolean };
 export function onAccount(cb: (a: Account | null) => void) {
   return onAuthStateChanged(fb().auth, (u) => {
-    const a = u && !u.isAnonymous ? { uid: u.uid, email: u.email ?? '', name: u.displayName ?? '' } : null;
+    const a = u && !u.isAnonymous ? { uid: u.uid, email: u.email ?? '', name: u.displayName ?? '', verified: u.emailVerified } : null;
     // A note on this device that someone is signed in, so pages that do not load the sign-in
     // code (the front page) can still say "My account" instead of "Sign in". It holds no details.
     write('hb-signed-v1', a ? 1 : null);
@@ -361,6 +361,17 @@ export const resetPassword = (email: string) => sendPasswordResetEmail(fb().auth
 // For a new staff login made without a password: the email lets them choose their own, and its
 // Continue button opens their sign-in page.
 export const sendSetPassword = (email: string, continueUrl: string) => sendPasswordResetEmail(fb().auth, email, { url: continueUrl });
+// Proving an email address is yours (needed to sign a partner agreement with an email login;
+// Google logins are already proven). The email's link brings them back to `continueUrl`.
+export const sendVerifyEmail = (continueUrl: string) => sendEmailVerification(fb().auth.currentUser!, { url: continueUrl });
+// After they have pressed the link: read the account again so the database sees it as proven.
+export async function recheckEmail(): Promise<boolean> {
+  const u = fb().auth.currentUser;
+  if (!u) return false;
+  await u.reload();
+  if (u.emailVerified) await u.getIdToken(true);
+  return u.emailVerified;
+}
 export const currentUid = () => fb().auth.currentUser?.uid ?? '';
 export const accountSignOut = () => signOut(fb().auth);
 // What to tell someone when signing in did not work.
@@ -466,11 +477,25 @@ export async function moneyShops(all: string[]): Promise<string[]> {
   if (who.role === 'owner') return all;
   return who.role === 'staff' && who.staff?.role === 'admin' ? all.filter((s) => s === who.staff!.shop) : [];
 }
-export type ShopDetails = { name: string; place: string; phone: string; hours: string; directionsUrl: string; offer: number; tryOn: number; tryCap: number; loyalty: number };
+export type ShopDetails = { name: string; place: string; phone: string; hours: string; directionsUrl: string; offer: number; tryOn: number; tryCap: number; loyalty: number; status: 'setup' | 'live' | 'paused'; queue: number; area: string; website: string };
 const within = (x: number, max: number) => Math.min(max, Math.max(0, Math.round(x) || 0));
 export const saveShopDetails = (shop: string, d: ShopDetails) => setDoc(doc(fb().db, 'shops', shop), {
-  name: d.name.trim().slice(0, 40), place: d.place.trim().slice(0, 160), phone: d.phone.trim().slice(0, 24), hours: d.hours.trim().slice(0, 200), directionsUrl: d.directionsUrl.trim().slice(0, 300), offer: within(d.offer, 50), tryOn: within(d.tryOn, 20), tryCap: within(d.tryCap, 5000), loyalty: d.loyalty >= 2 ? within(d.loyalty, 20) : 0, updatedAt: Date.now(),
-});
+  name: d.name.trim().slice(0, 40), place: d.place.trim().slice(0, 160), phone: d.phone.trim().slice(0, 24), hours: d.hours.trim().slice(0, 200), directionsUrl: d.directionsUrl.trim().slice(0, 300), offer: within(d.offer, 50), tryOn: within(d.tryOn, 20), tryCap: within(d.tryCap, 5000), loyalty: d.loyalty >= 2 ? within(d.loyalty, 20) : 0,
+  status: d.status, queue: d.queue ? 1 : 0, area: d.area.trim().slice(0, 40), website: d.website.trim().slice(0, 200), updatedAt: Date.now(),
+}, { merge: true });
+// The super admin adds a new shop. It starts 'being set up': its owner signs the partner
+// agreement, then gets their login, and customers can join only once the shop is made live.
+// `id` becomes its web address (chairqueue.com/queue/<id>/) and can never change.
+export const SHOP_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export async function createShop(id: string, d: Pick<ShopDetails, 'name' | 'area' | 'place' | 'phone' | 'hours'>): Promise<void> {
+  const ref = doc(fb().db, 'shops', id);
+  if ((await getDoc(ref)).exists()) throw Object.assign(new Error('taken'), { code: 'shop-taken' });
+  const now = Date.now();
+  await setDoc(ref, {
+    name: d.name.trim().slice(0, 40), area: d.area.trim().slice(0, 40), place: d.place.trim().slice(0, 160), phone: d.phone.trim().slice(0, 24), hours: d.hours.trim().slice(0, 200),
+    directionsUrl: '', website: '', offer: 0, tryOn: 0, tryCap: 0, loyalty: 0, status: 'setup', queue: 1, createdAt: now, updatedAt: now,
+  });
+}
 // Whether this customer has already had their first-visit member discount at this shop.
 // A customer can ask about themselves; the shop's staff can ask about a customer in their queue.
 export async function memberUsed(shop: string, uid: string): Promise<boolean> {
@@ -539,6 +564,30 @@ export async function listAgreements(shop?: string): Promise<Agreement[]> {
   const out: Agreement[] = [];
   snap.forEach((d) => out.push(agreementOf(d.id, d.data())));
   return out.sort((x, y) => y.createdAt - x.createdAt);
+}
+// The agreements waiting for (or signed by) the signed-in person, found by their email. For a
+// shop owner who has no shop login yet: they sign first, then the super admin makes the login.
+export async function myAgreements(email: string): Promise<Agreement[]> {
+  const snap = await getDocs(query(collection(fb().db, 'agreements'), where('partnerEmail', '==', email.trim().toLowerCase())));
+  const out: Agreement[] = [];
+  snap.forEach((d) => out.push(agreementOf(d.id, d.data())));
+  return out.sort((x, y) => y.createdAt - x.createdAt);
+}
+// Once the agreement is signed by both, the super admin makes the person who signed it the
+// shop owner: their own account (the one they signed with) becomes the shop's owner login.
+// The database checks the agreement: active, for this shop, signed by this account.
+export async function makeShopOwner(a: Agreement): Promise<StaffInfo> {
+  if (a.status !== 'active' || !a.signed) throw Object.assign(new Error('not-signed'), { code: 'not-signed' });
+  const info = { email: a.signed.email.slice(0, 120), name: a.signed.name.trim().slice(0, 30), shop: a.shop, b: '', role: 'admin' as const, at: Date.now(), agreement: a.id };
+  await setDoc(doc(fb().db, 'staff', a.signed.uid), info);
+  return { uid: a.signed.uid, email: info.email, name: info.name, shop: info.shop, b: '', role: 'admin', at: info.at };
+}
+// Who already has a login at each shop (the super admin's onboarding list).
+export async function staffAt(shop: string): Promise<StaffInfo[]> {
+  const snap = await getDocs(query(collection(fb().db, 'staff'), where('shop', '==', shop)));
+  const out: StaffInfo[] = [];
+  snap.forEach((d) => out.push(staffOf(d.id, d.data())));
+  return out;
 }
 export async function sendAgreement(input: { shop: string; title: string; version: string; body: string; partnerEmail: string; ownerName: string }): Promise<string> {
   const { auth, db } = fb();

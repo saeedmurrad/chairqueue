@@ -1,26 +1,33 @@
 // Each shop's public details (name, address, phone, opening hours). They start from
 // src/data/site.ts; the super admin can change them in the owner's panel, and they are then
 // read from the database by every page. A copy is kept on the device so pages do not flicker.
-import { shops as START } from '../data/site';
+import { shops as START, allShops } from '../data/site';
 import { read, write, useEmulator, emulatorPorts } from './store';
 
 // `offer` is the member discount on a customer's first visit to this shop, in percent (0 = none).
 // `tryOn` says whether haircut try-on is switched on at this shop (0 = off, anything else = on);
 // `tryCap` is the most pictures the shop can make in a month (0 = the usual limit).
 // `loyalty` is how many paid haircuts earn a free one on the shop's loyalty card (0 = no loyalty card).
-export type ShopInfo = { name: string; place: string; phone: string; hours: string; directionsUrl: string; offer: number; tryOn: number; tryCap: number; loyalty: number };
+// `status` is 'setup' (being onboarded), 'live' or 'paused'; `queue` is 1 while customers can
+// join the queue from their phone (0 = walk-ins at the desk only). Both are the super admin's.
+export type ShopStatus = 'setup' | 'live' | 'paused';
+export type ShopInfo = { name: string; place: string; phone: string; hours: string; directionsUrl: string; offer: number; tryOn: number; tryCap: number; loyalty: number; status: ShopStatus; queue: number; area: string; website: string };
 const KEY = 'hb-shops-v1';
 const FIELDS = ['name', 'place', 'phone', 'hours', 'directionsUrl'] as const;
 let saved: Record<string, Partial<ShopInfo>> = read<Record<string, Partial<ShopInfo>>>(KEY) ?? {};
 const pct = (x: unknown) => { const n = Math.round(Number(x)); return Number.isFinite(n) && n > 0 && n <= 50 ? n : 0; };
 const stampsOf = (x: unknown) => { const n = Math.round(Number(x)); return Number.isFinite(n) && n >= 2 && n <= 20 ? n : 0; };
+const statusOf = (x: unknown): ShopStatus => (x === 'setup' || x === 'paused' ? x : 'live');
 const upTo = (x: unknown, max: number) => { const n = Math.round(Number(x)); return Number.isFinite(n) && n > 0 && n <= max ? n : 0; };
 
 export function shopInfo(id: string): ShopInfo {
   const d = START.find((s) => s.id === id) ?? START[0];
   const o = saved[id] ?? {};
   const pick = (k: (typeof FIELDS)[number]) => (typeof o[k] === 'string' && (k !== 'name' || o[k]) ? o[k]! : d[k]);
-  return { name: pick('name'), place: pick('place'), phone: pick('phone'), hours: pick('hours'), directionsUrl: pick('directionsUrl'), offer: pct(o.offer), tryOn: upTo(o.tryOn, 20), tryCap: upTo(o.tryCap, 5000), loyalty: stampsOf(o.loyalty) };
+  return {
+    name: pick('name'), place: pick('place'), phone: pick('phone'), hours: pick('hours'), directionsUrl: pick('directionsUrl'), offer: pct(o.offer), tryOn: upTo(o.tryOn, 20), tryCap: upTo(o.tryCap, 5000), loyalty: stampsOf(o.loyalty),
+    status: o.status ? statusOf(o.status) : (d.status ?? 'live'), queue: o.queue === 0 ? 0 : 1, area: typeof o.area === 'string' ? o.area : d.area, website: typeof o.website === 'string' ? o.website : '',
+  };
 }
 export const shopName = (id: string) => shopInfo(id).name;
 const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
@@ -52,7 +59,7 @@ export async function loadShops(): Promise<boolean> {
   if (!project) return false;
   try {
     const host = useEmulator() ? `http://127.0.0.1:${emulatorPorts().fs}` : 'https://firestore.googleapis.com';
-    const r = await fetch(`${host}/v1/projects/${project}/databases/(default)/documents/shops?pageSize=10`, { cache: 'no-store' });
+    const r = await fetch(`${host}/v1/projects/${project}/databases/(default)/documents/shops?pageSize=300`, { cache: 'no-store' });
     if (!r.ok) return false;
     const next: Record<string, Partial<ShopInfo>> = {};
     for (const d of ((await r.json()).documents ?? []) as { name: string; fields?: Record<string, Record<string, unknown>> }[]) {
@@ -61,6 +68,10 @@ export async function loadShops(): Promise<boolean> {
       if (d.fields?.offer) o.offer = pct((d.fields.offer as Record<string, unknown>).integerValue);
       if (d.fields?.tryOn) o.tryOn = upTo((d.fields.tryOn as Record<string, unknown>).integerValue, 20);
       if (d.fields?.loyalty) o.loyalty = stampsOf((d.fields.loyalty as Record<string, unknown>).integerValue);
+      if (d.fields?.status) o.status = statusOf(dec(d.fields.status));
+      if (d.fields?.queue) o.queue = Number((d.fields.queue as Record<string, unknown>).integerValue) === 0 ? 0 : 1;
+      if (d.fields?.area) o.area = dec(d.fields.area).slice(0, 40);
+      if (d.fields?.website) o.website = dec(d.fields.website).slice(0, 200);
       if (d.fields?.tryCap) o.tryCap = upTo((d.fields.tryCap as Record<string, unknown>).integerValue, 5000);
       next[d.name.split('/').pop()!] = o;
     }
@@ -84,3 +95,7 @@ export function rememberShop(id: string, info: ShopInfo) {
   paintShops();
   document.dispatchEvent(new Event('hb-shops'));
 }
+// Every shop the database knows about (including ones the super admin added after this copy
+// of the site was built), in the order they were saved, plus the ones built into the site.
+const ON_HOLD = allShops.filter((s) => s.onHold).map((s) => s.id);
+export const knownShopIds = (): string[] => [...new Set([...START.map((s) => s.id), ...Object.keys(saved)])].filter((id) => !ON_HOLD.includes(id));

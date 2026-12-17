@@ -72,7 +72,7 @@ const icons = {
         </section>
         <section class="u-panel" aria-labelledby="qd-h-logins" data-logins hidden>
           <div class="u-h"><h2 id="qd-h-logins">Staff logins</h2></div>
-          <p class="u-hint" style="margin-bottom:.9rem">Give each barber their own login, and one for the shop tablet. A staff login works at its own shop only: it can run that queue and record payments, but cannot open the takings. A shop owner can also see that shop’s takings and manage its staff logins.</p>
+          <p class="u-hint" style="margin-bottom:.9rem">Give each barber their own login, and one for the shop tablet. A staff login works at its own shop only: it can run that queue and record payments, but cannot open the takings. A shop owner can also see that shop’s takings and manage its staff logins. Shop owner logins are made on Super admin, after the owner has signed their partner agreement.</p>
           <ul class="u-staff" data-login-list></ul>
           <form class="u-form" data-new-login style="margin-top:.9rem">
             <input class="u-input" name="name" placeholder="First name" required maxlength="30" autocomplete="off" aria-label="First name" />
@@ -392,8 +392,8 @@ const icons = {
     if (document.activeElement !== loginFor) {
       const keep = loginFor.value;
       const mayRun = shops.filter((sh) => isOwner || sh.id === desk.me()?.shop);
-      fill(loginFor, mayRun.map((sh) => (isOwner ? `<option value="admin/${sh.id}/">Shop owner for ${esc(shopName(sh.id))}</option>` : '')
-        + `<option value="desk/${sh.id}/">Front desk at ${esc(shopName(sh.id))}</option>`
+      // Shop owner logins are made on Super admin, once the owner has signed their agreement.
+      fill(loginFor, mayRun.map((sh) => `<option value="desk/${sh.id}/">Front desk at ${esc(shopName(sh.id))}</option>`
         + Object.entries(desk.board(sh.id, now).staff).sort((x, y) => x[1].chair - y[1].chair)
           .map(([id, x]) => `<option value="barber/${sh.id}/${id}">Barber at ${esc(shopName(sh.id))}, chair ${x.chair}${x.name ? `, ${esc(x.name)}` : ''}</option>`).join('')).join(''));
       if ([...loginFor.options].some((o) => o.value === keep)) loginFor.value = keep;

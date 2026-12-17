@@ -3,7 +3,7 @@
 // one is), how it works for customers, and what a barber shop gets.
 import '../styles/ui.css';
 import Base from '../layouts/Base.astro';
-import { shops, product, websiteOf } from '../data/site';
+import { listedShops as shops, product, websiteOf } from '../data/site';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const steps = [
   ['See the wait', 'Check how busy your barber is right now, before you leave the house.'],

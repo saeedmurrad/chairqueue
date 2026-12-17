@@ -14,7 +14,8 @@ const db = getFirestore();
 export { turnAlerts, turnAlertsTick } from './turn-alerts.js';
 const FAL_KEY = defineSecret('FAL_KEY');
 
-const SHOPS = ['hampton-vale', 'kings', 'rivergate'];
+// A shop's id: the super admin adds shops from the Super admin screen (a record in /shops).
+const SHOP_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const MODEL = 'fal-ai/nano-banana-2/edit';
 const FREE_PREVIEWS = 3;          // free previews a member gets in total, across every shop; more will be a paid feature
 const DEFAULT_CAP = 100;          // pictures a shop can make in a month unless the owner sets another limit
@@ -86,7 +87,7 @@ export const tryOn = onCall({
   const uid = request.auth.uid;
   const { shop, top, sides, image, consent } = request.data ?? {};
   const choice = { top, sides, beard: request.data?.beard ?? 'keep' };
-  if (!SHOPS.includes(shop)) throw stop('invalid-argument', 'shop', 'Unknown shop.');
+  if (typeof shop !== 'string' || shop.length > 30 || !SHOP_ID.test(shop)) throw stop('invalid-argument', 'shop', 'Unknown shop.');
   const turn = request.data?.view === 'turn';
   if (!turn && !validChoice(choice)) throw stop('invalid-argument', 'style', 'Unknown haircut.');
   if (typeof image !== 'string' || !image.startsWith('data:image/jpeg;base64,') || image.length < 2000 || image.length > MAX_IMAGE_CHARS) throw stop('invalid-argument', 'photo', 'That photo cannot be used.');
@@ -94,7 +95,9 @@ export const tryOn = onCall({
 
   const [shopDoc, member] = await Promise.all([db.doc(`shops/${shop}`).get(), db.doc(`customers/${uid}`).get()]);
   if (!member.exists) throw stop('failed-precondition', 'details', 'Add your details first.');
-  if (!whole(shopDoc.data()?.tryOn, 0, 20, 0)) throw stop('failed-precondition', 'off', 'This shop has not switched this on.');
+  if (!shopDoc.exists) throw stop('invalid-argument', 'shop', 'Unknown shop.');
+  // Only at a shop that is open on ChairQueue (not still being set up, not paused).
+  if ((shopDoc.data()?.status ?? 'live') !== 'live' || !whole(shopDoc.data()?.tryOn, 0, 20, 0)) throw stop('failed-precondition', 'off', 'This shop has not switched this on.');
   const cap = whole(shopDoc.data()?.tryCap, 1, 5000, DEFAULT_CAP); // 0 or nothing set means the usual limit
 
   const now = Date.now();
