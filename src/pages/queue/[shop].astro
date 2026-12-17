@@ -31,6 +31,7 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
         <a class="u-offer u-offer--link" data-loyal href={`${base}/account/?shop=${shop.id}`} hidden></a>
         <a class="u-banner u-banner--link u-banner--tip u-tryon" data-tryon-link data-s-show={`${shop.id}:tryOn`} href={`${base}/try/${shop.id}/`} hidden><b>New: try a haircut on your own photo</b><span>See the cut before the chair. Members get 3 free previews.</span></a>
         <p class="u-banner u-banner--note" data-live="note" hidden></p>
+        <p class="u-banner" data-stopped-note role="status" hidden>The shop has stopped taking new customers for now. You keep your place: just come in as normal.</p>
         <div data-ticket aria-live="polite" hidden></div>
 
         <section class="u-wait" data-wait aria-labelledby="q-title">
@@ -49,6 +50,16 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
       </div>
 
       <div class="u-queue__side">
+        <section class="u-panel u-firsttime" data-firsttime aria-labelledby="q-first" hidden>
+          <div class="u-h"><h2 id="q-first">New here? It takes three steps</h2><button type="button" class="u-link" data-firsttime-close>Got it</button></div>
+          <ol class="u-firsttime__steps">
+            <li><b>Join from your phone.</b> Tap “Join the queue” and you get a ticket number. No booking, no payment.</li>
+            <li><b>Head over when it’s nearly your turn.</b> This page shows how many are ahead of you and roughly when to arrive.</li>
+            <li><b>Tap “I’m here” at the shop.</b> Only people in the shop are called, in number order. Running late? Say so and we hold your place a little longer.</li>
+          </ol>
+          <p class="u-hint"><a class="u-link" href={`${base}/how-it-works/`}>See it in short clips</a> · <a class="u-link" href={`${base}/help/#customers`}>Questions and help</a></p>
+        </section>
+
         <section class="u-panel u-ahead" aria-labelledby="q-line">
           <div class="u-h"><h2 id="q-line">The line</h2><span data-line-sum></span></div>
           <ol data-line aria-label="Ticket numbers in the order they will be called"><li class="is-none">Checking…</li></ol>
@@ -83,7 +94,7 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
             <a class="u-btn" href="#" data-s-href={`${shop.id}:tel`} data-s-show={`${shop.id}:phone`} hidden={!shop.phone}>Call the shop</a>
           </div>
         </section>
-        <p class="u-hint u-queue__foot">Times are estimates from the shop’s own screen. Powered by <a class="u-link" href={`${base}/`}>ChairQueue</a>. <a class="u-link" href={`${base}/privacy/`}>Privacy</a><span data-acct-link hidden> · <a class="u-link" href={`${base}/account/`}>My account</a></span></p>
+        <p class="u-hint u-queue__foot">Times are estimates from the shop’s own screen. Powered by <a class="u-link" href={`${base}/`}>ChairQueue</a>. <a class="u-link" href={`${base}/help/#customers`}>Help</a> · <a class="u-link" href={`${base}/privacy/`}>Privacy</a><span data-acct-link hidden> · <a class="u-link" href={`${base}/account/`}>My account</a></span></p>
       </div>
     </div>
 
@@ -403,6 +414,10 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
     return { sum, lineNote: lineNoteText, id: m && state !== 'gone' ? m.id : '' };
   };
 
+  const FIRST_KEY = 'cq-firsttime-v1';
+  let firstClosed = Boolean(read<number>(FIRST_KEY));
+  $('[data-firsttime-close]').addEventListener('click', () => { firstClosed = true; write(FIRST_KEY, 1); render(); });
+
   const render = () => {
     const now = Date.now();
     const cur = pick(shop);
@@ -414,6 +429,9 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
       // The shop has not opened today's queue: say that, plainly.
       root.querySelectorAll('[data-live="label"]').forEach((el) => say(el, 'Queue not started yet'));
       root.querySelectorAll('[data-live="range"]').forEach((el) => say(el, 'Walk in as normal, or check back shortly'));
+      root.querySelectorAll('[data-live="headline"]').forEach((el) => say(el, 'Not open yet'));
+      root.querySelectorAll('[data-live="unit"]').forEach((el) => say(el, ''));
+      $('.u-wait__big').classList.add('is-text');
     } else if (!pending && !cur.board.online) {
       // The shop has stopped the queue: people already in it keep their place, nobody new joins.
       root.dataset.level = '0';
@@ -425,6 +443,11 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
       root.querySelectorAll('[data-live-meter] i').forEach((seg) => seg.classList.remove('on'));
     }
     const t = paintTicket(now);
+    // The shop stopped the queue while this customer holds a ticket: tell them their place is safe.
+    $('[data-stopped-note]').hidden = pending || cur.source === 'closed' || cur.board.online || !t.id;
+    // First visit, no ticket: a short "how it works" card, until they close it or take a ticket.
+    if (t.id && !firstClosed) { firstClosed = true; write(FIRST_KEY, 1); }
+    $('[data-firsttime]').hidden = firstClosed || Boolean(t.id);
     paintLine(view, pending, t.id);
     paintShops(now, view.minutes, pending, view.level);
     // The shop's member discount: shown until this member has used it here.

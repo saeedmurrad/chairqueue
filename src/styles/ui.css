@@ -594,3 +594,61 @@ a.u-offer--link { display: block; text-decoration: none; }
 .u-guide--sign { border-width: 2px; padding-block: .55rem; }
 .u-guide--sign > span:first-child { font-size: 1rem; }
 .u-guide--sign .u-guide__more { flex: none; padding: .35rem .8rem; border-radius: 999px; background: linear-gradient(110deg, #7c3aed, #be185d); color: #fff; text-decoration: none; font-weight: 700; }
+
+/* The staff menu: one button, top right, on every staff screen. It opens a list of the
+   screens this login can use. On phones the list fills the width under the header. */
+.u-menu { position: relative; flex: none; }
+.u-menu > summary { list-style: none; display: inline-flex; align-items: center; gap: .45rem; min-height: 2.6rem; padding: 0 .9rem; border-radius: 999px; border: 1px solid var(--line2); background: var(--s1); color: var(--text); font-weight: 650; font-size: .92rem; cursor: pointer; user-select: none; }
+.u-menu > summary::-webkit-details-marker { display: none; }
+.u-menu > summary svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.u-menu[open] > summary { background: var(--text); border-color: var(--text); color: var(--on); }
+.u-menu__panel { position: absolute; right: 0; top: calc(100% + .5rem); z-index: 60; width: min(21rem, calc(100vw - 1.5rem)); max-height: calc(100svh - 6rem); overflow: auto; padding: .6rem; border-radius: 18px; border: 1px solid var(--line); background: var(--s1); box-shadow: 0 24px 60px -18px rgb(var(--tint) / .45); }
+.u-menu__panel ul { list-style: none; display: grid; gap: .15rem; margin: 0; padding: 0; }
+.u-menu__panel li[hidden] { display: none; }
+.u-menu__panel a { display: grid; gap: .05rem; padding: .6rem .75rem; border-radius: 12px; color: var(--text); text-decoration: none; }
+.u-menu__panel a:hover, .u-menu__panel a:focus-visible { background: var(--s2); }
+.u-menu__panel a[aria-current] { background: rgb(var(--a1-c) / .1); }
+.u-menu__panel a b { font-weight: 700; font-size: .95rem; }
+.u-menu__panel a small { color: var(--muted); font-size: .8rem; }
+.u-menu__who { padding: .35rem .75rem .55rem; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; border-bottom: 1px solid var(--line); margin-bottom: .35rem !important; }
+.u-menu__foot { border-top: 1px solid var(--line); margin-top: .35rem !important; padding-top: .35rem !important; }
+.u-menu__foot .u-link { margin: .4rem .75rem; }
+@media (max-width: 619px) {
+  .u-menu > summary span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .u-menu > summary { padding: 0; width: 2.75rem; justify-content: center; }
+}
+
+/* The first-visit card on a shop's queue page: three numbered steps. */
+.u-firsttime { display: grid; gap: .8rem; }
+.u-firsttime .u-h { margin: 0; align-items: center; }
+.u-firsttime .u-h .u-link { font-size: .88rem; }
+.u-firsttime__steps { list-style: none; counter-reset: ft; display: grid; gap: .65rem; }
+.u-firsttime__steps li { counter-increment: ft; position: relative; padding-left: 2.4rem; font-size: .92rem; color: var(--muted); line-height: 1.45; }
+.u-firsttime__steps li b { color: var(--text); }
+.u-firsttime__steps li::before { content: counter(ft); position: absolute; left: 0; top: -.05rem; width: 1.7rem; height: 1.7rem; display: grid; place-items: center; border-radius: 50%; background: var(--grad); color: #fff; font: 750 .85rem/1 var(--display); }
+
+/* Phones: a customer's name and the line under it may take two lines instead of being cut off. */
+@media (max-width: 619px) {
+  .u-chair__who small, .u-row__who small { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+}
+.u-menu__panel[hidden] { display: none; }
+.u-menu__btn { display: grid; gap: .05rem; width: 100%; padding: .6rem .75rem; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.u-menu__btn:hover, .u-menu__btn:focus-visible { background: var(--s2); }
+.u-menu__btn b { font-weight: 700; font-size: .95rem; }
+.u-menu__btn small { color: var(--muted); font-size: .8rem; }
+
+/* The staff guide: a sheet with one tab per kind of staff. */
+.u-sguide { width: min(40rem, calc(100vw - 1.5rem)); max-height: min(88svh, 52rem); padding: 0; }
+.u-sguide__in { display: grid; gap: .8rem; padding: 1.1rem 1.1rem calc(1.2rem + env(safe-area-inset-bottom)); }
+.u-sguide__top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.u-sguide__top h2 { font: 750 1.3rem/1.1 var(--display); letter-spacing: -.02em; }
+.u-sguide__tabs { display: flex; flex-wrap: wrap; gap: .35rem; }
+.u-sguide__tabs button { min-height: 2.4rem; padding: 0 .85rem; border-radius: 999px; border: 1px solid var(--line2); background: var(--s1); color: var(--text); font: inherit; font-weight: 650; font-size: .88rem; cursor: pointer; }
+.u-sguide__tabs button[aria-pressed='true'] { background: var(--text); border-color: var(--text); color: var(--on); }
+.u-sguide__tabs button[hidden] { display: none; }
+.u-sguide__sec { display: grid; gap: .6rem; justify-items: start; }
+.u-sguide__sec[hidden] { display: none; }
+.u-sguide__items { display: grid; gap: .35rem; width: 100%; }
+.u-sguide__items details { border-radius: 14px; background: var(--s2); }
+.u-sguide__items summary { cursor: pointer; padding: .8rem .95rem; font-weight: 650; font-size: .94rem; }
+.u-sguide__items p { padding: 0 .95rem .85rem; color: var(--muted); font-size: .92rem; line-height: 1.5; }

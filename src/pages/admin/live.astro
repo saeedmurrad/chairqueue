@@ -5,6 +5,7 @@
 import '../../styles/ui.css';
 import '../../styles/staff.css';
 import Base from '../../layouts/Base.astro';
+import StaffMenu from '../../components/StaffMenu.astro';
 import { shops, menu } from '../../data/site';
 import { penceOf } from '../../lib/sales';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -33,6 +34,7 @@ const icons = {
         </nav>
         <span class="u-live" data-live><i></i><span>Signed out</span></span>
         <time data-clock></time>
+        <StaffMenu current="desk" />
       </div>
     </header>
 
@@ -53,7 +55,7 @@ const icons = {
             <div class="u-h">
               <h2 id="qd-h-line">Waiting <em data-count>0</em></h2>
               <form class="u-add" data-add>
-                <input name="name" maxlength="24" autocomplete="off" placeholder="Walk-in’s first name (optional)" aria-label="Walk-in’s first name (optional)" />
+                <input name="name" maxlength="24" autocomplete="off" placeholder="First name (optional)" aria-label="Walk-in’s first name (optional)" />
                 <button type="submit" class="u-btn u-btn--primary">Add walk-in</button>
               </form>
             </div>
@@ -70,7 +72,7 @@ const icons = {
         </section>
         <section class="u-panel" aria-labelledby="qd-h-logins" data-logins hidden>
           <div class="u-h"><h2 id="qd-h-logins">Staff logins</h2></div>
-          <p class="u-hint" style="margin-bottom:.9rem">Give each barber their own login, and one for the shop tablet. A staff login works at its own shop only: it can run that queue and record payments, but cannot open the takings. A shop admin can also see that shop’s takings and manage its staff logins.</p>
+          <p class="u-hint" style="margin-bottom:.9rem">Give each barber their own login, and one for the shop tablet. A staff login works at its own shop only: it can run that queue and record payments, but cannot open the takings. A shop owner can also see that shop’s takings and manage its staff logins.</p>
           <ul class="u-staff" data-login-list></ul>
           <form class="u-form" data-new-login style="margin-top:.9rem">
             <input class="u-input" name="name" placeholder="First name" required maxlength="30" autocomplete="off" aria-label="First name" />
@@ -386,11 +388,11 @@ const icons = {
     if (!canLogins) { logins = null; loginsAsked = false; return; }
     if (!loginsAsked) reloadLogins();
     const chairOf = (l: cloud.StaffInfo) => { const x = desk.board(l.shop, now).staff[l.b]; return x ? `chair ${x.chair}${x.name ? `, ${esc(x.name)}` : ''}` : 'a profile that has been removed'; };
-    fill(loginList, logins === null ? '<li class="u-empty">Loading…</li>' : logins.map((l) => `<li><span class="is-who"><b>${esc(l.name)}</b><small>${esc(l.email)} · ${l.role === 'admin' ? `shop admin, ${esc(shopName(l.shop))}` : l.role === 'barber' ? `barber at ${esc(shopName(l.shop))}, ${chairOf(l)}` : `front desk, ${esc(shopName(l.shop))}`}</small></span><span class="is-btns"><button type="button" class="u-btn u-btn--sm" data-invite-login="${l.uid}" aria-label="Invite ${esc(l.name)}">Invite</button><button type="button" class="u-btn u-btn--sm" data-remove-login="${l.uid}" aria-label="Remove the login for ${esc(l.name)}">Remove</button></span></li>`).join('') || '<li class="u-empty">No staff logins yet. The only login is yours.</li>');
+    fill(loginList, logins === null ? '<li class="u-empty">Loading…</li>' : logins.map((l) => `<li><span class="is-who"><b>${esc(l.name)}</b><small>${esc(l.email)} · ${l.role === 'admin' ? `shop owner, ${esc(shopName(l.shop))}` : l.role === 'barber' ? `barber at ${esc(shopName(l.shop))}, ${chairOf(l)}` : `front desk, ${esc(shopName(l.shop))}`}</small></span><span class="is-btns"><button type="button" class="u-btn u-btn--sm" data-invite-login="${l.uid}" aria-label="Invite ${esc(l.name)}">Invite</button><button type="button" class="u-btn u-btn--sm" data-remove-login="${l.uid}" aria-label="Remove the login for ${esc(l.name)}">Remove</button></span></li>`).join('') || '<li class="u-empty">No staff logins yet. The only login is yours.</li>');
     if (document.activeElement !== loginFor) {
       const keep = loginFor.value;
       const mayRun = shops.filter((sh) => isOwner || sh.id === desk.me()?.shop);
-      fill(loginFor, mayRun.map((sh) => (isOwner ? `<option value="admin/${sh.id}/">Shop admin for ${esc(shopName(sh.id))}</option>` : '')
+      fill(loginFor, mayRun.map((sh) => (isOwner ? `<option value="admin/${sh.id}/">Shop owner for ${esc(shopName(sh.id))}</option>` : '')
         + `<option value="desk/${sh.id}/">Front desk at ${esc(shopName(sh.id))}</option>`
         + Object.entries(desk.board(sh.id, now).staff).sort((x, y) => x[1].chair - y[1].chair)
           .map(([id, x]) => `<option value="barber/${sh.id}/${id}">Barber at ${esc(shopName(sh.id))}, chair ${x.chair}${x.name ? `, ${esc(x.name)}` : ''}</option>`).join('')).join(''));

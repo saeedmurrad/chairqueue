@@ -64,7 +64,7 @@ try {
   await setValue(A, '[data-login-for]', 'admin/kings/');
   await submit(A, '[data-new-login]');
   ok(await waitText(A, '[data-login-msg]', /Login created for Kay/), 'owner: makes a shop admin for Kings', await txt(A, '[data-login-msg]'));
-  ok(await waitText(A, '[data-login-list]', /Kay.*shop admin, Kings Barbers Orton/), 'owner: the login list says who is a shop admin, and where', (await txt(A, '[data-login-list]')).slice(0, 120));
+  ok(await waitText(A, '[data-login-list]', /Kay.*shop owner, Kings Barbers Orton/), 'owner: the login list says who is a shop admin, and where', (await txt(A, '[data-login-list]')).slice(0, 120));
 
   // ---------- the shop admin: one shop only ----------
   const kay = await browser.createBrowserContext();
@@ -81,7 +81,7 @@ try {
   await view(K, 'barbers');
   await K.waitForSelector('[data-new-login]', { visible: true, timeout: 15000 });
   const opts = await K.$$eval('[data-login-for] option', (os) => os.map((o) => o.textContent.trim()));
-  ok(opts.length > 0 && opts.every((o) => /Kings Barbers Orton/.test(o)) && !opts.some((o) => /Shop admin/.test(o)), 'shop admin: can add barber and front-desk logins for their own shop, not admins', opts.join(' | ').slice(0, 160));
+  ok(opts.length > 0 && opts.every((o) => /Kings Barbers Orton/.test(o)) && !opts.some((o) => /Shop owner/.test(o)), 'shop admin: can add barber and front-desk logins for their own shop, not admins', opts.join(' | ').slice(0, 160));
   const KR = await open(kay, '/admin/reports/?emulator', LAPTOP, 'shop-admin-reports');
   ok(await KR.waitForFunction(() => { const b = document.querySelector('[data-tiles]'); return b && b.getBoundingClientRect().height > 0; }, { timeout: 20000 }).then(() => true, () => false), 'shop admin: can open the takings');
   const sel = await KR.$eval('#rp-shop', (s) => ({ value: s.value, open: [...s.options].filter((o) => !o.disabled).map((o) => o.value).join() }));

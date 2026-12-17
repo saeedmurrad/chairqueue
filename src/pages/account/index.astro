@@ -15,7 +15,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <div class="u-phone">
       <header class="u-shopbar">
         <a class="u-brand" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" /><span><b>ChairQueue</b><small>My account</small></span></a>
-        <a class="u-link" href={`${base}/#partners`}>Barber shops</a>
+        <nav class="ac__top" aria-label="More"><a class="u-link" href={`${base}/help/#customers`}>Help</a><a class="u-link" href={`${base}/#partners`}>Barber shops</a></nav>
       </header>
       <h1 class="sr">My account</h1>
       <p class="u-status" data-status role="status" aria-live="polite">Loading…</p>
@@ -94,9 +94,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 </Base>
 
 <script>
-  import { boardView, type Board } from '../../lib/board';
+  import { boardView, londonDay, type Board } from '../../lib/board';
   import { signInHtml, wireSignIn } from '../../lib/signin';
-  import { CONNECTED, TICKET_KEY, esc, fetchBoards, pickBoard, write } from '../../lib/store';
+  import { CONNECTED, TICKET_KEY, esc, fetchBoards, pickBoard, read, write, type Mine } from '../../lib/store';
   import { shopInfo, shopName } from '../../lib/shops';
   import { dayLabel } from '../../lib/sales';
 
@@ -117,6 +117,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   const from = new URLSearchParams(location.search).get('shop') ?? '';
   if (ids.includes(from)) { const li = $(`[data-shop="${from}"]`); li.parentElement!.prepend(li); }
 
+  // Whether this device holds a ticket from today (the ticket page keeps it).
+  const holdsTicket = () => { const m = read<Mine>(TICKET_KEY); return Boolean(m && londonDay(m.at) === londonDay(Date.now())); };
+
   // ---- how busy each shop is, for "what would you like to do?" ----
   let boards: Record<string, Board> = {};
   const paintShops = () => {
@@ -124,12 +127,18 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     for (const id of ids) {
       const li = $(`[data-shop="${id}"]`);
       const got = pickBoard(id, boards[id]);
-      const open = got.source === 'cloud';
+      const started = got.source === 'cloud';
+      const open = started && got.board.online;
       const v = boardView(got.board, now);
-      say(li.querySelector('[data-n="label"]'), open ? v.label : 'Online queue not started yet');
-      say(li.querySelector('[data-n="headline"]'), open ? v.headline : '');
-      say(li.querySelector('[data-n="unit"]'), open ? v.unit : '');
-      say(li.querySelector('[data-n="go"]'), open ? 'Join the queue' : 'See the queue');
+      // This visitor's own ticket here today, if they hold one: send them back to it.
+      const mine = read<Mine>(TICKET_KEY);
+      const ticket = mine && mine.shop === id && got.board.t[mine.id] ? got.board.t[mine.id] : null;
+      say(li.querySelector('[data-n="label"]'), ticket ? `You have a ticket here: number ${ticket.n}` : !started ? 'Online queue not started yet' : open ? v.label : 'Queue closed for now');
+      say(li.querySelector('[data-n="headline"]'), open && !ticket ? v.headline : '');
+      say(li.querySelector('[data-n="unit"]'), open && !ticket ? v.unit : '');
+      const go = li.querySelector<HTMLAnchorElement>('[data-n="go"]')!;
+      say(go, ticket ? 'Open my ticket' : open ? 'Join the queue' : 'See the queue');
+      go.href = `${base}/queue/${id}/${ticket || !open ? '' : '?join=1'}`;
     }
   };
   const refreshShops = async () => { const got = await fetchBoards(); if (got) boards = got; paintShops(); };
@@ -155,7 +164,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         : ready ? `${justSaved ? 'Details saved. ' : ''}You are all set, ${profile!.name}` : 'You are signed in. One more step');
       say($('[data-hello-sub]'), works
         ? `Signed in as ${email}. Your screens are just below.`
-        : ready ? `Signed in as ${email}. Pick a barber shop below to join its queue.` : `Signed in as ${email}. Add your first name and mobile below, then you can join a queue.`);
+        : ready ? (holdsTicket() ? `Signed in as ${email}. You have a ticket today: open it below.` : `Signed in as ${email}. Pick a barber shop below to join its queue.`) : `Signed in as ${email}. Add your first name and mobile below, then you can join a queue.`);
       $('[data-steps]').hidden = works;
       $('[data-step-details]').className = ready ? 'is-done' : 'is-now';
       $('[data-step-go]').className = ready ? 'is-now' : '';
@@ -164,10 +173,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       if (isOwner) {
         say($('[data-staff-title]'), 'Your ChairQueue screens');
         say($('[data-staff-sub]'), 'You own this ChairQueue. Everything for your shops is here.');
-        $('[data-staff-links]').innerHTML = link('/super/', 'Owner’s panel', true) + link('/admin/live/', 'Queue desk') + link('/admin/reports/', 'Takings and reports') + link('/admin/', 'Prices') + link('/barber/', 'Barber panel') + link('/agreement/', 'Partner agreements');
+        $('[data-staff-links]').innerHTML = link('/super/', 'Super admin', true) + link('/admin/live/', 'Queue desk') + link('/admin/reports/', 'Takings and reports') + link('/admin/', 'Prices') + link('/barber/', 'Barber panel') + link('/agreement/', 'Partner agreements');
       } else if (isStaff) {
         const s = who.staff!;
-        const what = s.role === 'admin' ? 'shop admin' : s.role === 'barber' ? 'barber' : 'front desk';
+        const what = s.role === 'admin' ? 'shop owner' : s.role === 'barber' ? 'barber' : 'front desk';
         say($('[data-staff-title]'), `Your screens at ${shopName(s.shop)}`);
         say($('[data-staff-sub]'), `This login is the ${what} at ${shopName(s.shop)}.`);
         $('[data-staff-links]').innerHTML = (s.role === 'barber' ? link('/barber/', 'My barber panel', true) + link(`/admin/live/?shop=${esc(s.shop)}`, 'Queue desk') : link(`/admin/live/?shop=${esc(s.shop)}`, 'Queue desk', true) + link('/barber/', 'Barber panel'))
@@ -340,7 +349,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 <style is:global>
   .ac .u-phone { display: grid; gap: 1rem; }
   .ac .u-status { margin: 0; }
-  [data-account] .u-shopbar > a.u-link { flex: none; font-size: .85rem; color: var(--muted); }
+  [data-account] .u-shopbar > .ac__top { flex: none; display: flex; gap: .9rem; }
+  [data-account] .ac__top a.u-link { font-size: .85rem; color: var(--muted); }
   .ac__out { display: grid; gap: .8rem; }
   /* The answer to "did it work?": a green tick, a plain sentence, and where you are in three steps. */
   .ac__hello { display: grid; grid-template-columns: auto 1fr; gap: .9rem 1rem; align-items: center; border: 2px solid rgb(var(--ok-c) / .45); background: linear-gradient(rgb(var(--ok-c) / .07), rgb(var(--ok-c) / .07)), var(--s1); }

@@ -1,0 +1,102 @@
+// The written guides. Customers' guide is the public Help page (/help/). The staff guides
+// (barbers, front desk, shop owners, super admin) are only shown inside the staff screens,
+// after someone signs in: they open from the staff menu.
+import { shops } from './site';
+
+export type Item = [string, string];
+export type Group = { id: string; title: string; lead: string; film?: [string, string]; items: Item[] };
+const shop = shops[0];
+
+export const customerGroups = (base: string): Group[] => [
+  {
+    id: 'customers', title: 'Using the queue', lead: 'Take a number from your phone, wait wherever you like, and come in when it is nearly your turn.',
+    film: [`${base}/how-it-works/`, 'Watch the short clips'],
+    items: [
+      ['How do I join the queue?', `Open the shop’s queue page (scan the code on the door or the poster, or find ${shop.name} on ChairQueue) and tap “Join the queue”. The first time, you make a free account with your email and give your first name and mobile number. You then get a ticket number.`],
+      ['When should I head over?', 'Your ticket shows how many people are ahead of you and roughly what time to arrive. Turn on turn alerts and your phone tells you when you are nearly up.'],
+      ['What do I do when I get there?', 'Tap “I’m here” on your ticket (or scan the code on the door). Only people in the shop are called, in number order, so do this as soon as you arrive.'],
+      ['I am running late', 'Tap “Running late” on your ticket. The shop holds your place for ten more minutes. If you do not arrive, your place lapses and your phone tells you why.'],
+      ['I cannot make it', 'Tap “Leave the queue”. Everyone behind you moves up. You can join again later if the queue is still open.'],
+      ['No phone, or no account?', 'Just ask at the desk. The shop gives you a number there, and walk-ins and phone customers share one line, in number order.'],
+    ],
+  },
+  {
+    id: 'extras', title: 'Loyalty card and try-on', lead: 'Extras some shops offer.',
+    items: [
+      ['How does the loyalty card work?', 'Shops that run one stamp your card each time you pay for a haircut, when you joined with your account or gave your mobile number at the till. When the card is full, your next haircut there is free. You can see your stamps and past visits on My account.'],
+      ['Trying a haircut on my photo', 'On shops that offer it, “Try a haircut” lets you take a selfie and see a cut on your own face. Members get a few free previews. Your photo is not stored.'],
+      ['My details and my data', 'We keep only your first name, mobile number and email. You can change them, download them, or delete your account at any time on My account.'],
+    ],
+  },
+  {
+    id: 'problems', title: 'If something looks wrong', lead: 'What the messages on your screen mean.',
+    items: [
+      ['It says “Queue not started yet”', 'The shop has not opened today’s online queue. Walk in as normal, or check back a little later.'],
+      ['It says “Queue closed”', 'The shop has stopped taking new customers for now, usually because it is close to closing time or very busy. If you already have a ticket, you keep your place.'],
+      ['Alerts are blocked on my phone', 'Your browser is blocking notifications for ChairQueue. Allow notifications for this site in your browser or phone settings, then come back to your ticket. On iPhone, add ChairQueue to your home screen first.'],
+      ['I lost my ticket', 'Open My account: if you have a ticket today, it shows “Open my ticket”. Make sure you are signed in with the same account you joined with.'],
+      ['Forgot your password', 'On the sign-in screen, tap “Forgot password” and we email you a link to choose a new one.'],
+    ],
+  },
+];
+
+export const staffGroups = (base: string): Group[] => [
+  {
+    id: 'barbers', title: 'Barbers', lead: 'Your own chair on your phone: see who is next, call them, and finish the cut.',
+    film: [`${base}/how-it-works/shop/?for=barber`, 'Watch the barbers’ clips'],
+    items: [
+      ['Getting started', 'Open the barber panel and sign in with the login your shop owner gave you. A shared phone asks “Who are you?” once, then remembers. Tap “Start my shift” so customers can be sent to your chair.'],
+      ['Calling the next customer', 'When your chair is free, tap “Call”. The next person in the shop is sent to your chair and their number shows on the shop TV. Called the wrong person? Tap “Undo call”.'],
+      ['Finishing a cut', 'Tap “Finish and take payment”, pick the service and how they paid (cash or online), then save. The takings and the customer’s loyalty card update by themselves.'],
+      ['Breaks and the end of the day', 'Tap “Take a break” and nobody is sent to your chair; “Back from my break” when you return. “End my shift” at the end of the day.'],
+      ['Someone did not come', 'If a called customer does not sit down, tap “Didn’t come”. The next person can then be called.'],
+      ['Adding a walk-in from your phone', 'Type their first name (or leave it empty) under “Next up” and tap “Add walk-in”. They get the next number.'],
+    ],
+  },
+  {
+    id: 'desk', title: 'Front desk', lead: 'The queue desk runs the whole shop from one tablet or laptop.',
+    film: [`${base}/how-it-works/shop/`, 'Watch the queue desk clips'],
+    items: [
+      ['Opening the queue each morning', 'Open the queue desk and tap “Open today’s queue”. Ticket numbers start again from 1 every day.'],
+      ['Walk-ins', 'Type a first name (optional) next to “Waiting” and tap “Add walk-in”. Walk-ins and phone customers share one line, in number order.'],
+      ['Customers on their way', 'Online customers show as “On the way” until they arrive. When they come in, tap “Arrived” (or they tap “I’m here” themselves).'],
+      ['Seating someone', 'Tap “Call” on a free chair for the next person, or “Seat” on a person to put them in a chair yourself.'],
+      ['Finishing and taking payment', 'Tap “Finish” on the chair, choose the service and cash or online, and save. A full loyalty card shows as a free haircut.'],
+      ['Stopping the queue', 'Near closing time or when the shop is full, tap “Stop the queue”. Nobody new can join from a phone or the door code and the shop TV says the queue is closed. Everyone already waiting keeps their place, and you can still add walk-ins. It opens again by itself the next day, or tap “Reopen the queue”.'],
+      ['A message for customers', 'Under Settings, “Short message for customers” shows on everyone’s phone and the shop TV, for example “Back from lunch at 2pm”.'],
+      ['Setting up the shop TV', 'Under Settings, “Screens for this shop” has the link for the shop TV. Open it full screen on the TV’s browser. It updates by itself.'],
+      ['Starting again', 'Under Settings, “Clear the queue” removes everyone waiting and in the chairs. Use it only if the queue has got into a muddle.'],
+    ],
+  },
+  {
+    id: 'owners', title: 'Shop owners', lead: 'Set up your team once, then check takings whenever you like.',
+    film: [`${base}/how-it-works/shop/`, 'Watch the full film'],
+    items: [
+      ['Adding barbers', 'On the queue desk, open Barbers and tap “Add a barber”. Each barber has a name and a chair number.'],
+      ['Giving your staff their own login', 'On the queue desk, open Barbers, then “Staff logins”. Add a first name and email and choose a barber or the front desk tablet. Tap “Invite” to send them a ready-made message with the sign-in link and this guide. Remove a login there when someone leaves.'],
+      ['Takings and reports', 'Open “Takings and reports” from the menu. Switch between day, week and month, and see each barber’s cuts and takings.'],
+      ['Your partner agreement', 'Open “Partner agreement” from the menu to read and sign it. You will see a reminder on your screens while one is waiting.'],
+    ],
+  },
+  {
+    id: 'super', title: 'Super admin', lead: 'For SNA Tech, who runs ChairQueue: every shop and every shop owner.',
+    items: [
+      ['Adding a shop owner', 'On the queue desk, open Barbers, then “Staff logins”, and choose “Shop owner for …”. That login can run its own shop, add its barbers and staff logins, see its takings and sign its agreement. It cannot see other shops.'],
+      ['Changing prices', 'Open “Prices and shop updates” from the menu. Edit the price list and special hours, preview it, then tap “Publish”. Nothing changes on the website until you publish.'],
+      ['Loyalty card and first-visit offer', 'In Super admin, under “Change this shop’s name, address and hours”, set how many paid haircuts earn a free one (0 turns it off) and the member discount.'],
+      ['The door poster', 'In Super admin, “Door poster” prints a poster with the shop’s QR code. Customers scan it to join or to say they have arrived.'],
+      ['Partner agreements', 'Open “Partner agreement” from the menu to write and send one, and to countersign it once the shop owner has signed.'],
+    ],
+  },
+  {
+    id: 'fixes', title: 'Fixes', lead: 'Quick fixes for the most common problems.',
+    items: [
+      ['“This login has not been added yet”', 'You are signed in with an email nobody has added. Ask your shop owner to add it under Barbers, Staff logins, then sign in again.'],
+      ['The screen says “Offline”', 'The device has lost its internet connection. Check the Wi-Fi, then refresh the page.'],
+      ['Customers cannot join', 'Check the queue desk: the queue must be open today (“Open today’s queue”) and not stopped. A full queue (40 people) also stops new joins.'],
+      ['Two screens changed the same thing', 'ChairQueue only ever keeps one: if two people call or finish the same customer at once, the second screen is told it was already done. Nothing is counted twice.'],
+      ['Forgot your password', 'On any sign-in screen, tap “Forgot password” and we email you a link to choose a new one.'],
+      ['Still stuck?', 'Contact SNA Tech, who build and look after ChairQueue, at snatech.co.uk.'],
+    ],
+  },
+];
