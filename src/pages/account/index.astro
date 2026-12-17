@@ -64,6 +64,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         </ul>
       </section>
 
+      <section class="u-panel ac__loyal" data-loyal hidden aria-labelledby="loyal-title">
+        <div class="u-h"><h2 id="loyal-title">My loyalty cards</h2></div>
+        <div class="ac__cards" data-loyal-list></div>
+        <p class="u-msg" data-loyal-msg role="status" hidden></p>
+      </section>
+
       <form class="u-panel u-join__form" data-details novalidate hidden>
         <div class="u-h" style="margin-bottom:0"><h2 data-details-title>My details</h2></div>
         <p class="u-hint" data-details-why hidden>The shop uses these to know who is next and to reach you about your place in the queue. You only do this once.</p>
@@ -91,7 +97,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   import { boardView, type Board } from '../../lib/board';
   import { signInHtml, wireSignIn } from '../../lib/signin';
   import { CONNECTED, TICKET_KEY, esc, fetchBoards, pickBoard, write } from '../../lib/store';
-  import { shopName } from '../../lib/shops';
+  import { shopInfo, shopName } from '../../lib/shops';
+  import { dayLabel } from '../../lib/sales';
 
   const root = document.querySelector<HTMLElement>('[data-account]')!;
   const base = root.dataset.base!;
@@ -180,9 +187,81 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       $('[data-download]').hidden = works && !ready;
     };
 
+    // ---- loyalty cards: one per shop that runs one ----
+    const loyalEl = $('[data-loyal]'), loyalList = $('[data-loyal-list]'), loyalMsg = $('[data-loyal-msg]');
+    type Held = { card: Awaited<ReturnType<typeof api.loadCard>>; visits: Awaited<ReturnType<typeof api.loadVisits>> };
+    let held: Record<string, Held> = {};
+    const loyalShops = () => ids.filter((id) => shopInfo(id).loyalty > 0);
+    const nth = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`;
+    const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+    const paintLoyalty = () => {
+      const isCustomer = Boolean(profile) && who.role === 'none';
+      const list = loyalShops();
+      loyalEl.hidden = !isCustomer || !list.length;
+      if (loyalEl.hidden) return;
+      loyalList.innerHTML = list.map((id) => {
+        const need = shopInfo(id).loyalty;
+        const h = held[id];
+        const name = esc(shopName(id));
+        if (!h) return `<article class="ac__card" data-card="${id}"><h3>${name}</h3><p class="u-hint">Loading your card…</p></article>`;
+        if (!h.card) return `<article class="ac__card" data-card="${id}">
+            <h3>${name}</h3>
+            <p>After ${need} paid haircuts, your ${nth(need + 1)} haircut is free. Your visits are kept on the card, so you and your barber can see what you had last time.</p>
+            <button type="button" class="u-btn u-btn--primary" data-loyal-join="${id}">Join the loyalty card</button>
+          </article>`;
+        const c = h.card;
+        const full = c.stamps >= need;
+        const dots = Array.from({ length: need }, (_, i) => `<i class="${i < c.stamps ? 'is-on' : ''}" aria-hidden="true">${i < c.stamps ? '✓' : i + 1}</i>`).join('') + `<i class="ac__free${full ? ' is-on' : ''}" aria-hidden="true">Free</i>`;
+        const left = need - c.stamps;
+        const line = full ? 'Your next haircut is free.' : `${plural(left, 'more paid haircut', 'more paid haircuts')} until a free one.`;
+        const visits = h.visits.length
+          ? `<ul class="ac__visits">${h.visits.map((v) => `<li><b>${esc(dayLabel(v.day))}</b><span>${esc(v.svc)}${v.bn ? ` <small>with ${esc(v.bn)}</small>` : ''}${v.free ? ' <em>Free</em>' : ''}</span></li>`).join('')}</ul>`
+          : '<p class="u-hint">No visits yet. Your first one appears here after your cut.</p>';
+        return `<article class="ac__card${full ? ' is-full' : ''}" data-card="${id}">
+            <h3>${name}</h3>
+            <div class="ac__stamps" role="img" aria-label="${c.stamps} of ${need} stamps">${dots}</div>
+            <p><b>${Math.min(c.stamps, need)} of ${need} stamps.</b> ${line}</p>
+            <p class="u-hint">Join the queue with this account and your barber stamps your card when your cut is done.${c.free ? ` Free haircuts so far: ${c.free}.` : ''}</p>
+            <h4>My visits${c.visits ? ` (${c.visits})` : ''}</h4>
+            ${visits}
+            <button type="button" class="u-link ac__leave" data-loyal-leave="${id}">Leave this loyalty card</button>
+          </article>`;
+      }).join('');
+    };
+    const loadLoyalty = async () => {
+      held = {};
+      paintLoyalty();
+      if (loyalEl.hidden || !api.currentUid()) return;
+      const uid = api.currentUid();
+      await Promise.all(loyalShops().map(async (id) => {
+        try {
+          const card = await api.loadCard(id, uid);
+          held[id] = { card, visits: card ? await api.loadVisits(id, uid, 30) : [] };
+        } catch { held[id] = { card: null, visits: [] }; }
+      }));
+      paintLoyalty();
+    };
+    const loyalTell = (t: string) => { loyalMsg.textContent = t; loyalMsg.hidden = !t; };
+    document.addEventListener('hb-shops', () => { if (profile) loadLoyalty(); });
+    loyalEl.addEventListener('click', async (e) => {
+      const t = (e.target as HTMLElement).closest<HTMLElement>('button');
+      if (!t) return;
+      loyalTell('');
+      const join = t.dataset.loyalJoin, leave = t.dataset.loyalLeave;
+      if (join) {
+        t.setAttribute('disabled', '');
+        try { held[join] = { card: await api.joinLoyalty(join), visits: [] }; paintLoyalty(); loyalTell(`You have joined the loyalty card at ${shopName(join)}.`); }
+        catch { t.removeAttribute('disabled'); loyalTell('Could not join just now. Check your connection and try again.'); }
+      } else if (leave) {
+        if (!confirm(`Leave the loyalty card at ${shopName(leave)}? Your stamps and your visit history there are removed. This cannot be undone.`)) return;
+        try { await api.leaveLoyalty(leave); held[leave] = { card: null, visits: [] }; paintLoyalty(); loyalTell('Your loyalty card and its visits were removed.'); }
+        catch { loyalTell('Could not remove it just now. Check your connection and try again.'); }
+      }
+    });
+
     api.onAccount(async (a) => {
       out.hidden = Boolean(a);
-      hello.hidden = staffEl.hidden = form.hidden = next.hidden = tools.hidden = true;
+      hello.hidden = staffEl.hidden = form.hidden = next.hidden = tools.hidden = loyalEl.hidden = true;
       justSaved = false;
       tell('');
       if (!a) { status.hidden = false; status.textContent = 'Sign in to see your account.'; return; }
@@ -196,6 +275,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       render();
       status.hidden = true; // the confirmation just below says it, once
       refreshShops();
+      loadLoyalty();
     });
 
     form.addEventListener('submit', async (e) => {
@@ -211,6 +291,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         justSaved = true;
         tell(first ? 'Saved. You can now join a queue.' : 'Saved. Your details are up to date.', true);
         render();
+        if (first) loadLoyalty();
         // Say it where it cannot be missed: the top of the page, with what to do next.
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } catch { tell('Could not save. Check your connection and try again.'); }
@@ -279,7 +360,26 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .ac__wait { display: flex; align-items: baseline; gap: .25rem; flex: none; }
   .ac__wait b { font-size: 1.6rem; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .ac__wait small { margin: 0; font-weight: 700; }
-  @media (max-width: 359px) { .ac__steps { grid-template-columns: 1fr; } }
+  /* Loyalty card: a row of stamps, the free one last, then the customer's visits. */
+  .ac__loyal { display: grid; gap: .8rem; }
+  .ac__cards { display: grid; gap: .8rem; }
+  .ac__card { display: grid; gap: .6rem; padding: .95rem; border-radius: 18px; border: 2px solid transparent; background: linear-gradient(var(--s1), var(--s1)) padding-box, var(--grad) border-box; }
+  .ac__card h3 { margin: 0; font: 800 1.15rem/1.15 var(--display); letter-spacing: -.025em; }
+  .ac__card h4 { margin: .3rem 0 0; font-size: .9rem; }
+  .ac__card p { margin: 0; }
+  .ac__card > .u-btn { justify-self: start; }
+  .ac__stamps { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .ac__stamps i { display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 50%; border: 2px dashed rgb(var(--tint) / .25); color: var(--muted); font: 800 .85rem/1 var(--display); font-style: normal; }
+  .ac__stamps i.is-on { border: 0; background: var(--grad); color: #fff; }
+  .ac__stamps i.ac__free { width: auto; padding: 0 .7rem; border-radius: 999px; border-style: solid; border-color: rgb(var(--ok-c) / .5); color: rgb(var(--ok-c)); }
+  .ac__stamps i.ac__free.is-on { background: rgb(var(--ok-c)); color: #fff; }
+  .ac__card.is-full { box-shadow: 0 0 0 3px rgb(var(--ok-c) / .25); }
+  .ac__visits { display: grid; gap: .35rem; padding: 0; margin: 0; list-style: none; max-height: 16rem; overflow-y: auto; }
+  .ac__visits li { display: grid; grid-template-columns: 7.5rem 1fr; gap: .6rem; padding: .45rem .6rem; border-radius: 10px; background: rgb(var(--tint) / .05); font-size: .9rem; }
+  .ac__visits small { color: var(--muted); }
+  .ac__visits em { font-style: normal; font-weight: 800; font-size: .75rem; color: rgb(var(--ok-c)); }
+  .ac__leave { justify-self: start; font-size: .85rem; color: var(--muted); }
+  @media (max-width: 359px) { .ac__steps { grid-template-columns: 1fr; } .ac__visits li { grid-template-columns: 1fr; gap: .1rem; } }
 
   /* Laptop: the "you are signed in" banner across the top; then the barber shops (or the staff
      links) on the left and your details and data on the right. Before that, signing in and
@@ -292,7 +392,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     .ac__hello { grid-template-columns: auto minmax(0, 1fr) minmax(0, 30rem); padding: 1.4rem 1.6rem; }
     .ac__hello h2 { font-size: 1.75rem; }
     .ac__steps { grid-column: 3; }
-    .ac .u-phone:has(> :is([data-next], [data-staff]):not([hidden])) > :is([data-next], [data-staff]) { grid-column: 1; grid-row: span 2; }
+    .ac .u-phone:has(> :is([data-next], [data-staff]):not([hidden])) > :is([data-next], [data-staff], [data-loyal]) { grid-column: 1; grid-row: span 2; }
     .ac .u-phone:has(> :is([data-next], [data-staff]):not([hidden])) > :is([data-details], [data-tools]) { grid-column: 2; width: auto; justify-self: stretch; }
     .ac__shops li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 1.2rem; padding: 1rem 1.1rem; }
     .ac__shop-top { justify-content: flex-start; gap: 1.2rem; }

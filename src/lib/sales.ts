@@ -4,7 +4,8 @@
 import { barberLabel, serving, QueueError, type Board } from './board.ts';
 
 export type PayMethod = 'cash' | 'online' | 'none';
-export type SaleInput = { svc: string; price: number; pay: PayMethod; disc?: number }; // disc: member discount given, in percent
+// disc: member discount given, in percent. free: a free haircut from the shop's loyalty card.
+export type SaleInput = { svc: string; price: number; pay: PayMethod; disc?: number; free?: true };
 export type Sale = {
   id: string;
   shop: string;
@@ -19,6 +20,7 @@ export type Sale = {
   price: number;     // pence
   pay: PayMethod;
   disc?: number;     // member discount given on this sale, in percent
+  free?: true;       // a free haircut earned on the customer's loyalty card
   wait: number;      // minutes waited in the shop before the chair
   mins: number;      // minutes in the chair
   by?: string;       // the sign-in that recorded it
@@ -82,7 +84,7 @@ export function saleFor(b: Board, shop: string, barberId: string, now: number, i
 export function cleanInput(input: SaleInput): SaleInput {
   const pay: PayMethod = input.pay === 'cash' || input.pay === 'online' ? input.pay : 'none';
   const disc = pay === 'none' ? 0 : int(input.disc, 0, 50, 0);
-  return { svc: String(input.svc || 'Haircut').trim().slice(0, 80), price: pay === 'none' ? 0 : int(input.price, 0, 100_000, 0), pay, ...(disc ? { disc } : {}) };
+  return { svc: String(input.svc || 'Haircut').trim().slice(0, 80), price: pay === 'none' ? 0 : int(input.price, 0, 100_000, 0), pay, ...(disc ? { disc } : {}), ...(input.free === true ? { free: true as const } : {}) };
 }
 export function cleanSale(raw: unknown, id: string): Sale | null {
   const r = (raw && typeof raw === 'object' ? raw : null) as Record<string, unknown> | null;
@@ -90,7 +92,7 @@ export function cleanSale(raw: unknown, id: string): Sale | null {
   const sale: Sale = {
     id, shop: String(r.shop ?? ''), day: r.day.slice(0, 10), at: int(r.at, 0, 9e15, 0), b: r.b, bn: String(r.bn ?? '').slice(0, 30), chair: int(r.chair, 1, 30, 1),
     n: int(r.n, 1, 9999, 1), src: r.src === 'web' || r.src === 'qr' ? r.src : 'desk',
-    ...cleanInput({ svc: String(r.svc ?? ''), price: Number(r.price), pay: r.pay as PayMethod, disc: Number(r.disc) }),
+    ...cleanInput({ svc: String(r.svc ?? ''), price: Number(r.price), pay: r.pay as PayMethod, disc: Number(r.disc), ...(r.free === true ? { free: true as const } : {}) }),
     wait: int(r.wait, 0, 600, 0), mins: int(r.mins, 0, 600, 0),
   };
   if (typeof r.by === 'string') sale.by = r.by;
@@ -168,12 +170,12 @@ export function summarize(sales: Sale[], rules: Record<string, PayRules>): Repor
 const csvCell = (v: unknown) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 // A spreadsheet of every sale in the list, one row each, for the accountant.
 export function toCsv(sales: Sale[], rules: Record<string, PayRules>, shopName: (id: string) => string): string {
-  const head = ['Date', 'Time', 'Shop', 'Ticket', 'Barber', 'Chair', 'Service', 'Price', 'Paid by', 'Barber %', 'Barber share', 'Shop share', 'Waited (min)', 'In chair (min)', 'Joined', 'Cancelled', 'Reason', 'Member discount %'];
+  const head = ['Date', 'Time', 'Shop', 'Ticket', 'Barber', 'Chair', 'Service', 'Price', 'Paid by', 'Barber %', 'Barber share', 'Shop share', 'Waited (min)', 'In chair (min)', 'Joined', 'Cancelled', 'Reason', 'Member discount %', 'Loyalty free cut'];
   const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' });
   const lines = [...sales].sort((x, y) => x.at - y.at).map((s) => {
     const pct = pctFor(rules[s.shop], s.b, s.day), share = shareOf(s.price, pct);
     return [s.day, time.format(s.at), shopName(s.shop), s.n, s.bn, s.chair, s.svc, (s.price / 100).toFixed(2), s.pay === 'none' ? 'no charge' : s.pay, pct ?? '', (share / 100).toFixed(2), ((s.price - share) / 100).toFixed(2),
-      s.wait, s.mins, s.src === 'desk' ? 'walk-in' : s.src === 'qr' ? 'door code' : 'online', s.void ? 'yes' : '', s.void?.why ?? '', s.disc ?? ''].map(csvCell).join(',');
+      s.wait, s.mins, s.src === 'desk' ? 'walk-in' : s.src === 'qr' ? 'door code' : 'online', s.void ? 'yes' : '', s.void?.why ?? '', s.disc ?? '', s.free ? 'yes' : ''].map(csvCell).join(',');
   });
   return [head.join(','), ...lines].join('\r\n');
 }

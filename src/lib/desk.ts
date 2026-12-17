@@ -24,6 +24,7 @@ export function createDesk(shops: string[], onChange: () => void) {
   const names: Record<string, cloud.Names> = {};
   const noNames = new Set<string>(); // shops whose names could not be read yet
   const ready = new Set<string>();   // shops whose real queue has arrived since signing in
+  let lastCard: cloud.LoyaltyCard | null = null; // the loyalty card as the last finished cut left it
   const stamp = () => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(new Date());
   const say = (s: string) => { status = s; onChange(); };
   const explain = (e: unknown) => e instanceof QueueError ? SAY[e.code] ?? 'That could not be done.'
@@ -67,7 +68,7 @@ export function createDesk(shops: string[], onChange: () => void) {
       mine = who.staff;
       // Once a day, the owner's desk clears out customer details that are past the 24-month limit.
       if (role === 'owner' && read<string>('hb-retention-day') !== londonDay(Date.now())) {
-        cloud.removeExpiredCustomers().then(() => write('hb-retention-day', londonDay(Date.now())), () => { /* tried again next time */ });
+        Promise.all([cloud.removeExpiredCustomers(), cloud.removeExpiredCards(shops)]).then(() => write('hb-retention-day', londonDay(Date.now())), () => { /* tried again next time */ });
       }
       if (announce && role === 'new') status = 'Signed in. The first change you save makes this login the owner.';
       if (announce && role === 'none') status = 'This login has not been added to the shop yet. Ask the owner to add it on the queue desk.';
@@ -127,14 +128,18 @@ export function createDesk(shops: string[], onChange: () => void) {
       }
     },
     // Finishes the cut in a barber's chair and writes down what was sold and how it was paid.
-    async finishSale(shop: string, barberId: string, input: SaleInput, member?: { uid: string; pct: number }): Promise<Sale | null> {
+    // `loyal` is the customer's account, when the visit may go on their loyalty card here.
+    // `card` afterwards is their card as it now stands, or null if they do not hold one.
+    async finishSale(shop: string, barberId: string, input: SaleInput, member?: { uid: string; pct: number }, loyal?: { uid: string; need: number }): Promise<Sale | null> {
+      lastCard = null;
       try {
         let sale: Sale;
         if (email) {
           say('Saving…');
-          const r = await cloud.finishSale(shop, (b, now) => { const cur = expire(b, now); return { board: finish(cur, barberId, now), sale: saleFor(cur, shop, barberId, now, input) }; }, member);
+          const r = await cloud.finishSale(shop, (b, now) => { const cur = expire(b, now); return { board: finish(cur, barberId, now), sale: saleFor(cur, shop, barberId, now, input) }; }, member, loyal);
           boards[shop] = r.board;
           sale = r.sale;
+          lastCard = r.card;
           say(`Live for everyone ✓ ${stamp()}`);
         } else if (email === null) {
           say('Sign in first.');
@@ -157,6 +162,20 @@ export function createDesk(shops: string[], onChange: () => void) {
     async memberUsed(shop: string, uid: string): Promise<boolean> {
       if (!email) return true;
       try { return await cloud.memberUsed(shop, uid); } catch { return true; }
+    },
+    // The loyalty card of a customer in the queue, with their latest visits, or null if they
+    // have not joined (or it cannot be read just now). Signed-in staff only.
+    async loyalty(shop: string, uid: string): Promise<{ card: cloud.LoyaltyCard; visits: cloud.Visit[] } | null> {
+      if (!email) return null;
+      try {
+        const card = await cloud.loadCard(shop, uid);
+        return card ? { card, visits: await cloud.loadVisits(shop, uid, 3).catch(() => []) } : null;
+      } catch { return null; }
+    },
+    lastCard: () => lastCard,
+    // A correction of what the customer had also corrects their visit history.
+    fixVisit(shop: string, uid: string, saleId: string, svc: string) {
+      if (email) cloud.changeVisit(shop, uid, saleId, svc).catch(() => { /* the sale itself is corrected */ });
     },
     // Corrects a sale that was just recorded. The first version is kept on the record.
     async fixSale(sale: Sale, input: SaleInput): Promise<Sale | null> {

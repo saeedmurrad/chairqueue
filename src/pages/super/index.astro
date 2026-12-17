@@ -54,6 +54,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                 <label class="u-field">Map link for directions (optional) <input class="u-input" name="directionsUrl" type="url" maxlength="300" placeholder="Leave empty to use the address" /></label>
                 <label class="u-field">Member discount on a customer’s first visit, in percent (0 for none) <input class="u-input" name="offer" type="number" min="0" max="50" step="1" inputmode="numeric" /></label>
                 <p class="u-hint">The shop gives this discount at the till. ChairQueue shows it to members and records each time it is used, once per customer.</p>
+                <label class="u-field">Loyalty card: paid haircuts for a free one (0 for no loyalty card) <input class="u-input" name="loyalty" type="number" min="0" max="20" step="1" inputmode="numeric" /></label>
+                <p class="u-hint">For example 6: after 6 paid haircuts, the 7th is free. Customers join on their account page; the barber sees the card when finishing a cut, and every visit goes on the customer’s history.</p>
                 <label class="u-field">Haircut try-on at this shop <select class="u-input" name="tryOn"><option value="0">Off</option><option value="1">On</option></select></label>
                 <label class="u-field">Haircut try-on: most pictures this shop can make in a month (0 for the usual limit of 100) <input class="u-input" name="tryCap" type="number" min="0" max="5000" step="1" inputmode="numeric" /></label>
                 <p class="u-hint">Each member gets 3 free previews in total, across all shops, and is then told more previews are a paid feature. Each picture costs you about $0.08 at the picture service. When the shop reaches its monthly limit, try-on stops there until next month. <span data-try-usage></span></p>
@@ -177,11 +179,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       e.preventDefault();
       const msg = $('[data-msg]', form);
       const f = new FormData(form);
-      const d = { name: String(f.get('name') ?? '').trim(), place: String(f.get('place') ?? '').trim(), phone: String(f.get('phone') ?? '').trim(), hours: String(f.get('hours') ?? '').trim(), directionsUrl: String(f.get('directionsUrl') ?? '').trim(), offer: Math.round(Number(f.get('offer') ?? 0)) || 0, tryOn: Math.round(Number(f.get('tryOn') ?? 0)) || 0, tryCap: Math.round(Number(f.get('tryCap') ?? 0)) || 0 };
+      const d = { name: String(f.get('name') ?? '').trim(), place: String(f.get('place') ?? '').trim(), phone: String(f.get('phone') ?? '').trim(), hours: String(f.get('hours') ?? '').trim(), directionsUrl: String(f.get('directionsUrl') ?? '').trim(), offer: Math.round(Number(f.get('offer') ?? 0)) || 0, tryOn: Math.round(Number(f.get('tryOn') ?? 0)) || 0, tryCap: Math.round(Number(f.get('tryCap') ?? 0)) || 0, loyalty: Math.round(Number(f.get('loyalty') ?? 0)) || 0 };
       const tell = (t: string) => { msg.textContent = t; msg.hidden = !t; };
       if (!d.name) return tell('The shop needs a name.');
       if (d.directionsUrl && !/^https:\/\//.test(d.directionsUrl)) return tell('The map link must start with https://');
       if (d.offer < 0 || d.offer > 50) return tell('The member discount must be between 0 and 50 percent.');
+      if (d.loyalty !== 0 && (d.loyalty < 2 || d.loyalty > 20)) return tell('The loyalty card needs between 2 and 20 haircuts, or 0 for none.');
       if (d.tryCap < 0 || d.tryCap > 5000) return tell('The monthly limit must be between 0 and 5000 pictures.');
       tell('Saving…');
       try { await api.saveShopDetails(id, d); rememberShop(id, d); tell('Saved. The website, the customer page and the shop TV now show these details.'); }

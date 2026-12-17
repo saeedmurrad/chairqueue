@@ -28,6 +28,7 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
         <a class="u-banner u-banner--link" data-elsewhere hidden></a>
         <a class="u-banner u-banner--link u-banner--tip" data-suggest hidden></a>
         <p class="u-offer" data-offer hidden></p>
+        <a class="u-offer u-offer--link" data-loyal href={`${base}/account/?shop=${shop.id}`} hidden></a>
         <a class="u-banner u-banner--link u-banner--tip u-tryon" data-tryon-link data-s-show={`${shop.id}:tryOn`} href={`${base}/try/${shop.id}/`} hidden><b>New: try a haircut on your own photo</b><span>See the cut before the chair. Members get 3 free previews.</span></a>
         <p class="u-banner u-banner--note" data-live="note" hidden></p>
         <div data-ticket aria-live="polite" hidden></div>
@@ -187,6 +188,7 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
   let editing = false;
   let acctKnown = false;
   let usedOffer: boolean | null = null; // whether this member has already had their first-visit discount here
+  let loyalCard: import('../../lib/cloud').LoyaltyCard | null | undefined; // undefined while unknown
   let watching = false;
   const pick = (k: string) => pickBoard(k, cloud[k]);
   // This page shows a ticket for its own shop only. One held at another shop gets a link instead.
@@ -422,6 +424,13 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
     offerEl.hidden = !offer || usedOffer === true;
     say(offerEl, !offer ? '' : !acct ? `Members get ${offer}% off their first visit here. Sign in when you join the queue.`
       : t.id ? `You get ${offer}% off this visit as a new member. Your barber will take it off at the till.` : `You get ${offer}% off your first visit here as a member.`);
+    // The shop's loyalty card: what it gives, or how far along this customer's card is.
+    const need = shopInfo(shop).loyalty;
+    const loyalEl = $('[data-loyal]');
+    loyalEl.hidden = !need || (Boolean(acct) && loyalCard === undefined);
+    say(loyalEl, !need ? '' : loyalCard
+      ? (loyalCard.stamps >= need ? 'Your loyalty card is full: your next haircut here is free. →' : `Your loyalty card: ${loyalCard.stamps} of ${need} stamps. After ${need}, a haircut is free. →`)
+      : `Loyalty card: after ${need} paid haircuts, the next one is free. Join it on your account →`);
     say(lineSum, pending ? '' : t.sum || (view.waiting ? `${view.waiting} waiting` : 'Nobody waiting'));
     say(lineNote, t.lineNote || 'Only people in the shop are called, in number order.');
 
@@ -497,7 +506,7 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
       a.onAccount(async (x) => {
         acct = x; acctKnown = true; profile = null; profileKnown = !x; editing = false;
         showStep();
-        if (x) { try { profile = await a.loadProfile(); if (profile) profile = await a.noteSeen(profile).catch(() => profile); } catch { /* treated as not filled in yet */ } if (acct?.uid === x.uid) { profileKnown = true; adopt(); } usedOffer = await a.memberUsed(shop, x.uid).catch(() => null); } else usedOffer = null;
+        if (x) { try { profile = await a.loadProfile(); if (profile) profile = await a.noteSeen(profile).catch(() => profile); } catch { /* treated as not filled in yet */ } if (acct?.uid === x.uid) { profileKnown = true; adopt(); } usedOffer = await a.memberUsed(shop, x.uid).catch(() => null); loyalCard = shopInfo(shop).loyalty ? await a.loadCard(shop, x.uid).catch(() => null) : null; } else { usedOffer = null; loyalCard = undefined; }
         showStep();
         render();
       });
