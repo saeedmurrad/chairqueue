@@ -1,0 +1,78 @@
+---
+// One shop on the Super admin screen: how it is doing, its links, its onboarding steps (partner
+// agreement, shop owner login, going live) and the super admin's switches for it (which
+// features it has, its offers). Also used, with the id `__shop__`, as the template for shops
+// added since the site was last built.
+import { websiteOf, type Shop } from '../data/site';
+interface Props { shop: Shop }
+const { shop: s } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<article class="u-panel u-sshop" data-shop={s.id} data-accent={s.id}>
+  <header class="u-sshop__head">
+    <div><h2 data-s={`${s.id}:name`}>{s.name}</h2><p class="u-hint" data-s={`${s.id}:place`}>{s.place}</p></div>
+    <span class="u-sshop__chips"><span class="u-chip" data-status-chip hidden></span><span class="u-chip" data-state>Checking…</span></span>
+  </header>
+
+  <!-- Onboarding: shown until the shop is live with its owner's login made. -->
+  <section class="u-sshop__onb" data-onboard hidden aria-label="Getting this shop started">
+    <h3>Getting started</h3>
+    <ol class="u-sshop__steps">
+      <li data-step="agree"><b>1. Partner agreement</b><span data-step-text>Checking…</span><span class="u-sshop__acts" data-step-acts></span></li>
+      <li data-step="owner"><b>2. Shop owner login</b><span data-step-text>After the agreement is signed by both.</span><span class="u-sshop__acts" data-step-acts></span></li>
+      <li data-step="features"><b>3. Features and offers</b><span data-step-text>Choose them under “Features, offers and details” below.</span></li>
+      <li data-step="live"><b>4. Go live</b><span data-step-text>Customers can join this shop’s queue once it is live.</span><span class="u-sshop__acts" data-step-acts></span></li>
+    </ol>
+    <p class="u-hint" data-unbuilt hidden>This shop’s own pages (customer page, shop TV, door poster) go online at the next site update, within the hour.</p>
+  </section>
+
+  <dl class="u-today u-today--3" data-live>
+    <div><small>In the shop</small><b data-n="shop">–</b></div>
+    <div><small>On the way</small><b data-n="way">–</b></div>
+    <div><small>Walk-in wait</small><b data-n="wait">–</b></div>
+  </dl>
+  <dl class="u-today" data-money>
+    <div><small>Cuts today</small><b data-m="cuts">–</b></div>
+    <div><small>Taken</small><b data-m="total">–</b></div>
+    <div><small>Cash</small><b data-m="cash">–</b></div>
+    <div><small>Online</small><b data-m="online">–</b></div>
+  </dl>
+  <p class="u-hint" data-owners></p>
+  <div class="u-links">
+    <a class="u-btn u-btn--primary" href={`${base}/admin/live/?shop=${s.id}`}>Queue and barbers</a>
+    <a class="u-btn" href={`${base}/admin/reports/?shop=${s.id}`}>Takings</a>
+    <a class="u-btn" href={websiteOf(s, base)} data-website>Website</a>
+    <a class="u-btn" href={`${base}/queue/${s.id}/`}>Customer page</a>
+    <a class="u-btn" href={`${base}/board/${s.id}/`}>Shop TV</a>
+    <a class="u-btn" href={`${base}/poster/${s.id}/`}>Door poster</a>
+  </div>
+  <details class="u-sshop__edit">
+    <summary>Features, offers and details</summary>
+    <form class="u-join__form" data-details={s.id} novalidate>
+      <fieldset class="u-sshop__set">
+        <legend>Features this shop has</legend>
+        <label class="u-field">Shop status <select class="u-input" name="status"><option value="setup">Being set up (customers cannot join yet)</option><option value="live">Live</option><option value="paused">Paused (hidden from customers, no online queue)</option></select></label>
+        <label class="u-field">Online queue (customers take a number from their phone) <select class="u-input" name="queue"><option value="1">On</option><option value="0">Off: walk-ins at the desk only</option></select></label>
+        <label class="u-field">Member discount on a customer’s first visit, in percent (0 for none) <input class="u-input" name="offer" type="number" min="0" max="50" step="1" inputmode="numeric" /></label>
+        <p class="u-hint">The shop gives this discount at the till. ChairQueue shows it to members and records each time it is used, once per customer.</p>
+        <label class="u-field">Loyalty card: paid haircuts for a free one (0 for no loyalty card) <input class="u-input" name="loyalty" type="number" min="0" max="20" step="1" inputmode="numeric" /></label>
+        <p class="u-hint">For example 6: after 6 paid haircuts, the 7th is free. Customers join on their account page; the barber sees the card when finishing a cut, and every visit goes on the customer’s history.</p>
+        <label class="u-field">Haircut try-on at this shop <select class="u-input" name="tryOn"><option value="0">Off</option><option value="1">On</option></select></label>
+        <label class="u-field">Haircut try-on: most pictures this shop can make in a month (0 for the usual limit of 100) <input class="u-input" name="tryCap" type="number" min="0" max="5000" step="1" inputmode="numeric" /></label>
+        <p class="u-hint">Each member gets 3 free previews in total, across all shops, and is then told more previews are a paid feature. Each picture costs you about $0.08 at the picture service. When the shop reaches its monthly limit, try-on stops there until next month. <span data-try-usage></span></p>
+      </fieldset>
+      <fieldset class="u-sshop__set">
+        <legend>Shop details customers see</legend>
+        <label class="u-field">Shop name <input class="u-input" name="name" maxlength="40" required /></label>
+        <label class="u-field">Area (e.g. Hampton Vale) <input class="u-input" name="area" maxlength="40" /></label>
+        <label class="u-field">Address <input class="u-input" name="place" maxlength="160" /></label>
+        <label class="u-field">Phone <input class="u-input" name="phone" type="tel" maxlength="24" /></label>
+        <label class="u-field">Opening hours <input class="u-input" name="hours" maxlength="200" placeholder="e.g. Mon to Sat 9am to 6pm, Sun 10am to 4pm" /></label>
+        <label class="u-field">Map link for directions (optional) <input class="u-input" name="directionsUrl" type="url" maxlength="300" placeholder="Leave empty to use the address" /></label>
+        <label class="u-field">The shop’s own website (optional) <input class="u-input" name="website" type="url" maxlength="200" placeholder="Leave empty to use its ChairQueue page" /></label>
+      </fieldset>
+      <p class="u-msg" data-msg role="status" hidden></p>
+      <button type="submit" class="u-btn u-btn--primary">Save this shop</button>
+    </form>
+  </details>
+</article>

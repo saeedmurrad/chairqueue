@@ -1,15 +1,18 @@
 ---
-// The owner's panel (the super admin): all the shops on one screen. How each shop is doing
-// right now, today's takings, the links for each shop, and each shop's own details (name,
-// address, phone, opening hours), which the owner can change here. Only the owner's login opens it.
+// The Super admin screen (SNA Tech, who owns ChairQueue): every shop on one screen. How each
+// shop is doing right now, today's takings and its links; adding a new shop; each shop's
+// onboarding (partner agreement, then its shop owner login, then going live); and the super
+// admin's switches for each shop: which features it has and which offers it gives.
+// Only the super admin's login opens it, and the database rules allow these changes to no one else.
 import '../../styles/ui.css';
 import Base from '../../layouts/Base.astro';
+import SuperShop from '../../components/SuperShop.astro';
 import StaffMenu from '../../components/StaffMenu.astro';
-import { shops, websiteOf } from '../../data/site';
+import { shops } from '../../data/site';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-<Base noindex title="ChairQueue: super admin panel" description="Every shop on one screen, for the super admin." themeColor="#f5f4f0">
-  <main id="main" class="ui is-out" data-super data-base={base} data-shops={JSON.stringify(shops.map((s) => ({ id: s.id, path: s.path, area: s.area })))}>
+<Base noindex title="ChairQueue: Super admin" description="Every shop on one screen, for the super admin." themeColor="#f5f4f0">
+  <main id="main" class="ui is-out" data-super data-base={base} data-shops={JSON.stringify(shops.map((s) => s.id))}>
     <header class="u-top">
       <a class="u-brand" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" /><span><b>ChairQueue</b><small>Super admin</small></span></a>
       <div class="u-top__right"><nav class="u-nav u-nav--always" aria-label="Sections"><a href={`${base}/agreement/`}>Agreements</a></nav><span class="u-hint" data-who></span><StaffMenu current="super" /></div>
@@ -20,53 +23,26 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <section class="u-acct" data-account aria-label="Your account"></section>
 
       <div class="u-super" data-body hidden>
-        {shops.map((s) => (
-          <article class="u-panel u-sshop" data-shop={s.id} data-accent={s.id}>
-            <header class="u-sshop__head">
-              <div><h2 data-s={`${s.id}:name`}>{s.name}</h2><p class="u-hint" data-s={`${s.id}:place`}>{s.place}</p></div>
-              <span class="u-chip" data-state>Checking…</span>
-            </header>
-            <dl class="u-today u-today--3" data-live>
-              <div><small>In the shop</small><b data-n="shop">–</b></div>
-              <div><small>On the way</small><b data-n="way">–</b></div>
-              <div><small>Walk-in wait</small><b data-n="wait">–</b></div>
-            </dl>
-            <dl class="u-today" data-money>
-              <div><small>Cuts today</small><b data-m="cuts">–</b></div>
-              <div><small>Taken</small><b data-m="total">–</b></div>
-              <div><small>Cash</small><b data-m="cash">–</b></div>
-              <div><small>Online</small><b data-m="online">–</b></div>
-            </dl>
-            <div class="u-links">
-              <a class="u-btn u-btn--primary" href={`${base}/admin/live/?shop=${s.id}`}>Queue and barbers</a>
-              <a class="u-btn" href={`${base}/admin/reports/?shop=${s.id}`}>Takings</a>
-              <a class="u-btn" href={websiteOf(s, base)}>Website</a>
-              <a class="u-btn" href={`${base}/queue/${s.id}/`}>Customer page</a>
-              <a class="u-btn" href={`${base}/board/${s.id}/`}>Shop TV</a>
-              <a class="u-btn" href={`${base}/poster/${s.id}/`}>Door poster</a>
-            </div>
-            <details class="u-sshop__edit">
-              <summary>Change this shop’s name, address and hours</summary>
-              <form class="u-join__form" data-details={s.id} novalidate>
-                <label class="u-field">Shop name <input class="u-input" name="name" maxlength="40" required /></label>
-                <label class="u-field">Address <input class="u-input" name="place" maxlength="160" /></label>
-                <label class="u-field">Phone <input class="u-input" name="phone" type="tel" maxlength="24" /></label>
-                <label class="u-field">Opening hours <input class="u-input" name="hours" maxlength="200" placeholder="e.g. Mon to Sat 9am to 6pm, Sun 10am to 4pm" /></label>
-                <label class="u-field">Map link for directions (optional) <input class="u-input" name="directionsUrl" type="url" maxlength="300" placeholder="Leave empty to use the address" /></label>
-                <label class="u-field">Member discount on a customer’s first visit, in percent (0 for none) <input class="u-input" name="offer" type="number" min="0" max="50" step="1" inputmode="numeric" /></label>
-                <p class="u-hint">The shop gives this discount at the till. ChairQueue shows it to members and records each time it is used, once per customer.</p>
-                <label class="u-field">Loyalty card: paid haircuts for a free one (0 for no loyalty card) <input class="u-input" name="loyalty" type="number" min="0" max="20" step="1" inputmode="numeric" /></label>
-                <p class="u-hint">For example 6: after 6 paid haircuts, the 7th is free. Customers join on their account page; the barber sees the card when finishing a cut, and every visit goes on the customer’s history.</p>
-                <label class="u-field">Haircut try-on at this shop <select class="u-input" name="tryOn"><option value="0">Off</option><option value="1">On</option></select></label>
-                <label class="u-field">Haircut try-on: most pictures this shop can make in a month (0 for the usual limit of 100) <input class="u-input" name="tryCap" type="number" min="0" max="5000" step="1" inputmode="numeric" /></label>
-                <p class="u-hint">Each member gets 3 free previews in total, across all shops, and is then told more previews are a paid feature. Each picture costs you about $0.08 at the picture service. When the shop reaches its monthly limit, try-on stops there until next month. <span data-try-usage></span></p>
-                <p class="u-msg" data-msg role="status" hidden></p>
-                <button type="submit" class="u-btn u-btn--primary">Save this shop’s details</button>
-              </form>
-            </details>
-          </article>
-        ))}
-        <p class="u-hint u-super__foot">To add a shop owner login, a barber or a front-desk login, open “Queue and barbers” for that shop and go to Barbers. Prices are changed on the <a class="u-link" href={`${base}/admin/`}>prices page</a>.</p>
+        <details class="u-panel u-sshop u-sshop--new" data-new-shop>
+          <summary><h2>Add a new shop</h2><span class="u-btn u-btn--sm" aria-hidden="true">Open</span></summary>
+          <p class="u-hint">Step 1 of getting a new partner on ChairQueue. Add the shop here; it starts as “being set up”, so customers cannot join it yet. Then send its owner the partner agreement. Once they have signed and you have countersigned, make them the shop owner here, choose the shop’s features and offers, and make it live. The shop owner then adds their own barbers.</p>
+          <form class="u-join__form" data-add-shop novalidate>
+            <label class="u-field">Shop name <input class="u-input" name="name" maxlength="40" required placeholder="e.g. Kings Barbers" /></label>
+            <label class="u-field">Area <input class="u-input" name="area" maxlength="40" placeholder="e.g. Orton" /></label>
+            <label class="u-field">Web address <span class="u-sshop__id"><span>chairqueue.com/queue/</span><input class="u-input" name="id" maxlength="30" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="kings-orton" required /></span></label>
+            <p class="u-hint">Lower-case letters, numbers and dashes. It goes on the shop’s door poster and QR code, so it cannot be changed later.</p>
+            <label class="u-field">Address <input class="u-input" name="place" maxlength="160" /></label>
+            <label class="u-field">Phone <input class="u-input" name="phone" type="tel" maxlength="24" /></label>
+            <label class="u-field">Opening hours <input class="u-input" name="hours" maxlength="200" placeholder="e.g. Mon to Sat 9am to 6pm, Sun 10am to 4pm" /></label>
+            <p class="u-msg" data-add-msg role="status" hidden></p>
+            <button type="submit" class="u-btn u-btn--primary">Add this shop</button>
+          </form>
+        </details>
+        <div class="u-super__shops" data-cards>
+          {shops.map((s) => <SuperShop shop={s} />)}
+        </div>
+        <template data-card-tpl><SuperShop shop={{ ...shops[0], id: '__shop__', path: '__shop__', name: 'New shop', place: '', website: '/queue/__shop__/' }} /></template>
+        <p class="u-hint u-super__foot">A shop owner adds their own barbers and front-desk logins under “Queue and barbers”, then Barbers. Prices are changed on the <a class="u-link" href={`${base}/admin/`}>prices page</a>.</p>
       </div>
     </div>
   </main>
@@ -77,36 +53,112 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   import { CONNECTED, esc } from '../../lib/store';
   import { money } from '../../lib/sales';
   import { signInHtml, wireSignIn } from '../../lib/signin';
-  import { shopInfo, rememberShop } from '../../lib/shops';
+  import { shopInfo, rememberShop, knownShopIds, paintShops, type ShopInfo } from '../../lib/shops';
   import { PICTURE_USD } from '../../lib/tryon';
   import { mountGuide } from '../../lib/guide';
+  import type { Agreement, StaffInfo } from '../../lib/cloud';
   mountGuide();
 
   const root = document.querySelector<HTMLElement>('[data-super]')!;
-  const shops = JSON.parse(root.dataset.shops!) as { id: string; path: string; area: string }[];
+  const base = root.dataset.base ?? '';
+  const ids = JSON.parse(root.dataset.shops!) as string[];
   const $ = <T extends HTMLElement>(sel: string, at: ParentNode = root) => at.querySelector<T>(sel)!;
-  const status = $('[data-status]'), account = $('[data-account]'), body = $('[data-body]');
-  const card = (id: string) => $(`[data-shop="${id}"]`);
+  const status = $('[data-status]'), account = $('[data-account]'), body = $('[data-body]'), cards = $('[data-cards]');
+  const tpl = $<HTMLTemplateElement>('[data-card-tpl]');
+  const card = (id: string) => cards.querySelector<HTMLElement>(`[data-shop="${id}"]`)!;
   const say = (el: Element, t: string) => { if (el.textContent !== t) el.textContent = t; };
+  const when = (ms: number) => (ms ? new Date(ms).toLocaleDateString('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'long', year: 'numeric' }) : '');
   wireSignIn(account, { formId: 'su-signin' });
 
-  // Each shop's details form shows what customers see now.
-  const fillForms = () => shops.forEach((s) => {
-    const form = $<HTMLFormElement>(`[data-details="${s.id}"]`);
-    if (form.contains(document.activeElement)) return;
-    const i = shopInfo(s.id) as unknown as Record<string, string | number>;
-    form.querySelectorAll<HTMLInputElement>('input').forEach((el) => { el.value = String(i[el.name] ?? ''); });
-    form.querySelector<HTMLSelectElement>('select[name=tryOn]')!.value = i.tryOn ? '1' : '0';
-  });
+  // Shops added since this copy of the site was built get a card made from the template.
+  // Their own pages (customer page, shop TV) appear at the next site update.
+  let onNewCard: (id: string) => void = () => {};
+  const addCards = () => {
+    for (const id of knownShopIds()) {
+      if (card(id)) continue;
+      const box = document.createElement('div');
+      box.innerHTML = tpl.innerHTML.replaceAll('__shop__', id);
+      const el = box.firstElementChild as HTMLElement;
+      el.dataset.unbuilt = '1';
+      cards.append(el);
+      ids.push(id);
+      paintShops(el);
+      onNewCard(id);
+    }
+  };
+
+  // Each shop's form shows what customers see now, and the switches as they are.
+  const fillForms = () => {
+    addCards();
+    for (const id of ids) {
+      const c = card(id);
+      const i = shopInfo(id);
+      const form = $<HTMLFormElement>('[data-details]', c);
+      if (!form.contains(document.activeElement)) {
+        const v = i as unknown as Record<string, string | number>;
+        form.querySelectorAll<HTMLInputElement>('input').forEach((el) => { el.value = String(v[el.name] ?? ''); });
+        $<HTMLSelectElement>('select[name=tryOn]', form).value = i.tryOn ? '1' : '0';
+        $<HTMLSelectElement>('select[name=queue]', form).value = i.queue ? '1' : '0';
+        $<HTMLSelectElement>('select[name=status]', form).value = i.status;
+      }
+      const chip = $('[data-status-chip]', c);
+      chip.hidden = i.status === 'live';
+      say(chip, i.status === 'setup' ? 'Being set up' : i.status === 'paused' ? 'Paused' : '');
+      chip.className = `u-chip ${i.status === 'setup' ? 'u-chip--info' : ''}`;
+      if (i.website) $<HTMLAnchorElement>('[data-website]', c).href = i.website;
+    }
+    paintOnboarding();
+  };
+
+  // ---------- onboarding: agreement, then shop owner login, then live ----------
+  let agreements: Agreement[] = [];
+  let staff: StaffInfo[] = [];
+  let loadedPeople = false;
+  const step = (c: HTMLElement, key: string, done: boolean, text: string, acts = '') => {
+    const li = $(`[data-step="${key}"]`, c);
+    li.classList.toggle('is-done', done);
+    say($('[data-step-text]', li), text);
+    const a = li.querySelector('[data-step-acts]');
+    if (a && a.innerHTML !== acts) a.innerHTML = acts;
+  };
+  function paintOnboarding() {
+    if (!loadedPeople) return;
+    for (const id of ids) {
+      const c = card(id);
+      const i = shopInfo(id);
+      const owners = staff.filter((x) => x.shop === id && x.role === 'admin');
+      const mine = agreements.filter((a) => a.shop === id && a.status !== 'withdrawn');
+      const active = mine.find((a) => a.status === 'active');
+      const latest = active ?? mine[0];
+      const waiting = active && active.signed && !owners.some((o) => o.uid === active.signed!.uid) ? active : null;
+      say($('[data-owners]', c), owners.length ? `Shop owner: ${owners.map((o) => `${o.name} (${o.email})`).join(', ')}` : 'No shop owner login yet.');
+      const show = i.status === 'setup' || Boolean(waiting) || (!owners.length && mine.length > 0);
+      $('[data-onboard]', c).hidden = !show;
+      $('[data-unbuilt]', c).hidden = !c.dataset.unbuilt;
+      if (!show) continue;
+      const write = `<a class="u-btn u-btn--sm" href="${base}/agreement/?shop=${encodeURIComponent(id)}">Write the agreement</a>`;
+      if (!latest) step(c, 'agree', false, 'Not sent yet. Write it on the Agreements page and send it to the shop owner’s email.', write);
+      else if (latest.status === 'sent') step(c, 'agree', false, `Sent to ${latest.partnerEmail} on ${when(latest.createdAt)}. Waiting for ${latest.ownerName} to sign. They sign in at chairqueue.com/agreement/ with that email.`, `<button type="button" class="u-btn u-btn--sm" data-copy-link>Copy the signing link</button>`);
+      else if (latest.status === 'signed') step(c, 'agree', false, `Signed by ${latest.signed?.name ?? latest.ownerName}. Now countersign it for SNA Tech.`, `<a class="u-btn u-btn--sm u-btn--primary" href="${base}/agreement/?shop=${encodeURIComponent(id)}">Countersign</a>`);
+      else step(c, 'agree', true, `Signed by both on ${when(latest.counter?.at ?? 0)} (${latest.signed?.name ?? latest.ownerName}).`);
+      if (owners.length && !waiting) step(c, 'owner', true, `${owners.map((o) => o.name).join(', ')} can sign in and run the shop, and add its barbers.`);
+      else if (waiting) step(c, 'owner', false, `${waiting.signed!.name} (${waiting.signed!.email}) signed. Make their login the shop owner: they then sign in with it and add their barbers.`, `<button type="button" class="u-btn u-btn--sm u-btn--primary" data-make-owner="${waiting.id}">Make ${esc(waiting.signed!.name)} the shop owner</button>`);
+      else step(c, 'owner', false, 'After the agreement is signed by both.');
+      step(c, 'features', i.status === 'live', 'Choose them under “Features, offers and details” below: online queue, member discount, loyalty card, haircut try-on.');
+      if (i.status === 'live') step(c, 'live', true, 'Live. Customers can find the shop and join its queue.');
+      else step(c, 'live', false, i.status === 'paused' ? 'Paused: hidden from customers.' : 'Customers can join this shop’s queue once it is live.', `<button type="button" class="u-btn u-btn--sm" data-go-live="${id}">Make this shop live</button>`);
+    }
+  }
+
   fillForms();
   document.addEventListener('hb-shops', fillForms);
 
   const boards: Record<string, Board | null> = {};
   const paint = () => {
     const now = Date.now();
-    for (const s of shops) {
-      const c = card(s.id);
-      const b = boards[s.id];
+    for (const id of ids) {
+      const c = card(id);
+      const b = boards[id];
       const open = Boolean(b) && b!.day === londonDay(now);
       const v = boardView(open ? b! : { ...openToday(null, now), staff: {} }, now);
       const chip = $('[data-state]', c);
@@ -122,13 +174,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   else import('../../lib/cloud').then((api) => {
     let stops: (() => void)[] = [];
     let moneyTimer = 0;
-    const loadMoney = async () => {
+    let signedIn = false;
+    const loadMoney = async (only?: string) => {
       const today = londonDay(Date.now());
-      for (const s of shops) {
+      for (const id of only ? [only] : ids) {
         try {
-          const sales = (await api.loadSales(s.id, today, today)).filter((x) => !x.void);
+          const sales = (await api.loadSales(id, today, today)).filter((x) => !x.void);
           const sum = (how?: string) => money(sales.filter((x) => !how || x.pay === how).reduce((a, x) => a + x.price, 0));
-          const c = card(s.id);
+          const c = card(id);
           say($('[data-m="cuts"]', c), String(sales.length));
           say($('[data-m="total"]', c), sum());
           say($('[data-m="cash"]', c), sum('cash'));
@@ -136,43 +189,117 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         } catch { /* shown as a dash */ }
       }
     };
-    const loadTryOn = async () => {
-      for (const s of shops) {
-        try { const n = await api.tryOnMade(s.id); say($('[data-try-usage]', card(s.id)), `This month so far: ${n} ${n === 1 ? 'picture' : 'pictures'}, about $${(n * PICTURE_USD).toFixed(2)}.`); }
+    const loadTryOn = async (only?: string) => {
+      for (const id of only ? [only] : ids) {
+        try { const n = await api.tryOnMade(id); say($('[data-try-usage]', card(id)), `This month so far: ${n} ${n === 1 ? 'picture' : 'pictures'}, about $${(n * PICTURE_USD).toFixed(2)}.`); }
         catch { /* left empty */ }
       }
     };
+    const loadPeople = async () => {
+      try { [agreements, staff] = await Promise.all([api.listAgreements(), api.listStaff()]); loadedPeople = true; paintOnboarding(); }
+      catch { /* the onboarding steps stay as they are */ }
+    };
+    const watch = (id: string) => stops.push(api.watchBoard(id, (b) => { boards[id] = b; paint(); }));
+    onNewCard = (id) => { if (signedIn) { watch(id); loadMoney(id); loadTryOn(id); paintOnboarding(); } };
+
     api.onAccount(async (a) => {
       stops.forEach((stop) => stop());
       stops = [];
+      signedIn = false;
       clearInterval(moneyTimer);
       body.hidden = true;
       root.classList.add('is-out');
       say($('[data-who]'), '');
       if (!a) {
-        status.textContent = 'Sign in as the owner.';
-        account.innerHTML = `<div class="u-gate"><h2>Sign in to the super admin panel</h2><p class="u-hint">For the super admin only: every shop on one screen.</p>${signInHtml({ formId: 'su-signin' })}</div>`;
+        status.textContent = 'Sign in as the super admin.';
+        account.innerHTML = `<div class="u-gate"><h2>Sign in to Super admin</h2><p class="u-hint">For SNA Tech only: every shop on one screen, adding shops and choosing their features.</p>${signInHtml({ formId: 'su-signin' })}</div>`;
         return;
       }
       status.textContent = 'Checking this login…';
       account.innerHTML = '';
       const who = await api.whoAmI();
       if (who.role !== 'owner') {
-        status.textContent = 'This login cannot open the super admin panel.';
-        account.innerHTML = `<p><strong>Only the owner can open this panel.</strong> You are signed in as ${esc(a.email)}. <button type="button" class="u-link" data-out>Sign out</button></p>`;
+        status.textContent = 'This login cannot open Super admin.';
+        account.innerHTML = `<p><strong>Only the super admin can open this screen.</strong> You are signed in as ${esc(a.email)}. <button type="button" class="u-link" data-out>Sign out</button></p>`;
         return;
       }
       status.textContent = 'Live. Every shop updates by itself.';
-      account.innerHTML = `<p>Signed in as <strong>${esc(a.email)}</strong>, the owner. <button type="button" class="u-link" data-out>Sign out</button></p>`;
+      account.innerHTML = `<p>Signed in as <strong>${esc(a.email)}</strong>, the super admin. <button type="button" class="u-link" data-out>Sign out</button></p>`;
       account.classList.add('u-acct--line');
       root.classList.remove('is-out');
       body.hidden = false;
-      for (const s of shops) stops.push(api.watchBoard(s.id, (b) => { boards[s.id] = b; paint(); }));
+      signedIn = true;
+      for (const id of ids) watch(id);
       loadMoney();
       loadTryOn();
-      moneyTimer = window.setInterval(loadMoney, 60_000);
+      loadPeople();
+      moneyTimer = window.setInterval(() => { loadMoney(); loadPeople(); }, 60_000);
     });
     account.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-out]')) api.accountSignOut(); });
+
+    // ---------- adding a shop ----------
+    const addForm = $<HTMLFormElement>('[data-add-shop]');
+    const addMsg = $('[data-add-msg]');
+    const idBox = $<HTMLInputElement>('input[name=id]', addForm);
+    const slug = (t: string) => t.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30).replace(/-+$/, '');
+    let idTyped = false;
+    idBox.addEventListener('input', () => { idTyped = true; });
+    addForm.addEventListener('input', (e) => {
+      const t = e.target as HTMLInputElement;
+      if (!idTyped && (t.name === 'name' || t.name === 'area')) {
+        const f = new FormData(addForm);
+        idBox.value = slug(`${f.get('name') ?? ''} ${f.get('area') ?? ''}`);
+      }
+    });
+    addForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = new FormData(addForm);
+      const g = (k: string) => String(f.get(k) ?? '').trim();
+      const id = g('id').toLowerCase();
+      const tell = (t: string) => { addMsg.textContent = t; addMsg.hidden = !t; };
+      if (!g('name')) return tell('The shop needs a name.');
+      if (id.length < 3 || id.length > 30 || !api.SHOP_ID.test(id)) return tell('The web address needs 3 to 30 lower-case letters, numbers and dashes, such as kings-orton.');
+      if (ids.includes(id) || knownShopIds().includes(id)) return tell('There is already a shop with that web address. Pick another.');
+      tell('Adding…');
+      try {
+        const d = { name: g('name'), area: g('area'), place: g('place'), phone: g('phone'), hours: g('hours') };
+        await api.createShop(id, d);
+        const info: ShopInfo = { ...d, directionsUrl: '', website: '', offer: 0, tryOn: 0, tryCap: 0, loyalty: 0, status: 'setup', queue: 1 };
+        rememberShop(id, info);
+        addForm.reset();
+        idTyped = false;
+        tell(`Added. ${d.name} is being set up: next, send its owner the partner agreement.`);
+        card(id)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      } catch (err) {
+        tell((err as { code?: string }).code === 'shop-taken' ? 'There is already a shop with that web address. Pick another.' : api.denied(err) ? 'Only the super admin can add a shop.' : 'Could not add the shop. Check the connection and try again.');
+      }
+    });
+
+    // ---------- onboarding buttons ----------
+    cards.addEventListener('click', async (e) => {
+      const t = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-make-owner],[data-go-live],[data-copy-link]');
+      if (!t) return;
+      if (t.hasAttribute('data-copy-link')) {
+        const link = `${location.origin}${base}/agreement/`;
+        navigator.clipboard.writeText(link).then(() => { t.textContent = 'Link copied'; }, () => prompt('Copy this link:', link));
+      } else if (t.dataset.makeOwner) {
+        const a = agreements.find((x) => x.id === t.dataset.makeOwner);
+        if (!a?.signed) return;
+        if (!confirm(`Make ${a.signed.name} (${a.signed.email}) the shop owner of ${shopInfo(a.shop).name}? They will see its takings and manage its barbers.`)) return;
+        t.disabled = true;
+        try { await api.makeShopOwner(a); await loadPeople(); }
+        catch (err) { t.disabled = false; alert(api.denied(err) ? 'The database refused: the agreement must be signed by both, and by this person.' : 'Could not make the login. Check the connection and try again.'); }
+      } else if (t.dataset.goLive) {
+        const id = t.dataset.goLive;
+        const i = shopInfo(id);
+        if (!staff.some((x) => x.shop === id && x.role === 'admin') && !confirm(`${i.name} has no shop owner login yet. Make it live anyway?`)) return;
+        t.disabled = true;
+        try { const d = { ...i, status: 'live' as const }; await api.saveShopDetails(id, d); rememberShop(id, d); }
+        catch { t.disabled = false; alert('Could not make the shop live. Check the connection and try again.'); }
+      }
+    });
+
+    // ---------- saving a shop's features, offers and details ----------
     root.addEventListener('submit', async (e) => {
       const form = e.target as HTMLFormElement;
       const id = form.dataset.details;
@@ -180,16 +307,20 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       e.preventDefault();
       const msg = $('[data-msg]', form);
       const f = new FormData(form);
-      const d = { name: String(f.get('name') ?? '').trim(), place: String(f.get('place') ?? '').trim(), phone: String(f.get('phone') ?? '').trim(), hours: String(f.get('hours') ?? '').trim(), directionsUrl: String(f.get('directionsUrl') ?? '').trim(), offer: Math.round(Number(f.get('offer') ?? 0)) || 0, tryOn: Math.round(Number(f.get('tryOn') ?? 0)) || 0, tryCap: Math.round(Number(f.get('tryCap') ?? 0)) || 0, loyalty: Math.round(Number(f.get('loyalty') ?? 0)) || 0 };
+      const str = (k: string) => String(f.get(k) ?? '').trim();
+      const num = (k: string) => Math.round(Number(f.get(k) ?? 0)) || 0;
+      const st = str('status');
+      const d = { name: str('name'), area: str('area'), place: str('place'), phone: str('phone'), hours: str('hours'), directionsUrl: str('directionsUrl'), website: str('website'), offer: num('offer'), tryOn: num('tryOn'), tryCap: num('tryCap'), loyalty: num('loyalty'), queue: num('queue') ? 1 : 0, status: (st === 'setup' || st === 'paused' ? st : 'live') as ShopInfo['status'] };
       const tell = (t: string) => { msg.textContent = t; msg.hidden = !t; };
       if (!d.name) return tell('The shop needs a name.');
       if (d.directionsUrl && !/^https:\/\//.test(d.directionsUrl)) return tell('The map link must start with https://');
+      if (d.website && !/^https:\/\//.test(d.website)) return tell('The website must start with https://');
       if (d.offer < 0 || d.offer > 50) return tell('The member discount must be between 0 and 50 percent.');
       if (d.loyalty !== 0 && (d.loyalty < 2 || d.loyalty > 20)) return tell('The loyalty card needs between 2 and 20 haircuts, or 0 for none.');
       if (d.tryCap < 0 || d.tryCap > 5000) return tell('The monthly limit must be between 0 and 5000 pictures.');
       tell('Saving…');
-      try { await api.saveShopDetails(id, d); rememberShop(id, d); tell('Saved. The website, the customer page and the shop TV now show these details.'); }
-      catch (err) { tell(api.denied(err) ? 'Only the owner can change a shop’s details.' : 'Could not save. Check the connection and try again.'); }
+      try { await api.saveShopDetails(id, d); rememberShop(id, d); tell('Saved. The website, the customer page and the shop TV now show these details and features.'); }
+      catch (err) { tell(api.denied(err) ? 'Only the super admin can change a shop.' : 'Could not save. Check the connection and try again.'); }
     });
     setInterval(paint, 30_000);
   });
@@ -197,7 +328,25 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 <style is:global>
   .u-super { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); align-items: start; }
-  .u-super__foot { grid-column: 1 / -1; }
+  .u-super__foot, .u-super__shops, .u-sshop--new { grid-column: 1 / -1; }
+  .u-super { grid-template-columns: 1fr; }
+  .u-super__shops { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); align-items: start; }
+  .u-sshop--new summary { display: flex; align-items: center; justify-content: space-between; gap: .8rem; cursor: pointer; list-style: none; }
+  .u-sshop--new summary::-webkit-details-marker { display: none; }
+  .u-sshop--new summary h2 { font: 800 1.25rem/1.1 var(--display); letter-spacing: -.02em; }
+  .u-sshop--new[open] summary { margin-bottom: .6rem; }
+  .u-sshop__id { display: flex; align-items: center; gap: .3rem; }
+  .u-sshop__id span { color: var(--muted); font-size: .9rem; white-space: nowrap; }
+  .u-sshop__chips { display: flex; flex-wrap: wrap; gap: .35rem; justify-content: flex-end; }
+  .u-sshop__onb h3 { font-weight: 750; font-size: 1rem; margin-bottom: .5rem; }
+  .u-sshop__steps { display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; }
+  .u-sshop__steps li { display: grid; gap: .25rem; padding: .6rem .75rem; border-radius: 12px; background: var(--s2, rgb(0 0 0 / .04)); font-size: .92rem; }
+  .u-sshop__steps li.is-done b::after { content: ' ✓'; color: var(--ok); }
+  .u-sshop__steps li.is-done { opacity: .75; }
+  .u-sshop__acts:empty { display: none; }
+  .u-sshop__acts { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .2rem; }
+  .u-sshop__set { display: grid; gap: .6rem; border: 0; padding: 0; margin: 0 0 1rem; }
+  .u-sshop__set legend { font-weight: 750; margin-bottom: .5rem; }
   .u-sshop { display: grid; gap: .9rem; border: 2px solid transparent; background: linear-gradient(var(--s1), var(--s1)) padding-box, var(--grad) border-box; }
   .u-sshop__head h2 { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .u-sshop__head { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; }

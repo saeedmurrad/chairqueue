@@ -22,7 +22,6 @@ const db = () => (store ??= getFirestore());
 const VAPID_PRIVATE = defineSecret('VAPID_PRIVATE');
 // The public half of the key pair; the website has the same one (src/lib/push.ts).
 const VAPID_PUBLIC = 'BHVJyNo9txQvWLLndDpE2JVdAhMXHH5WGuuEw3KU0d_i8Xkg8nSiOw8LgUXAMiQe8V9a3C2j3LHQRO9Z9YHcF5U';
-const SHOPS = ['hampton-vale', 'kings', 'rivergate'];
 const EMULATOR = process.env.FUNCTIONS_EMULATOR === 'true';
 
 // Only the phone makers' own message services are ever contacted, never any other address.
@@ -84,7 +83,7 @@ async function alertShop(shop, boardData) {
 export const turnAlerts = onDocumentWritten(
   { document: 'boards/{shop}', region: 'europe-west2', secrets: [VAPID_PRIVATE], maxInstances: 5, retry: false },
   async (event) => {
-    if (!SHOPS.includes(event.params.shop)) return;
+    // Only shops can have a board (the database rules see to that), so every board is a shop.
     await alertShop(event.params.shop, event.data?.after?.exists ? event.data.after.data() : null);
   },
 );
@@ -92,6 +91,10 @@ export const turnAlerts = onDocumentWritten(
 // ...and every minute, because the time left also runs down while nothing changes.
 export const turnAlertsTick = onSchedule(
   { schedule: 'every 1 minutes', region: 'europe-west2', timeZone: 'Europe/London', secrets: [VAPID_PRIVATE], maxInstances: 1, retryCount: 0 },
-  async () => { for (const shop of SHOPS) await alertShop(shop, undefined); },
+  async () => {
+    // Every shop with a queue, including the ones the super admin has added since.
+    const boards = await db().collection('boards').listDocuments();
+    for (const b of boards) await alertShop(b.id, undefined);
+  },
 );
 

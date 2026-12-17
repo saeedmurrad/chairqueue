@@ -5,12 +5,12 @@
 // customer in or gives them a ticket on the spot. The website designs link here with ?join.
 import '../../styles/ui.css';
 import Base from '../../layouts/Base.astro';
-import { shops, websiteOf, type Shop } from '../../data/site';
+import { shops, listedShops, websiteOf, type Shop } from '../../data/site';
 export function getStaticPaths() { return shops.map((shop) => ({ params: { shop: shop.id }, props: { shop } })); }
 interface Props { shop: Shop; }
 const { shop } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const others = shops.filter((s) => s.id !== shop.id);
+const others = listedShops.filter((s) => s.id !== shop.id); // other shops customers can go to
 const etas: [number, string][] = [[5, '5 min'], [10, '10 min'], [20, '20 min'], [30, '30 min']];
 const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.geo]));
 ---
@@ -175,6 +175,9 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
   const JOIN_HINT = atDoor ? 'You’re at the shop: take a ticket and you go straight into the line.' : joinHint.textContent!;
   const CLOSED = 'The shop has stopped the queue for now, so nobody new can join. Please try again later, or call the shop.';
   const NOT_YET = 'The shop has not started today’s online queue yet. Walk in as normal, or try again a little later.';
+  // The super admin's switches for this shop: not live yet (being set up, or paused), or no online queue.
+  const SETUP = 'This shop is not taking places in the queue online yet. Walk in as normal.';
+  const WALK_IN = 'This shop takes walk-ins at the desk only. Just walk in, no need to join online.';
   const FULL = 'The queue is full right now. Please try again in a little while.';
 
   let cloud: Record<string, Board> = {};
@@ -470,10 +473,12 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
     const other = mine && mine.shop !== shop && pick(mine.shop).board.t[mine.id] ? mine : null;
     elseEl.hidden = !other;
     if (other) { elseEl.href = `${base}/queue/${other.shop}/${params.has('emulator') ? '?emulator' : ''}`; fill(elseEl, `<span>You have a ticket at ${esc(shopName(other.shop))}.</span><b>Open my ticket →</b>`); }
-    const open = cur.source !== 'closed' && cur.board.online;
+    const info = shopInfo(shop);
+    const allowed = info.status === 'live' && info.queue !== 0;
+    const open = allowed && cur.source !== 'closed' && cur.board.online;
     const full = Object.keys(cur.board.t).length >= MAX_LINE;
     joinBtn.disabled = pending || !open || full || Boolean(other);
-    say(joinHint, pending ? JOIN_HINT : other ? `You already have a ticket at ${shopName(other.shop)}. Leave that queue first to join this one.` : cur.source === 'closed' ? NOT_YET : !open ? CLOSED : full ? FULL : JOIN_HINT);
+    say(joinHint, info.status !== 'live' ? SETUP : !info.queue ? WALK_IN : pending ? JOIN_HINT : other ? `You already have a ticket at ${shopName(other.shop)}. Leave that queue first to join this one.` : cur.source === 'closed' ? NOT_YET : !open ? CLOSED : full ? FULL : JOIN_HINT);
   };
 
   // ---- arriving ----

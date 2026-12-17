@@ -81,9 +81,11 @@ export const staffGroups = (base: string): Group[] => [
   {
     id: 'super', title: 'Super admin', lead: 'For SNA Tech, who runs ChairQueue: every shop and every shop owner.',
     items: [
-      ['Adding a shop owner', 'On the queue desk, open Barbers, then “Staff logins”, and choose “Shop owner for …”. That login can run its own shop, add its barbers and staff logins, see its takings and sign its agreement. It cannot see other shops.'],
+      ['Adding a new shop', 'In Super admin, open “Add a new shop”: its name, area, web address (chairqueue.com/queue/…, which cannot change later), address and phone. It starts as “being set up”, so customers cannot join it yet. Its own pages (customer page, shop TV, door poster) go online by themselves within the hour.'],
+      ['Adding a shop owner', 'Send the shop owner their partner agreement (the shop’s “Write the agreement” button). They open chairqueue.com/agreement/, sign in with that email (Google, or an email login they confirm) and sign. Countersign it, then press “Make … the shop owner” on the shop in Super admin. That login can run its own shop, add its barbers and staff logins and see its takings. It cannot see other shops.'],
+      ['Choosing a shop’s features', 'In Super admin, under “Features, offers and details”: the online queue (on, or walk-ins at the desk only), the member discount, the loyalty card and haircut try-on. When everything is ready, press “Make this shop live”, or set it to Paused to hide it from customers.'],
       ['Changing prices', 'Open “Prices and shop updates” from the menu. Edit the price list and special hours, preview it, then tap “Publish”. Nothing changes on the website until you publish.'],
-      ['Loyalty card and first-visit offer', 'In Super admin, under “Change this shop’s name, address and hours”, set how many paid haircuts earn a free one (0 turns it off) and the member discount.'],
+      ['Loyalty card and first-visit offer', 'In Super admin, under “Features, offers and details”, set how many paid haircuts earn a free one (0 turns it off) and the member discount.'],
       ['The door poster', 'In Super admin, “Door poster” prints a poster with the shop’s QR code. Customers scan it to join or to say they have arrived.'],
       ['Partner agreements', 'Open “Partner agreement” from the menu to write and send one, and to countersign it once the shop owner has signed.'],
     ],

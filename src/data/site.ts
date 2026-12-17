@@ -294,14 +294,27 @@ export const pageCredits: Record<string, { by: string; byUrl: string }[]> = {
 // These are the starting details: the super admin can change the name, address, phone and
 // opening hours of any shop from the owner's panel, and every page then shows the new ones.
 // `geo` (latitude, longitude) lets a customer's phone check itself in when it reaches the shop.
-export type Shop = { id: string; path: string; name: string; area: string; place: string; phone: string; hours: string; directionsUrl: string; geo: [number, number] | null; look: 'heritage' | 'club' | 'street'; accent: string; onHold?: boolean; website?: string };
+// `status`: shops the super admin adds start as 'setup' (staff can get ready, customers cannot
+// join yet), then go 'live'; a shop can be 'paused'. Only live shops are listed to customers.
+export type Shop = { id: string; path: string; name: string; area: string; place: string; phone: string; hours: string; directionsUrl: string; geo: [number, number] | null; look: 'heritage' | 'club' | 'street'; accent: string; onHold?: boolean; website?: string; status?: 'setup' | 'live' | 'paused'; added?: boolean };
 export const allShops: Shop[] = [
   { id: 'hampton-vale', path: 'hampton-barbers', name: 'Hampton Barbers', area: 'Hampton Vale', place: '110 Four Chimneys Crescent, Hampton Vale, Peterborough PE7 8FH', phone: site.phone, hours: '', directionsUrl: site.directionsUrl, geo: [site.geo.lat, site.geo.lng], look: 'heritage', accent: '#d9b76e', website: 'https://hamptonbarbers.uk/' },
   { id: 'kings', path: 'kings-barbers', name: 'Kings Barbers', area: 'Orton', place: 'Orton, Peterborough', phone: '', hours: '', directionsUrl: '', geo: null, look: 'club', accent: '#e0a15f', onHold: true },
   { id: 'rivergate', path: 'rivergate-barbers', name: 'Rivergate Barbers', area: 'Rivergate', place: 'Rivergate Shopping Centre, Peterborough', phone: '', hours: '', directionsUrl: '', geo: null, look: 'street', accent: '#c8f542', onHold: true },
 ];
-// Only the shops that are live: every page, panel and queue uses this list.
-export const shops: Shop[] = allShops.filter((s) => !s.onHold);
+// Shops the super admin has added from the Super admin screen since. They are read from the
+// database when the site is built (see astro.config.mjs), so each gets its own queue page,
+// shop TV, door poster and try-on page at the next site update.
+type AddedShop = { id: string; name: string; area: string; place: string; phone: string; hours: string; directionsUrl: string; website: string; status: 'setup' | 'live' | 'paused' };
+declare const __CQ_ADDED_SHOPS__: AddedShop[] | undefined;
+const ACCENTS = ['#d9b76e', '#e0a15f', '#7cc4a4', '#8fb4ff', '#e58fa8', '#c8f542'];
+const added: Shop[] = (typeof __CQ_ADDED_SHOPS__ === 'undefined' ? [] : __CQ_ADDED_SHOPS__)
+  .filter((a) => !allShops.some((s) => s.id === a.id))
+  .map((a, i) => ({ id: a.id, path: a.id, name: a.name, area: a.area, place: a.place, phone: a.phone, hours: a.hours, directionsUrl: a.directionsUrl, geo: null, look: 'heritage', accent: ACCENTS[i % ACCENTS.length], website: a.website || `/queue/${a.id}/`, status: a.status, added: true }));
+// Every shop (live, being set up, or paused): every staff page, panel and queue uses this list.
+export const shops: Shop[] = [...allShops.filter((s) => !s.onHold), ...added];
+// The shops customers see listed (front page, their account, "our shops right now").
+export const listedShops: Shop[] = shops.filter((s) => (s.status ?? 'live') === 'live');
 // The product the shops run on, and who makes it.
 export const product = { name: 'ChairQueue', mark: 'CQ', by: 'SNA Tech', byUrl: 'https://snatech.co.uk' };
 // A shop's own website: its own address when it has one (Hampton Barbers: hamptonbarbers.uk,

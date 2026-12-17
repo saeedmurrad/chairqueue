@@ -2,7 +2,10 @@
 // Partner agreements between SNA Tech and a shop.
 // - The owner (super admin) writes an agreement for a shop from the template, sends it, sees
 //   who has signed, countersigns, and can withdraw one nobody has signed yet.
-// - The shop's admin (the partner) reads it, signs it once, and can read it here at any time.
+// - The shop owner (the partner) signs in with the email it was sent to (Google, or an email
+//   login whose address they have confirmed), reads it and signs it once. They need no shop
+//   login for this: the super admin makes their login the shop owner after both have signed.
+//   They can read it here at any time.
 // The text is frozen when sent, and each signature records the fingerprint of the text signed.
 import '../../styles/ui.css';
 import Base from '../../layouts/Base.astro';
@@ -29,7 +32,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <!-- The owner: write and send a new agreement. -->
       <details class="u-panel ag__new" data-new hidden>
         <summary><h2 id="ag-new-h">Write a new agreement</h2><span class="u-btn u-btn--sm" aria-hidden="true">Open</span></summary>
-        <p class="u-hint">Fill in the blanks, check the preview, then send it. The shop’s admin signs it after signing in. Once sent, the text cannot be changed: to change it, withdraw it and send a new one.</p>
+        <p class="u-hint">Fill in the blanks, check the preview, then send it. The shop owner signs it after signing in with the email you send it to. Once sent, the text cannot be changed: to change it, withdraw it and send a new one.</p>
         <form class="ag__form" data-new-form novalidate>
           <fieldset>
             <legend>The partner</legend>
@@ -37,7 +40,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             <label class="u-field">Shop’s trading name <input class="u-input" name="shopName" maxlength="60" required /></label>
             <label class="u-field">Business’s legal name <input class="u-input" name="businessName" maxlength="100" placeholder="e.g. Hampton Barbers Ltd, or the owner’s name" required /></label>
             <label class="u-field">Owner’s full name (who signs) <input class="u-input" name="ownerName" maxlength="80" required /></label>
-            <label class="u-field">Owner’s email (their ChairQueue shop owner login) <input class="u-input" name="partnerEmail" type="email" maxlength="120" required /></label>
+            <label class="u-field">Shop owner’s email (they sign in with it to sign) <input class="u-input" name="partnerEmail" type="email" maxlength="120" required /></label>
             <label class="u-field ag__wide">Shop address <input class="u-input" name="shopAddress" maxlength="160" required /></label>
             <label class="u-field">Shop email <input class="u-input" name="shopEmail" type="email" maxlength="120" /></label>
             <label class="u-field">Shop phone <input class="u-input" name="shopPhone" maxlength="24" /></label>
@@ -72,7 +75,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 <script>
   import * as api from '../../lib/cloud';
   import { signInHtml, wireSignIn } from '../../lib/signin';
-  import { shopInfo, shopName } from '../../lib/shops';
+  import { shopInfo, shopName, knownShopIds } from '../../lib/shops';
   import { esc } from '../../lib/store';
   import { renderMarkdown } from '../../lib/markdown';
   import { AGREEMENT_VERSION, agreementText, defaultFields, missingFields, type AgreementFields } from '../../data/agreement';
@@ -92,7 +95,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     : '<span class="u-chip u-chip--wait">Waiting for signature</span>';
 
   let me: { uid: string; email: string } | null = null;
-  let role: 'owner' | 'partner' | 'none' = 'none';
+  // 'signer': someone an agreement was sent to, who has no shop login yet.
+  let role: 'owner' | 'partner' | 'signer' | 'none' = 'none';
   let myShop = '';
   let all: api.Agreement[] = [];
   let printing = '';
@@ -108,7 +112,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   </section>`;
 
   const signBox = (a: api.Agreement) => {
-    if (role !== 'partner' || a.status !== 'sent') return '';
+    if ((role !== 'partner' && role !== 'signer') || a.status !== 'sent') return '';
     if (me?.email.toLowerCase() !== a.partnerEmail) return `<p class="ag__note">This agreement is for <b>${esc(a.partnerEmail)}</b> to sign. Sign in with that login to sign it.</p>`;
     return `<form class="u-panel ag__sign" data-sign="${a.id}">
       <h2>Sign this agreement</h2>
@@ -147,7 +151,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   };
 
   const load = async () => {
-    try { all = await api.listAgreements(role === 'partner' ? myShop : undefined); paint(); }
+    try { all = role === 'signer' ? await api.myAgreements(me!.email) : await api.listAgreements(role === 'partner' ? myShop : undefined); paint(); }
     catch (err) { status.textContent = api.denied(err) ? 'This login cannot open the agreements.' : 'Could not load the agreements. Check the connection and try again.'; }
   };
 
@@ -165,9 +169,19 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   };
   const tell = (t: string) => { newMsg.textContent = t; newMsg.hidden = !t; };
   const pick = $<HTMLSelectElement>('[data-shop-pick]');
-  pick.innerHTML = shopIds.map((id) => `<option value="${id}">${esc(shopName(id))}</option>`).join('');
+  // Every shop, including ones the super admin added since the site was built. ?shop= picks one.
+  const asked = new URLSearchParams(location.search).get('shop') ?? '';
+  const fillPick = () => {
+    const was = pick.value || asked;
+    const list = [...new Set([...shopIds, ...knownShopIds()])];
+    pick.innerHTML = list.map((id) => `<option value="${esc(id)}">${esc(shopName(id))}</option>`).join('');
+    if (list.includes(was)) pick.value = was;
+    if (!form.contains(document.activeElement) || document.activeElement === pick) fillForm(pick.value);
+  };
   pick.addEventListener('change', () => fillForm(pick.value));
-  fillForm(pick.value);
+  fillPick();
+  document.addEventListener('hb-shops', fillPick);
+  if (asked) (newBox as HTMLDetailsElement).open = true;
   $('[data-preview]').addEventListener('click', () => {
     previewDoc.innerHTML = `<p class="ag__prev-label">Preview: this is the text the partner will sign.</p>${renderMarkdown(agreementText(readForm()))}`;
     previewDoc.hidden = false;
@@ -183,7 +197,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     tell('Sending…');
     try {
       await api.sendAgreement({ shop: d.shop, title: `ChairQueue partner agreement: ${d.shopName}`, version: AGREEMENT_VERSION, body: agreementText(d), partnerEmail: d.partnerEmail, ownerName: d.ownerName });
-      tell(`Sent. ${d.ownerName} sees it after signing in with ${d.partnerEmail}. Their shop owner login needs this same email: make it on the queue desk under Barbers, and send them the invite there.`);
+      tell(`Sent. Send ${d.ownerName} the link chairqueue.com/agreement/: they sign in there with ${d.partnerEmail} (Google, or an email and password) and sign. Once you have countersigned, make them the shop owner on Super admin.`);
       previewDoc.hidden = true;
       await load();
     } catch (err) { tell(api.denied(err) ? 'Only the owner can send agreements.' : 'Could not send. Check the connection and try again.'); }
@@ -204,7 +218,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       try { await api.signAgreement(a, name); await load(); status.textContent = 'Signed. Thank you. SNA Tech will countersign, and you can read the agreement here at any time.'; status.scrollIntoView({ block: 'center' }); }
       catch (err) { say((err as { code?: string }).code === 'text-changed' ? 'This text does not match the one sent. Reload the page and try again.' : api.denied(err) ? 'This login cannot sign this agreement.' : 'Could not sign. Check the connection and try again.'); }
     } else if (f.dataset.counter) {
-      try { await api.countersignAgreement(f.dataset.counter, name); await load(); status.textContent = 'Countersigned. The agreement is now signed by both.'; }
+      try { await api.countersignAgreement(f.dataset.counter, name); await load(); status.innerHTML = `Countersigned. The agreement is now signed by both. Next: <a class="u-link" href="${base}/super/">make them the shop owner on Super admin</a>.`; }
       catch { alert('Could not countersign. Check the connection and try again.'); }
     }
   });
@@ -241,21 +255,45 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     const who = await api.whoAmI();
     if (who.role === 'owner') role = 'owner';
     else if (who.role === 'staff' && who.staff?.role === 'admin') { role = 'partner'; myShop = who.staff.shop; }
+    // Not a shop login yet: is there an agreement for this email? The database shows it only
+    // once the email is proven, so an email login first confirms its address.
+    if (role === 'none' && a.email) {
+      if (!a.verified && !(await api.recheckEmail().catch(() => false))) {
+        status.textContent = 'Confirm your email to see your agreement.';
+        account.innerHTML = `<div class="u-gate"><h2>Confirm your email</h2><p>You are signed in as <strong>${esc(a.email)}</strong>. If SNA Tech sent your partner agreement to this email, confirm it is yours: we email you a link, you press it, then come back here.</p><p class="ag__acts"><button type="button" class="u-btn u-btn--primary" data-verify>Email me the link</button><button type="button" class="u-btn" data-recheck>I have pressed the link</button></p><p class="u-msg" data-verify-msg role="status" hidden></p><p class="u-hint">Or sign out and sign in with Google using this email. <button type="button" class="u-link" data-out>Sign out</button></p></div>`;
+        return;
+      }
+      try { if ((await api.myAgreements(a.email)).length) role = 'signer'; } catch { /* none for this email */ }
+    }
     if (role === 'none') {
       status.textContent = 'This login has no agreement to see.';
       account.innerHTML = `<p>Agreements are for shop owners. You are signed in as <strong>${esc(a.email)}</strong>. <button type="button" class="u-link" data-out>Sign out</button></p>`;
       return;
     }
-    nav.innerHTML = role === 'owner' ? `<a href="${base}/super/">Super admin</a><a href="${base}/admin/live/">Queue desk</a>` : `<a href="${base}/admin/live/">Queue desk</a><a href="${base}/admin/reports/">Reports</a>`;
-    nav.hidden = false;
+    nav.innerHTML = role === 'owner' ? `<a href="${base}/super/">Super admin</a><a href="${base}/admin/live/">Queue desk</a>` : role === 'partner' ? `<a href="${base}/admin/live/">Queue desk</a><a href="${base}/admin/reports/">Reports</a>` : '';
+    nav.hidden = role === 'signer';
     status.textContent = role === 'owner' ? 'Write, send and countersign partner agreements.' : 'Your partner agreement with SNA Tech.';
     account.innerHTML = `<p>Signed in as <strong>${esc(a.email)}</strong>${role === 'owner' ? ', the owner' : ''}. <button type="button" class="u-link" data-out>Sign out</button></p>`;
     newBox.hidden = role !== 'owner';
     await load();
     // Straight to the agreement waiting for this partner's signature.
-    if (role === 'partner' && all.some((x) => x.status === 'sent')) status.textContent = 'Please read your agreement and sign it at the end.';
+    if (role !== 'owner' && all.some((x) => x.status === 'sent')) status.textContent = 'Please read your agreement and sign it at the end.';
+    else if (role === 'signer') status.textContent = 'Thank you for signing. Once SNA Tech has countersigned, your login becomes the shop owner’s: sign in at chairqueue.com/admin/live/ to add your barbers.';
   });
-  account.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-out]')) api.accountSignOut(); });
+  account.addEventListener('click', async (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('[data-out]')) return void api.accountSignOut();
+    const msg = account.querySelector<HTMLElement>('[data-verify-msg]');
+    const say = (x: string) => { if (msg) { msg.textContent = x; msg.hidden = !x; } };
+    if (t.closest('[data-verify]')) {
+      try { await api.sendVerifyEmail(`${location.origin}${base}/agreement/`); say('Sent. Open the email, press the link, then come back here and press “I have pressed the link”.'); }
+      catch { say('Could not send the email just now. Wait a minute and try again.'); }
+    } else if (t.closest('[data-recheck]')) {
+      say('Checking…');
+      if (await api.recheckEmail().catch(() => false)) location.reload();
+      else say('Not confirmed yet. Press the link in the email first (check your spam folder too).');
+    }
+  });
 </script>
 
 <style is:global>
