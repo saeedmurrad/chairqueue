@@ -12,6 +12,8 @@ const dec = (v) => 'integerValue' in v ? Number(v.integerValue) : 'stringValue' 
 const read = async (path) => { const d = await (await fetch(`${DOCS}/${path}`, { headers: ADMIN })).json(); return d.fields ? dec({ mapValue: { fields: d.fields } }) : null; };
 const opened = (pg) => pg.waitForFunction(() => { const b = document.querySelector('[data-body]'); return b && !b.hidden; }, { timeout: 20000, polling: 300 }).then(() => true, () => false);
 
+// HB_SHOTS=folder saves pictures of Super admin along the way, to look at.
+const shot = (pg, name) => (process.env.HB_SHOTS ? pg.screenshot({ path: `${process.env.HB_SHOTS}/${name}.png`, fullPage: true }) : null);
 const browser = await launch();
 let code = 1;
 try {
@@ -43,6 +45,8 @@ try {
   ok(await waitText(S, '[data-shop="fade-lab"] h2', /^Fade Lab$/) && await waitText(S, '[data-shop="fade-lab"] [data-status-chip]', /Being set up/), 'add: its card appears at once, marked as being set up');
   ok(await waitText(S, '[data-shop="fade-lab"] [data-step="agree"]', /Not sent yet/), 'onboarding: step 1 says the agreement is not sent', await txt(S, '[data-shop="fade-lab"] [data-onboard]'));
   ok(!(await S.$eval('[data-shop="fade-lab"] [data-unbuilt]', (e) => e.hidden)), 'onboarding: it says the shop’s own pages come with the next site update');
+
+  await shot(S, 'onboarding-1-added');
 
   // ---------- 2. send the agreement ----------
   const G = await open(own, '/agreement/?shop=fade-lab&emulator', LAPTOP, 'agreement-owner');
@@ -80,6 +84,7 @@ try {
   await opened(S);
   ok(await waitText(S, '[data-shop="fade-lab"] [data-step="owner"]', /Pat Owner \(pat@test.local\) signed/), 'onboarding: step 2 offers to make the signer the shop owner', await txt(S, '[data-shop="fade-lab"] [data-step="owner"]'));
   await S.waitForSelector('[data-shop="fade-lab"] [data-make-owner]', { timeout: 10000 });
+  await shot(S, 'onboarding-2-make-owner');
   await tap(S, '[data-shop="fade-lab"] [data-make-owner]');
   ok(await waitText(S, '[data-shop="fade-lab"] [data-owners]', /Shop owner: Pat Owner/), 'onboarding: Pat is now the shop owner', await txt(S, '[data-shop="fade-lab"] [data-owners]'));
   const staff = await read(`staff/${pat.localId}`);
