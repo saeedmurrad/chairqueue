@@ -83,3 +83,6 @@
 .pay__find button { flex: none; }
 .pay__find small { font-size: .8rem; color: var(--muted); }
 .pay__find small:empty { display: none; }
+/* Phones on the queue desk: the message sits just above the tab bar, so it never covers the
+   header, the menu button or the shop switch. */
+@media (max-width: 619px) { body:has(.u-tabbar) .staff-toast { top: auto; bottom: calc(5.2rem + env(safe-area-inset-bottom)); animation-name: staff-toast; } }

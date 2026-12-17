@@ -4,6 +4,7 @@
 // open the real figures. Without a sign-in the page shows example figures for the demo.
 import '../../styles/ui.css';
 import Base from '../../layouts/Base.astro';
+import StaffMenu from '../../components/StaffMenu.astro';
 import { shops, menu } from '../../data/site';
 import { penceOf } from '../../lib/sales';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -15,6 +16,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
       <a class="u-brand" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" /><span><b>ChairQueue</b><small>Takings and reports</small></span></a>
       <div class="u-top__right">
         <nav class="u-nav u-nav--always" aria-label="Sections"><a href={`${base}/admin/live/`}>Queue desk</a><a href={`${base}/admin/reports/`} aria-current="page">Reports</a><a href={`${base}/admin/`}>Prices</a></nav>
+        <StaffMenu current="reports" />
       </div>
     </header>
     <div class="rp__body">
@@ -146,7 +148,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
     let html: string;
     if (!CONNECTED) html = '<p><strong>Not connected.</strong> Showing example figures.</p>';
     else if (!email) html = `<b class="rp__signin-title">Sign in as the owner to see the real takings</b>${signInHtml({ formId: 'rp-signin' })}${note}`;
-    else if (owner === false) html = `<p><strong>These reports are for the owner and shop admins only.</strong> You are signed in as ${esc(email)}, which can run the queue and record sales but cannot see the takings. On a new site, the first login to save a change on the queue desk becomes the owner. <button type="button" class="link" data-out>Sign out</button></p>${note}`;
+    else if (owner === false) html = `<p><strong>These reports are for the super admin and shop owners only.</strong> You are signed in as ${esc(email)}, which can run the queue and record sales but cannot see the takings. On a new site, the first login to save a change on the queue desk becomes the owner. <button type="button" class="link" data-out>Sign out</button></p>${note}`;
     else html = `<p>Signed in as <strong>${esc(email)}</strong>. <button type="button" class="link" data-out>Sign out</button></p>${note}`;
     fill(account, html);
   };

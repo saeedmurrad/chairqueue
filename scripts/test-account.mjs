@@ -90,7 +90,7 @@ try {
   await signIn(O, '[data-si-form]');
   ok(await waitText(O, '[data-hello-title]', /^You are signed in as the owner$/) && /Your screens are just below/.test(await txt(O, '[data-hello-sub]')), 'owner: told plainly "You are signed in as the owner"', await txt(O, '[data-hello-title]'));
   const olinks = await O.$$eval('[data-staff-links] a', (as) => as.map((a) => `${a.textContent.trim()}=${a.getAttribute('href').replace(/^.*chairqueue/, '')}`).join(' '));
-  ok(olinks === 'Owner’s panel=/super/ Queue desk=/admin/live/ Takings and reports=/admin/reports/ Prices=/admin/ Barber panel=/barber/', 'owner: gets buttons straight to the owner’s panel, desk, takings, prices and barber panel', olinks);
+  ok(olinks === 'Super admin=/super/ Queue desk=/admin/live/ Takings and reports=/admin/reports/ Prices=/admin/ Barber panel=/barber/', 'owner: gets buttons straight to the owner’s panel, desk, takings, prices and barber panel', olinks);
   ok(!(await shown(O, '[data-details]')) && !(await shown(O, '[data-steps]')) && !(await shown(O, '[data-next]')) && await fits(O), 'owner: is not asked for customer details or shown customer steps');
   ok(!(await shown(O, '[data-delete]')) && await shown(O, '[data-out]') && /^This is the owner’s login, so it cannot be deleted here\.$/.test(await txt(O, '[data-staff-hint]')), 'owner: can sign out, but is not offered "Delete my account", which would lock the owner out');
   await shot(O, 'owner-signed-in');

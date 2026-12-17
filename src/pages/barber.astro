@@ -4,6 +4,7 @@
 import '../styles/ui.css';
 import '../styles/staff.css';
 import Base from '../layouts/Base.astro';
+import StaffMenu from '../components/StaffMenu.astro';
 import { shops, menu } from '../data/site';
 import { penceOf } from '../lib/sales';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -13,7 +14,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
   <main id="main" class="ui" data-barber-app data-base={base} data-shops={JSON.stringify(shops.map((s) => ({ id: s.id, name: s.name })))} data-services={JSON.stringify(services)}>
     <div class="u-phone">
       <h1 class="sr">Barber panel</h1>
-      <header class="u-me" data-who><img class="u-avatar u-avatar--lg cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" /><span><b>Barber panel</b><small>ChairQueue</small></span></header>
+      <div class="bp-top" data-whobar><header class="u-me" data-who><img class="u-avatar u-avatar--lg cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" /><span><b>Barber panel</b><small>ChairQueue</small></span></header><StaffMenu current="barber" /></div>
       <p class="u-status" id="bp-status" role="status" aria-live="polite">Loading…</p>
 
       <section class="u-panel u-stack" data-setup hidden></section>
@@ -24,7 +25,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
         <div class="u-h"><h2>Next up <em data-count>0</em></h2><span data-summary></span></div>
         <ol class="u-line" data-queue></ol>
         <form class="u-add" data-add style="margin-top:.8rem;max-width:none">
-          <input name="name" maxlength="24" autocomplete="off" placeholder="Walk-in’s first name (optional)" aria-label="Walk-in’s first name (optional)" />
+          <input name="name" maxlength="24" autocomplete="off" placeholder="First name (optional)" aria-label="Walk-in’s first name (optional)" />
           <button type="submit" class="u-btn">Add walk-in</button>
         </form>
       </section>
@@ -267,12 +268,14 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
 </script>
 
 <style is:global>
+  .bp-top { display: flex; align-items: center; gap: .6rem; }
+  .bp-top > .u-me { flex: 1 1 auto; min-width: 0; }
   /* Laptop or shop tablet in landscape: your chair, your day and your buttons on the left, the
      people waiting on the right. Signing in and choosing who you are stay one small column. */
   @media (min-width: 960px) {
     [data-barber-app].is-working .u-phone { width: min(100%, 74rem); padding: 1.6rem 2rem 2.5rem; grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr auto auto; grid-template-areas: 'who who' 'status status' 'chair wait' 'today wait' 'dock wait' 'acct acct' 'links links'; column-gap: 2rem; row-gap: 0; align-items: start; }
     [data-barber-app].is-working .u-phone > * { margin-bottom: 1rem; }
-    [data-barber-app].is-working [data-who] { grid-area: who; }
+    [data-barber-app].is-working [data-whobar] { grid-area: who; }
     [data-barber-app].is-working #bp-status { grid-area: status; }
     [data-barber-app].is-working [data-chair] { grid-area: chair; }
     [data-barber-app].is-working [data-today] { grid-area: today; grid-template-columns: repeat(2, minmax(0, 1fr)); }

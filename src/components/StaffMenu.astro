@@ -1,0 +1,134 @@
+---
+// One menu, the same on every staff screen (queue desk, barber panel, reports, prices, owner's
+// panel, agreements). It lists only the screens the signed-in login can use, so nobody is sent
+// to a page that turns them away:
+//   barbers and the front desk: queue desk, barber panel, shop TV, help
+//   a shop admin:               + takings and reports, partner agreement
+//   the owner:                  + prices and shop updates, owner's panel, all agreements
+// Signed out, it still offers the help page and both sign-in screens.
+import { shops } from '../data/site';
+import { staffGroups } from '../data/guides';
+interface Props { current: 'desk' | 'barber' | 'reports' | 'prices' | 'super' | 'agreement' }
+const { current } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const tv = `${base}/board/${shops[0].id}/`;
+const guides = staffGroups(base);
+const first = current === 'barber' ? 'barbers' : current === 'desk' ? 'desk' : 'owners';
+const items = [
+  { id: 'desk', href: `${base}/admin/live/`, label: 'Queue desk', hint: 'Run the queue, walk-ins, payments', who: 'team' },
+  { id: 'barber', href: `${base}/barber/`, label: 'Barber panel', hint: 'Your chair, on your phone', who: 'team' },
+  { id: 'tv', href: tv, label: 'Shop TV', hint: 'The screen customers watch', who: 'team', tv: true },
+  { id: 'reports', href: `${base}/admin/reports/`, label: 'Takings and reports', hint: 'Day, week and month', who: 'admin' },
+  { id: 'prices', href: `${base}/admin/`, label: 'Prices and shop updates', hint: 'The price list on the website', who: 'owner' },
+  { id: 'super', href: `${base}/super/`, label: 'Super admin', hint: 'Every shop, shop owners and offers', who: 'owner' },
+  { id: 'agreement', href: `${base}/agreement/`, label: 'Partner agreement', hint: 'Read and sign', who: 'admin' },
+];
+---
+<details class="u-menu" data-staff-menu>
+  <summary aria-label="Open the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg><span>Menu</span></summary>
+  <nav class="u-menu__panel" aria-label="All staff screens" hidden>
+    <p class="u-menu__who" data-menu-who>Not signed in</p>
+    <ul>
+      {items.map((i) => (
+        <li data-menu-item={i.who} hidden={i.who !== 'team' ? true : undefined}>
+          <a href={i.href} data-menu-tv={i.tv ? '' : undefined} aria-current={i.id === current ? 'page' : undefined}><b>{i.label}</b><small>{i.hint}</small></a>
+        </li>
+      ))}
+    </ul>
+    <ul class="u-menu__foot">
+      <li data-menu-guide hidden><button type="button" class="u-menu__btn" data-open-staff-guide><b>Staff guide</b><small>Short how-tos for every screen</small></button></li>
+      <li data-menu-out hidden><button type="button" class="u-link" data-menu-signout>Sign out</button></li>
+    </ul>
+  </nav>
+</details>
+
+<!-- The staff guide. It is kept in a template and only put on the page once someone has
+     signed in, so it never shows to the public. -->
+<dialog class="u-sheet u-sguide" data-staff-guide aria-labelledby="sg-h" data-first={first}></dialog>
+<template data-staff-guide-tpl>
+  <div class="u-sguide__in">
+    <div class="u-sguide__top"><h2 id="sg-h">Staff guide</h2><button type="button" class="u-btn u-btn--sm" data-sg-close>Close</button></div>
+    <nav class="u-sguide__tabs" aria-label="Guide sections">
+      {guides.map((g) => <button type="button" data-sg-tab={g.id} data-sg-who={g.id === 'super' ? 'owner' : g.id === 'owners' ? 'admin' : 'team'}>{g.title}</button>)}
+    </nav>
+    {guides.map((g) => (
+      <section class="u-sguide__sec" data-sg-sec={g.id} hidden>
+        <p class="u-hint">{g.lead}</p>
+        {g.film && <a class="u-btn u-btn--sm" href={g.film[0]}><span aria-hidden="true">▶</span> {g.film[1]}</a>}
+        <div class="u-sguide__items">{g.items.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}</div>
+      </section>
+    ))}
+  </div>
+</template>
+
+<script>
+  import * as cloud from '../lib/cloud';
+  import { CONNECTED } from '../lib/store';
+
+  const rank: Record<string, number> = { team: 0, admin: 1, owner: 2 };
+  let level = -1; // -1 while signed out: no staff guide
+
+  // ---- the staff guide (signed-in staff only) ----
+  const dlg = document.querySelector<HTMLDialogElement>('[data-staff-guide]');
+  const tpl = document.querySelector<HTMLTemplateElement>('[data-staff-guide-tpl]');
+  const showSec = (id: string) => {
+    if (!dlg) return;
+    dlg.querySelectorAll<HTMLElement>('[data-sg-sec]').forEach((x) => { x.hidden = x.dataset.sgSec !== id; });
+    dlg.querySelectorAll<HTMLElement>('[data-sg-tab]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.sgTab === id)));
+  };
+  const openGuide = (id?: string) => {
+    if (!dlg || !tpl || level < 0) return;
+    if (!dlg.firstChild) {
+      dlg.append(tpl.content.cloneNode(true));
+      dlg.addEventListener('click', (e) => {
+        const t = e.target as HTMLElement;
+        if (t === dlg || t.closest('[data-sg-close]')) dlg.close();
+        const tab = t.closest<HTMLElement>('[data-sg-tab]');
+        if (tab) showSec(tab.dataset.sgTab!);
+      });
+    }
+    dlg.querySelectorAll<HTMLElement>('[data-sg-tab]').forEach((x) => { x.hidden = rank[x.dataset.sgWho!] > level; });
+    showSec(id ?? dlg.dataset.first ?? 'barbers');
+    document.querySelectorAll<HTMLDetailsElement>('[data-staff-menu]').forEach((m) => { m.open = false; });
+    dlg.showModal();
+  };
+  document.addEventListener('click', (e) => {
+    const t = (e.target as HTMLElement).closest<HTMLElement>('[data-open-staff-guide]');
+    if (t) { e.preventDefault(); openGuide(t.dataset.openStaffGuide || undefined); }
+  });
+  document.querySelectorAll<HTMLDetailsElement>('[data-staff-menu]').forEach((menu) => {
+    const who = menu.querySelector<HTMLElement>('[data-menu-who]')!;
+    const show = (lv: number, label: string, shop: string, signedIn = true) => {
+      level = signedIn ? lv : -1;
+      menu.querySelector<HTMLElement>('[data-menu-guide]')!.hidden = !signedIn;
+      menu.querySelectorAll<HTMLElement>('[data-menu-item]').forEach((li) => { li.hidden = rank[li.dataset.menuItem!] > lv; });
+      who.textContent = label;
+      if (shop) {
+        menu.querySelectorAll<HTMLAnchorElement>('[data-menu-tv]').forEach((a) => { a.href = a.href.replace(/\/board\/[^/?#]+\//, `/board/${encodeURIComponent(shop)}/`); });
+      }
+    };
+    // Keep the local test switch (?emulator) on every link, so testing never jumps to the real data.
+    if (new URLSearchParams(location.search).has('emulator')) menu.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((a) => { const u = new URL(a.href); u.searchParams.set('emulator', ''); a.href = u.href; });
+
+    // The list is truly hidden while the menu is closed (not only folded away).
+    const panel = menu.querySelector<HTMLElement>('.u-menu__panel')!;
+    menu.addEventListener('toggle', () => { panel.hidden = !menu.open; });
+    // Close when a link is chosen, Escape is pressed, or the person taps elsewhere.
+    document.addEventListener('click', (e) => { if (menu.open && !menu.contains(e.target as Node)) menu.open = false; });
+    menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { menu.open = false; menu.querySelector('summary')?.focus(); } });
+
+    menu.querySelector('[data-menu-signout]')?.addEventListener('click', async () => { await cloud.staffSignOut(); location.reload(); });
+    if (!CONNECTED) return;
+    cloud.onAccount(async (a) => {
+      menu.querySelector<HTMLElement>('[data-menu-out]')!.hidden = !a;
+      if (!a) { show(0, 'Not signed in', '', false); return; }
+      const me = await cloud.whoAmI().catch(() => null);
+      if (!me) return;
+      if (me.role === 'owner' || me.role === 'new') show(2, `${a.email} · super admin`, '');
+      else if (me.role === 'staff' && me.staff) {
+        const r = me.staff.role;
+        show(r === 'admin' ? 1 : 0, `${a.email} · ${r === 'admin' ? 'shop owner' : r === 'desk' ? 'front desk' : 'barber'}`, me.staff.shop);
+      } else show(0, `${a.email} · not added to a shop yet`, '');
+    });
+  });
+</script>

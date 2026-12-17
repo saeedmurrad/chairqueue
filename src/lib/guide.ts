@@ -23,7 +23,8 @@ function card(w: Who, uid: string, closed: boolean): string {
       <h2 id="u-guide-h">${owner ? 'New here? See everything ChairQueue does' : 'New here? See how your day works'}</h2>
       <p>${owner
         ? 'A short film in sections: how customers join and move up the queue, the front desk, barbers’ phones, the TV, takings and reports, and your prices. Watch one section at a time.'
-        : 'Short clips: how customers join, how the queue moves, calling the next number when your chair is free, breaks, and the haircut a customer chose.'}</p>
+        : 'Short clips: how customers join, how the queue moves, calling the next number when your chair is free, breaks, and the haircut a customer chose.'}
+        Prefer reading? <button type="button" class="u-link" data-open-staff-guide="${w === 'barber' ? 'barbers' : w === 'desk' ? 'desk' : w === 'admin' ? 'owners' : 'super'}">Open the staff guide</button>.</p>
     </div>
     <div class="u-guide__acts">
       <a class="u-btn u-btn--primary" href="${guideUrl(w)}">Watch how it works</a>
@@ -85,7 +86,7 @@ export function mountGuide(): void {
 
 // The message the owner sends to someone they have just given a login.
 export function inviteText(o: { name: string; email: string; who: Who; shop: string; setLink: boolean }): string {
-  const what = o.who === 'admin' ? `a shop admin login for ${o.shop}` : o.who === 'barber' ? `a barber login at ${o.shop}` : `a front desk login at ${o.shop}`;
+  const what = o.who === 'admin' ? `a shop owner login for ${o.shop}` : o.who === 'barber' ? `a barber login at ${o.shop}` : `a front desk login at ${o.shop}`;
   return [
     `Hi ${o.name},`,
     '',

@@ -4,17 +4,18 @@
 // address, phone, opening hours), which the owner can change here. Only the owner's login opens it.
 import '../../styles/ui.css';
 import Base from '../../layouts/Base.astro';
+import StaffMenu from '../../components/StaffMenu.astro';
 import { shops, websiteOf } from '../../data/site';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-<Base noindex title="ChairQueue: owner’s panel" description="All your shops on one screen, for the owner." themeColor="#f5f4f0">
+<Base noindex title="ChairQueue: super admin panel" description="Every shop on one screen, for the super admin." themeColor="#f5f4f0">
   <main id="main" class="ui is-out" data-super data-base={base} data-shops={JSON.stringify(shops.map((s) => ({ id: s.id, path: s.path, area: s.area })))}>
     <header class="u-top">
-      <a class="u-brand" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" /><span><b>ChairQueue</b><small>Owner’s panel</small></span></a>
-      <div class="u-top__right"><nav class="u-nav u-nav--always" aria-label="Sections"><a href={`${base}/agreement/`}>Agreements</a></nav><span class="u-hint" data-who></span></div>
+      <a class="u-brand" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" /><span><b>ChairQueue</b><small>Super admin</small></span></a>
+      <div class="u-top__right"><nav class="u-nav u-nav--always" aria-label="Sections"><a href={`${base}/agreement/`}>Agreements</a></nav><span class="u-hint" data-who></span><StaffMenu current="super" /></div>
     </header>
     <div class="u-desk__body">
-      <h1 class="sr">Owner’s panel</h1>
+      <h1 class="sr">Super admin</h1>
       <p class="u-status" data-status role="status" aria-live="polite">Loading…</p>
       <section class="u-acct" data-account aria-label="Your account"></section>
 
@@ -65,7 +66,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             </details>
           </article>
         ))}
-        <p class="u-hint u-super__foot">To add a shop admin, a barber or a front-desk login, open “Queue and barbers” for that shop and go to Barbers. Prices are changed on the <a class="u-link" href={`${base}/admin/`}>prices page</a>.</p>
+        <p class="u-hint u-super__foot">To add a shop owner login, a barber or a front-desk login, open “Queue and barbers” for that shop and go to Barbers. Prices are changed on the <a class="u-link" href={`${base}/admin/`}>prices page</a>.</p>
       </div>
     </div>
   </main>
@@ -150,14 +151,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       say($('[data-who]'), '');
       if (!a) {
         status.textContent = 'Sign in as the owner.';
-        account.innerHTML = `<div class="u-gate"><h2>Sign in to the owner’s panel</h2><p class="u-hint">For the owner only: every shop on one screen.</p>${signInHtml({ formId: 'su-signin' })}</div>`;
+        account.innerHTML = `<div class="u-gate"><h2>Sign in to the super admin panel</h2><p class="u-hint">For the super admin only: every shop on one screen.</p>${signInHtml({ formId: 'su-signin' })}</div>`;
         return;
       }
       status.textContent = 'Checking this login…';
       account.innerHTML = '';
       const who = await api.whoAmI();
       if (who.role !== 'owner') {
-        status.textContent = 'This login cannot open the owner’s panel.';
+        status.textContent = 'This login cannot open the super admin panel.';
         account.innerHTML = `<p><strong>Only the owner can open this panel.</strong> You are signed in as ${esc(a.email)}. <button type="button" class="u-link" data-out>Sign out</button></p>`;
         return;
       }
