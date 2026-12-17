@@ -55,6 +55,8 @@ ok(!Q.leave(b, 'c2', now + 21 * M).t.c2, 'a waiting customer can leave');
 throws(() => Q.callNext(Q.finish(b, 'b2', now + 22 * M), 'b2', now + 22 * M), 'none', 'nobody is called when the only person waiting is still on the way');
 ok(Q.callNext(Q.finish(b, 'b2', now + 22 * M), 'b2', now + 22 * M, 'c2').t.c2.s === 'chair', 'but the barber can pick that person by hand if they are standing there');
 throws(() => Q.join(Q.setOptions(b, { online: false }, now), 'c9', now, 10, 'web'), 'closed', 'no online joining while the shop has paused it');
+throws(() => Q.join(Q.setOptions(b, { online: false }, now), 'c9', now, 0, 'qr'), 'closed', 'a stopped queue turns the door code away too');
+ok(Q.addWalkIn(Q.setOptions(b, { online: false }, now), 'w9', now).t.w9.s === 'here', 'the desk can still add a walk-in to a stopped queue');
 throws(() => Q.join(b, 'c2', now + 21 * M, 10, 'web'), 'already', 'one phone cannot hold two places');
 const door = Q.join(Q.openToday(null, now), 'q1', now, 30, 'qr');
 ok(door.t.q1.s === 'here' && door.t.q1.eta === 0, 'joining from the door code counts as in the shop');
@@ -64,6 +66,7 @@ throws(() => Q.join(full, 'one-more', now, 10, 'web'), 'full', `the online queue
 
 const next = Q.openToday(b, now + 24 * 60 * M);
 ok(next.seq === 0 && !Object.keys(next.t).length && Object.keys(next.staff).length === 3 && next.staff.b1.done === 0, 'the next day starts at number 1 with the same barbers');
+ok(Q.openToday(Q.setOptions(b, { online: false }, now), now + 24 * 60 * M).online === true, 'a queue stopped yesterday is open again the next day');
 const stopped = Q.boardView(Q.setBarber(Q.setBarber(Q.setBarber(Q.openToday(null, now), 'b1', { on: false }, now), 'b2', { on: false }, now), 'b3', { brk: true }, now), now);
 ok(stopped.level === 0 && stopped.headline === '—' && stopped.chairs.length === 1 && stopped.chairs[0].state === 'break', 'with nobody cutting the shop shows as not cutting');
 const added = Q.setBarber(Q.openToday(null, now), 'b9', { name: '  Zed  ' }, now);

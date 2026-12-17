@@ -42,6 +42,7 @@ const icons = {
       <p class="u-banner" data-banner hidden></p>
 
       <div class="u-stack" data-view="queue">
+        <div class="u-qctl" data-qctl hidden></div>
         <section class="u-stats" aria-label="Right now" data-stats></section>
         <div class="u-main">
           <section class="u-panel" aria-labelledby="qd-h-chairs">
@@ -101,10 +102,10 @@ const icons = {
               <span><b>Usual minutes per cut</b><small>Used for the wait estimates. Timed cuts fine-tune it through the day.</small></span>
               <div class="u-step"><button type="button" class="u-btn" data-avg="-5" aria-label="Fewer minutes per cut">−</button><output data-avg-val>20</output><button type="button" class="u-btn" data-avg="5" aria-label="More minutes per cut">+</button></div>
             </div>
-            <label class="u-field">Joining from a phone
+            <label class="u-field">The queue
               <select class="u-input" id="qd-online">
-                <option value="on">On: customers can join from their phones</option>
-                <option value="off">Paused: walk-ins only</option>
+                <option value="on">Open: customers can join from their phones and the door code</option>
+                <option value="off">Stopped: nobody new can join (you can still add walk-ins here)</option>
               </select>
             </label>
             <label class="u-field">How busy we look
@@ -168,7 +169,7 @@ const icons = {
   const tabs = [...document.querySelectorAll<HTMLElement>('[data-tab]')];
   const shops = tabs.map((b) => ({ id: b.dataset.tab!, name: b.textContent!.trim() }));
   const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
-  const statusEl = $('#qd-status'), account = $('#qd-account'), linksEl = $('[data-links]'), bannerEl = $('[data-banner]');
+  const statusEl = $('#qd-status'), account = $('#qd-account'), linksEl = $('[data-links]'), bannerEl = $('[data-banner]'), qctlEl = $('[data-qctl]');
   const chairsEl = $('[data-chairs]'), queueEl = $('[data-queue]'), staffEl = $('[data-staff]'), summaryEl = $('[data-summary]'), statsEl = $('[data-stats]');
   const modeEl = $<HTMLSelectElement>('#qd-mode'), onlineEl = $<HTMLSelectElement>('#qd-online'), noteEl = $<HTMLInputElement>('#qd-note');
   const sheet = $<HTMLDialogElement>('[data-sheet]');
@@ -291,6 +292,12 @@ const icons = {
     const closed = signedIn && !loading && !desk.opened(tab);
     bannerEl.hidden = !closed;
     if (closed) fill(bannerEl, `<span>Today’s queue for ${esc(shopName(tab))} is not open yet, so customers cannot see or join it.</span> <button type="button" class="u-btn u-btn--primary" data-open>Open today’s queue</button>`);
+    // Stop or reopen the queue: always in view on the queue screen, so nobody has to hunt for it.
+    qctlEl.hidden = !signedIn || loading || closed;
+    qctlEl.classList.toggle('is-stopped', !b.online);
+    fill(qctlEl, b.online
+      ? `<span><b>Queue open</b><small>Customers can join from their phones and the door code.</small></span><button type="button" class="u-btn u-btn--danger" data-stop>Stop the queue</button>`
+      : `<span><b>Queue stopped</b><small>Nobody new can join from a phone or the door code, and the shop TV says the queue is closed. Everyone already waiting keeps their place. It opens again by itself tomorrow.</small></span><button type="button" class="u-btn u-btn--primary" data-reopen>Reopen the queue</button>`);
 
     if (loading) {
       summaryEl.textContent = '';
@@ -441,6 +448,8 @@ const icons = {
     else if (d.remove) desk.act(tab, (b, now) => removeTicket(b, d.remove!, now));
     else if (d.avg) desk.act(tab, (b, now) => setOptions(b, { avg: b.avg + Number(d.avg) }, now));
     else if ('open' in d) desk.act(tab, (b) => b);
+    else if ('stop' in d) { if (confirm(`Stop the queue for ${shopName(tab)}? Nobody new will be able to join from a phone or the door code. Everyone already waiting keeps their place.`)) desk.act(tab, (b, now) => setOptions(b, { online: false }, now)).then((done) => { if (done) toast('Queue stopped. Press “Reopen the queue” to let people join again.'); }); }
+    else if ('reopen' in d) desk.act(tab, (b, now) => setOptions(b, { online: true }, now)).then((done) => { if (done) toast('Queue open again. Customers can join.'); });
     else if ('addBarber' in d) desk.act(tab, (b, now) => setBarber(b, newId('b'), {}, now));
     else if (d.dropBarber) { if (confirm('Remove this barber from the shop’s list?')) desk.act(tab, (b, now) => dropBarber(b, d.dropBarber!, now)); }
     else if ('clear' in d) { if (confirm(`Remove everyone from the queue for ${shopName(tab)}? This cannot be undone.`)) desk.act(tab, (b, now) => clearQueue(b, now)); }
