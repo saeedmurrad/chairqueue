@@ -74,3 +74,12 @@
 .pay__card { display: grid; gap: .1rem; margin: 0; padding: .7rem .9rem; border-radius: 14px; background: rgb(var(--tint) / .05); }
 .pay__card small { font-size: .8rem; color: var(--muted); }
 .pay__last { padding-block: .45rem; }
+.pay__cardbox { display: grid; gap: .6rem; }
+.pay__cardbox:empty { display: none; }
+.pay__find { display: grid; gap: .35rem; padding: .7rem .9rem; border-radius: 14px; background: rgb(var(--tint) / .05); }
+.pay__find label { font-weight: 700; font-size: .9rem; }
+.pay__find span { display: flex; gap: .5rem; }
+.pay__find input { flex: 1; min-width: 0; font: inherit; padding: .55rem .7rem; border-radius: 10px; border: 1px solid var(--line2); background: var(--s1); color: var(--text); }
+.pay__find button { flex: none; }
+.pay__find small { font-size: .8rem; color: var(--muted); }
+.pay__find small:empty { display: none; }

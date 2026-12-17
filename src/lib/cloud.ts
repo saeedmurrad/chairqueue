@@ -191,17 +191,51 @@ export async function joinLoyalty(shop: string): Promise<LoyaltyCard> {
   const now = Date.now();
   const card: LoyaltyCard = { at: now, stamps: 0, visits: 0, free: 0, last: now };
   await setDoc(doc(db, 'boards', shop, 'loyalty', auth.currentUser!.uid), { ...card, lv: '' }); // lv: the latest visit's record
+  await savePhoneKey(shop).catch(() => { /* tried again when they next open their account */ });
   return card;
 }
+
+// ---- finding a card by mobile number (for walk-ins the desk added by hand) ----
+// A mobile number written one way only: no spaces, and 07… rather than +44 7….
+export const phoneKey = (mobile: string) => cleanMobile(mobile).replace(/^\+44/, '0').replace(/^0044/, '0');
+const phoneRef = (shop: string, mobile: string) => doc(fb().db, 'boards', shop, 'loyaltyPhones', phoneKey(mobile));
+// The card holder files their card under the mobile number on their details. Does nothing if
+// it is already filed (the database refuses a second record under the same number).
+export async function savePhoneKey(shop: string, mobile?: string): Promise<void> {
+  const { auth } = fb();
+  const m = mobile ?? (await loadProfile())?.mobile ?? '';
+  if (!validMobile(m)) return;
+  const ref = phoneRef(shop, m);
+  const had = await getDoc(ref).then((x) => x.exists(), () => false);
+  if (!had) await setDoc(ref, { uid: auth.currentUser!.uid, at: Date.now() });
+}
+export const dropPhoneKey = (shop: string, mobile: string) => (validMobile(mobile) ? deleteDoc(phoneRef(shop, mobile)).catch(() => { /* not filed */ }) : Promise.resolve());
+// Staff: the loyalty card held under a mobile number at this shop, with the holder's first name.
+export async function findCardByMobile(shop: string, mobile: string): Promise<{ uid: string; name: string; card: LoyaltyCard; visits: Visit[] } | null> {
+  if (!validMobile(mobile)) return null;
+  const key = await getDoc(phoneRef(shop, mobile));
+  const uid = key.exists() ? String(key.data().uid ?? '') : '';
+  if (!uid) return null;
+  const card = await loadCard(shop, uid);
+  if (!card) return null;
+  const who = await customerContact(uid).catch(() => null);
+  return { uid, name: who?.name ?? '', card, visits: await loadVisits(shop, uid, 3).catch(() => []) };
+}
+
 // Removes a customer's card and visit history at a shop: the customer's own choice, or, for the
 // owner, a card nobody has used for 24 months.
-async function dropCard(shop: string, uid: string): Promise<void> {
+async function dropCard(shop: string, uid: string, mobile?: string): Promise<void> {
   const { db } = fb();
   const visits = await getDocs(collection(db, 'boards', shop, 'loyalty', uid, 'visits'));
   await Promise.all(visits.docs.map((d) => deleteDoc(d.ref)));
+  if (mobile !== undefined) await dropPhoneKey(shop, mobile);
+  else {
+    const keys = await getDocs(query(collection(db, 'boards', shop, 'loyaltyPhones'), where('uid', '==', uid))).catch(() => null);
+    await Promise.all((keys?.docs ?? []).map((d) => deleteDoc(d.ref)));
+  }
   await deleteDoc(doc(db, 'boards', shop, 'loyalty', uid));
 }
-export const leaveLoyalty = (shop: string) => dropCard(shop, fb().auth.currentUser!.uid);
+export const leaveLoyalty = async (shop: string) => dropCard(shop, fb().auth.currentUser!.uid, (await loadProfile().catch(() => null))?.mobile ?? '');
 // A correction of "what they had" made just after the cut also corrects the visit history.
 export const changeVisit = (shop: string, uid: string, id: string, svc: string) => updateDoc(doc(fb().db, 'boards', shop, 'loyalty', uid, 'visits', id), { svc: svc.slice(0, 80) });
 // Run from the owner's queue desk with the customer clean-up: cards with no visit for 24 months.
@@ -409,13 +443,14 @@ export async function exportMine(shops: string[]): Promise<Record<string, unknow
 export async function deleteMine(shops: string[]): Promise<void> {
   const { auth, db } = fb();
   const u = auth.currentUser!;
+  const mobile = (await loadProfile().catch(() => null))?.mobile ?? '';
   for (const shop of shops) {
     const ref = doc(db, 'boards', shop);
     const b = await getDoc(ref);
     const t = b.exists() ? cleanBoard(b.data()).t[u.uid] : undefined;
     if (t && t.s !== 'chair') await updateDoc(ref, { [`t.${u.uid}`]: deleteField(), updatedAt: Date.now() }).catch(() => { /* the shop clears it at the end of the day */ });
     await deleteDoc(doc(db, 'boards', shop, 'names', u.uid)).catch(() => { /* nothing stored */ });
-    await dropCard(shop, u.uid).catch(() => { /* no loyalty card here */ });
+    await dropCard(shop, u.uid, mobile).catch(() => { /* no loyalty card here */ });
   }
   // Old monthly counts of haircut previews. The database keeps the running total, so the free previews cannot be claimed twice.
   await getDocs(collection(db, 'tryonUsers', u.uid, 'months')).then((snap) => Promise.all(snap.docs.map((d) => deleteDoc(d.ref).catch(() => { /* this month's */ }))), () => { /* none */ });

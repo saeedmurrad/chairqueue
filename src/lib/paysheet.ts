@@ -22,9 +22,19 @@ export async function loadServices(builtIn: Service[]): Promise<Service[]> {
 export type CardNote = { stamps: number; need: number; last?: Visit };
 const visitLine = (v: Visit) => `${dayLabel(v.day)}: ${v.svc}${v.bn ? ` with ${v.bn}` : ''}${v.free ? ' (free)' : ''}`;
 
+// The loyalty card part of the step: where the card stands, and the free haircut when it is full.
+const cardHtml = (card: CardNote, name = '') => `${card.stamps >= card.need
+  ? `<label class="pay__member pay__loyal"><input type="checkbox" data-loyal checked /><span><b>${name ? `${esc(name)}’s loyalty card is full` : 'Loyalty card full'}: this haircut is free</b><small>The dearest thing they had comes off the price. Untick to save it for next time.</small></span></label>`
+  : `<p class="pay__card"><b>${name ? `${esc(name)}’s loyalty card` : 'Loyalty card'}: ${card.stamps} of ${card.need}</b><small>${card.stamps + 1 >= card.need ? 'This visit fills the card: their next haircut is free.' : 'This visit adds a stamp.'}</small></p>`}
+  ${card.last ? `<p class="pay__card pay__last"><small>Last visit: ${esc(visitLine(card.last))}</small></p>` : ''}`;
+
+// What the desk finds when it looks up a walk-in's loyalty card by mobile number.
+export type FoundCard = { uid: string; name: string; card: CardNote };
+
 // `member` is the percentage off for a member's first visit, when this customer is due one.
-// `card` is their loyalty card here, when they have one.
-export function askPayment(opts: { title: string; services: Service[]; preset?: SaleInput; member?: number; card?: CardNote }): Promise<SaleInput | null> {
+// `card` is their loyalty card here, when they have one. For a walk-in, `find` looks a card up
+// by mobile number; the card found is left in `found.card` for the caller to stamp.
+export function askPayment(opts: { title: string; services: Service[]; preset?: SaleInput; member?: number; card?: CardNote; find?: (mobile: string) => Promise<FoundCard | null>; found?: { card?: FoundCard } }): Promise<SaleInput | null> {
   return new Promise((resolve) => {
     const dlg = document.createElement('dialog');
     dlg.className = 'pay';
@@ -34,10 +44,11 @@ export function askPayment(opts: { title: string; services: Service[]; preset?: 
       <fieldset class="pay__set"><legend>What did they have?</legend>
         <div class="pay__svcs">${opts.services.map((s, i) => `<button type="button" data-svc="${i}" aria-pressed="false"><b>${esc(s.name)}</b><small>${money(s.price)}</small></button>`).join('')}</div>
       </fieldset>
-      ${opts.card ? (opts.card.stamps >= opts.card.need
-        ? `<label class="pay__member pay__loyal"><input type="checkbox" data-loyal checked /><span><b>Loyalty card full: this haircut is free</b><small>The dearest thing they had comes off the price. Untick to save it for next time.</small></span></label>`
-        : `<p class="pay__card"><b>Loyalty card: ${opts.card.stamps} of ${opts.card.need}</b><small>${opts.card.stamps + 1 >= opts.card.need ? 'This visit fills the card: their next haircut is free.' : 'This visit adds a stamp.'}</small></p>`) : ''}
-      ${opts.card?.last ? `<p class="pay__card pay__last"><small>Last visit: ${esc(visitLine(opts.card.last))}</small></p>` : ''}
+      <div class="pay__cardbox" data-cardbox>${opts.card ? cardHtml(opts.card) : ''}${opts.find ? `<div class="pay__find" data-find-box>
+        <label for="pay-find">Loyalty card? Their mobile number</label>
+        <span><input id="pay-find" data-find-mobile type="tel" inputmode="tel" autocomplete="off" maxlength="20" placeholder="e.g. 07700 900123" /><button type="button" data-find>Find card</button></span>
+        <small data-find-msg aria-live="polite"></small>
+      </div>` : ''}</div>
       ${opts.member ? `<label class="pay__member"><input type="checkbox" data-member checked /><span><b>Member’s first visit: ${opts.member}% off</b><small>Taken off the price below. Untick if the shop is not giving it.</small></span></label>` : ''}
       <label class="pay__price">Price<span><i>£</i><input name="price" inputmode="decimal" autocomplete="off" placeholder="0" /></span></label>
       <fieldset class="pay__set"><legend>How did they pay?</legend>
@@ -59,8 +70,7 @@ export function askPayment(opts: { title: string; services: Service[]; preset?: 
     const errEl = dlg.querySelector<HTMLElement>('.pay__err')!;
     const memberEl = dlg.querySelector<HTMLInputElement>('[data-member]');
     const off = () => (memberEl?.checked ? opts.member ?? 0 : 0);
-    const loyalEl = dlg.querySelector<HTMLInputElement>('[data-loyal]');
-    const freeCut = () => Boolean(loyalEl?.checked);
+    const freeCut = () => Boolean(dlg.querySelector<HTMLInputElement>('[data-loyal]')?.checked);
     // With a free haircut, the dearest thing they had is not charged.
     const total = () => {
       const prices = [...chosen].map((i) => opts.services[i].price).sort((a, b) => b - a);
@@ -92,10 +102,27 @@ export function askPayment(opts: { title: string; services: Service[]; preset?: 
       if (t.dataset.svc) { const i = Number(t.dataset.svc); if (chosen.has(i)) chosen.delete(i); else chosen.add(i); paint(); }
       else if (t.dataset.pay) { pay = t.dataset.pay as PayMethod; paint(); }
       else if (t.dataset.free !== undefined) end({ svc: names(), price: 0, pay: 'none' });
+      else if (t.dataset.find !== undefined) findIt();
     });
     priceEl.addEventListener('input', () => { typed = priceEl.value.trim() !== ''; errEl.hidden = true; });
     memberEl?.addEventListener('change', paint);
-    loyalEl?.addEventListener('change', () => { typed = false; paint(); });
+    dlg.addEventListener('change', (e) => { if ((e.target as HTMLElement).matches('[data-loyal]')) { typed = false; paint(); } });
+    // A walk-in: look up their loyalty card by the mobile number they give.
+    const findIt = async () => {
+      const box = dlg.querySelector<HTMLElement>('[data-find-box]');
+      const input = dlg.querySelector<HTMLInputElement>('[data-find-mobile]');
+      const msg = dlg.querySelector<HTMLElement>('[data-find-msg]');
+      if (!box || !input || !msg || !opts.find) return;
+      msg.textContent = 'Looking…';
+      const got = await opts.find(input.value).catch(() => null);
+      if (done) return;
+      if (!got) { msg.textContent = 'No loyalty card here under that number. Check the number, or ask them to join on their ChairQueue account.'; return; }
+      if (opts.found) opts.found.card = got;
+      box.outerHTML = cardHtml(got.card, got.name || 'Customer');
+      typed = false;
+      paint();
+    };
+    dlg.querySelector('[data-find-mobile]')?.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') { e.preventDefault(); findIt(); } });
     dlg.querySelector('form')!.addEventListener('submit', (e) => {
       e.preventDefault();
       // A plain amount only: up to £999.99, with a dot or a comma before the pence.
@@ -130,22 +157,30 @@ export async function finishAndPay(desk: Desk, shop: string, barberId: string, s
   if (cur[1].src !== 'desk') await loadShops();
   const offer = shopInfo(shop).offer;
   const member = offer && cur[1].src !== 'desk' && !(await desk.memberUsed(shop, cur[0])) ? offer : 0;
-  // A customer with an account may hold the shop's loyalty card: show it, and stamp it.
-  const need = cur[1].src !== 'desk' ? shopInfo(shop).loyalty : 0;
-  const held = need ? await desk.loyalty(shop, cur[0]) : null;
+  // A customer with an account may hold the shop's loyalty card: show it, and stamp it. A walk-in
+  // the desk added by hand can still have one: the step offers to find it by mobile number.
+  const need = shopInfo(shop).loyalty;
+  const walkIn = cur[1].src === 'desk';
+  const held = need && !walkIn ? await desk.loyalty(shop, cur[0]) : null;
   const card: CardNote | undefined = held ? { stamps: held.card.stamps, need, last: held.visits[0] } : undefined;
-  const input = await askPayment({ title: `Number ${cur[1].n} · Chair ${s.chair}${s.name ? ` · ${s.name}` : ''}`, services, member, card });
+  const found: { card?: FoundCard } = {};
+  const find = need && walkIn && desk.email() ? async (mobile: string): Promise<FoundCard | null> => {
+    const r = await desk.findCard(shop, mobile);
+    return r ? { uid: r.uid, name: r.name, card: { stamps: r.card.stamps, need, last: r.visits[0] } } : null;
+  } : undefined;
+  const input = await askPayment({ title: `Number ${cur[1].n} · Chair ${s.chair}${s.name ? ` · ${s.name}` : ''}`, services, member, card, find, found });
   if (!input) return;
-  const sale = await desk.finishSale(shop, barberId, input, input.disc ? { uid: cur[0], pct: input.disc } : undefined, held ? { uid: cur[0], need } : undefined);
+  const holder = held ? cur[0] : found.card?.uid ?? '';
+  const sale = await desk.finishSale(shop, barberId, input, input.disc ? { uid: cur[0], pct: input.disc } : undefined, holder ? { uid: holder, need } : undefined);
   if (!sale) return;
-  const now = held ? desk.lastCard() : null;
+  const now = holder ? desk.lastCard() : null;
   const stamped = now ? `. Loyalty card: ${now.stamps >= need ? 'full, next haircut free' : `${now.stamps} of ${need}`}` : '';
   const tell = (x: Sale, note = '') => toast(`Number ${x.n} finished: ${paid(x)}${note}`, {
     label: 'Change',
     run: async () => {
       const again = await askPayment({ title: `Correct number ${x.n}`, services, preset: { svc: x.svc, price: x.price, pay: x.pay } });
       const fixed = again && await desk.fixSale(x, again);
-      if (fixed) { if (now && fixed.svc !== x.svc) desk.fixVisit(shop, cur[0], x.id, fixed.svc); tell(fixed, note); }
+      if (fixed) { if (now && fixed.svc !== x.svc) desk.fixVisit(shop, holder, x.id, fixed.svc); tell(fixed, note); }
     },
   });
   tell(sale, stamped);

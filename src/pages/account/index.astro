@@ -221,7 +221,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             <h3>${name}</h3>
             <div class="ac__stamps" role="img" aria-label="${c.stamps} of ${need} stamps">${dots}</div>
             <p><b>${Math.min(c.stamps, need)} of ${need} stamps.</b> ${line}</p>
-            <p class="u-hint">Join the queue with this account and your barber stamps your card when your cut is done.${c.free ? ` Free haircuts so far: ${c.free}.` : ''}</p>
+            <p class="u-hint">Join the queue with this account, or give the shop your mobile number at the till, and your card is stamped when your cut is done.${c.free ? ` Free haircuts so far: ${c.free}.` : ''}</p>
             <h4>My visits${c.visits ? ` (${c.visits})` : ''}</h4>
             ${visits}
             <button type="button" class="u-link ac__leave" data-loyal-leave="${id}">Leave this loyalty card</button>
@@ -237,6 +237,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         try {
           const card = await api.loadCard(id, uid);
           held[id] = { card, visits: card ? await api.loadVisits(id, uid, 30) : [] };
+          // Lets the shop find this card by mobile number when they walk in without joining online.
+          if (card && profile) api.savePhoneKey(id, profile.mobile).catch(() => { /* filed already, or next time */ });
         } catch { held[id] = { card: null, visits: [] }; }
       }));
       paintLoyalty();
@@ -284,9 +286,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       if (!name) return tell('Please add your first name.');
       if (!api.validMobile(mobile)) return tell('Please add a mobile number the shop can reach you on, for example 07700 900123.');
       const first = !profile;
+      const oldMobile = profile?.mobile ?? '';
       tell('Saving…');
       try {
         profile = await api.saveProfile({ name, mobile }, profile);
+        // A new mobile number: the loyalty cards are filed under the new one instead.
+        if (oldMobile && api.phoneKey(oldMobile) !== api.phoneKey(profile.mobile)) {
+          for (const [id, h] of Object.entries(held)) if (h.card) { await api.dropPhoneKey(id, oldMobile); await api.savePhoneKey(id, profile.mobile).catch(() => { /* next time */ }); }
+        }
         field('mobile').value = profile.mobile;
         justSaved = true;
         tell(first ? 'Saved. You can now join a queue.' : 'Saved. Your details are up to date.', true);

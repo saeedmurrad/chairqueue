@@ -267,6 +267,24 @@ service cloud.firestore {
         }
       }
 
+      // Loyalty card by mobile number, so the desk can find the card of a walk-in who did not
+      // join the queue online. One record per card holder, named by their mobile number written
+      // the UK way (07…). Staff can open one record by its exact number but can never list them.
+      // Only the card holder writes it, and only under the mobile number on their own details.
+      match /loyaltyPhones/{key} {
+        function myMobile() { return get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.mobile.replace('^[+]44', '0').replace('^0044', '0'); }
+        allow get: if worksAt(shop) || (request.auth != null && resource.data.uid == request.auth.uid);
+        // The owner only, to tidy up when a card unused for 24 months is removed.
+        allow list: if isOwner();
+        allow create: if isCustomer()
+          && request.resource.data.keys().hasOnly(['uid', 'at'])
+          && request.resource.data.uid == request.auth.uid && request.resource.data.at is int
+          && exists(/databases/$(database)/documents/boards/$(shop)/loyalty/$(request.auth.uid))
+          && key == myMobile();
+        allow update: if false;
+        allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || isOwner());
+      }
+
       // The owner's private settings for this shop, such as each barber's percentage.
       match /private/{doc} {
         allow read, write: if runsShop(shop);

@@ -173,6 +173,11 @@ export function createDesk(shops: string[], onChange: () => void) {
       } catch { return null; }
     },
     lastCard: () => lastCard,
+    // A walk-in's loyalty card, found by the mobile number they give at the till.
+    async findCard(shop: string, mobile: string): Promise<{ uid: string; name: string; card: cloud.LoyaltyCard; visits: cloud.Visit[] } | null> {
+      if (!email) return null;
+      try { return await cloud.findCardByMobile(shop, mobile); } catch { return null; }
+    },
     // A correction of what the customer had also corrects their visit history.
     fixVisit(shop: string, uid: string, saleId: string, svc: string) {
       if (email) cloud.changeVisit(shop, uid, saleId, svc).catch(() => { /* the sale itself is corrected */ });
