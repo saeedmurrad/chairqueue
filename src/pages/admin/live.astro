@@ -30,7 +30,7 @@ const icons = {
           <a href="#queue" data-view-link="queue" aria-current="page">Queue</a>
           <a href="#barbers" data-view-link="barbers">Barbers</a>
           <a href="#settings" data-view-link="settings">Settings</a>
-          <a href={`${base}/admin/reports/`}>Reports</a>
+          <a href={`${base}/admin/reports/`} data-reports-link>Reports</a>
         </nav>
         <span class="u-live" data-live><i></i><span>Signed out</span></span>
         <time data-clock></time>
@@ -125,6 +125,11 @@ const icons = {
             </label>
           </section>
           <div class="u-stack">
+            <section class="u-panel" aria-labelledby="qd-h-feats">
+              <div class="u-h"><h2 id="qd-h-feats">This shop’s features</h2></div>
+              <p class="u-hint" style="margin-bottom:.7rem">Switched on or off by ChairQueue (super admin) for your shop. To change one, ask SNA Tech.</p>
+              <div class="u-feats u-feats--list" data-desk-feats></div>
+            </section>
             <section class="u-panel" aria-labelledby="qd-h-screens">
               <div class="u-h"><h2 id="qd-h-screens">Screens for this shop</h2></div>
               <div class="u-links" data-links></div>
@@ -157,7 +162,7 @@ const icons = {
   import { createDesk } from '../../lib/desk';
   import { finishAndPay, loadServices, type Service } from '../../lib/paysheet';
   import { signInHtml, wireSignIn } from '../../lib/signin';
-  import { shopName } from '../../lib/shops';
+  import { shopInfo, shopName } from '../../lib/shops';
   import { customerContact } from '../../lib/cloud';
   import { esc, newId } from '../../lib/store';
   import * as cloud from '../../lib/cloud';
@@ -290,6 +295,15 @@ const icons = {
       <a class="u-btn" href="${base}/queue/${tab}/${q}" target="_blank" rel="noopener">Customer page</a>
       <a class="u-btn" href="${base}/queue/${tab}/?here=1${emu ? '&emulator' : ''}" target="_blank" rel="noopener">Door code link</a>
       <a class="u-btn" href="${base}/poster/${tab}/" target="_blank" rel="noopener">Door poster</a>`);
+    // Takings are for the shop owner and the super admin only: barbers and the front desk never see the link.
+    $('[data-reports-link]').hidden = desk.role() === 'staff' && desk.me()?.role !== 'admin';
+    const si = shopInfo(tab);
+    fill($('[data-desk-feats]'), [
+      ['Online queue', Boolean(si.queue), si.queue ? 'On: customers take a number from their phone or the door code.' : 'Off: walk-ins at the desk only.'],
+      ['Loyalty card', si.loyalty > 0, si.loyalty ? `On: ${si.loyalty} paid haircuts, then the next one is free. Customers join it on My account. When you finish a cut, their card is stamped by itself; for a walk-in, type their mobile number on the payment screen.` : 'Off.'],
+      ['First-visit discount', si.offer > 0, si.offer ? `${si.offer}% off a member’s first visit. The payment screen shows it when it applies.` : 'Off.'],
+      ['Haircut try-on', Boolean(si.tryOn), si.tryOn ? 'On: customers can try a cut on their own photo.' : 'Off.'],
+    ].map(([k, on, v]) => `<div class="u-feat${on ? ' is-on' : ''}"><small>${k}</small><b>${esc(String(v))}</b></div>`).join(''));
     const loading = desk.loading(tab);
     const closed = signedIn && !loading && !desk.opened(tab);
     bannerEl.hidden = !closed;

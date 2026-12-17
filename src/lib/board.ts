@@ -33,6 +33,7 @@ export type Board = {
 
 export const SHOP_IDS = ['hampton-vale']; // Kings and Rivergate are on hold (see shops in src/data/site.ts)
 export const GRACE_MIN = 10;      // an online place lapses this long after the stated arrival time
+export const ETA_MAX = 180;      // the furthest away (in minutes) an online customer can say they are when joining
 export const MAX_LINE = 40;       // most places a shop's queue can hold
 export const CALLING_MS = 90_000; // how long a newly called number shows as "calling"
 const MIN = 60_000;
@@ -77,7 +78,7 @@ export function cleanBoard(raw: unknown): Board {
     if (!ID.test(id) || !v || typeof v !== 'object') continue;
     const x = v as Record<string, unknown>;
     const s = x.s === 'chair' && typeof x.b === 'string' && staff[x.b] ? 'chair' : x.s === 'way' ? 'way' : 'here';
-    const k: Ticket = { n: int(x.n, 1, 9999, 1), s, at: int(x.at, 0, 9e15, 0), eta: int(x.eta, 0, 120, 0), src: x.src === 'web' || x.src === 'qr' ? x.src : 'desk' };
+    const k: Ticket = { n: int(x.n, 1, 9999, 1), s, at: int(x.at, 0, 9e15, 0), eta: int(x.eta, 0, 240, 0), src: x.src === 'web' || x.src === 'qr' ? x.src : 'desk' };
     if (x.arr !== undefined) k.arr = int(x.arr, 0, 9e15, 0);
     if (x.late) k.late = 1;
     if (s === 'chair') { k.b = x.b as string; k.ct = int(x.ct, 0, 9e15, k.at); }
@@ -250,7 +251,7 @@ export function join(b: Board, id: string, now: number, eta: number, src: 'web' 
   if (Object.keys(b.t).length >= MAX_LINE) fail('full');
   const n = copy(b);
   n.seq = b.seq + 1;
-  n.t[id] = { n: n.seq, s: src === 'qr' ? 'here' : 'way', at: now, eta: src === 'qr' ? 0 : int(eta, 0, 60, 10), src };
+  n.t[id] = { n: n.seq, s: src === 'qr' ? 'here' : 'way', at: now, eta: src === 'qr' ? 0 : int(eta, 0, ETA_MAX, 10), src };
   return touch(n, now);
 }
 export function arrive(b: Board, id: string, now: number): Board {
@@ -266,7 +267,7 @@ export function runLate(b: Board, id: string, now: number): Board {
   if (!k) fail('gone');
   if (k.s !== 'way' || k.late) fail('no');
   const n = copy(b);
-  n.t[id] = { ...k, eta: Math.min(120, Math.max(k.eta, Math.ceil((now - k.at) / MIN)) + 10), late: 1 };
+  n.t[id] = { ...k, eta: Math.min(240, Math.max(k.eta, Math.ceil((now - k.at) / MIN)) + 10), late: 1 };
   return touch(n, now);
 }
 export function leave(b: Board, id: string, now: number): Board {

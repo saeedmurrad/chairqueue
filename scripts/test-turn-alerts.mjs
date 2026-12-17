@@ -87,7 +87,7 @@ try {
 
   // ---- turning alerts on ----
   ok(await waitText(P, '[data-alerts]', /Alert me when it’s nearly my turn/, 10000), 'the ticket offers turn alerts', await txt(P, '[data-ticket]'));
-  ok(/about 20 and 10 minutes to go, when you’re next, and when a barber calls you/.test(await txt(P, '[data-alerts]')), 'it says which alerts will come');
+  ok(/about 20 minutes to your turn, again at about 10 minutes, when you’re next, and when a barber calls you/.test(await txt(P, '[data-alerts]')), 'it says which alerts will come');
   const fits = (pg) => pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   ok(await fits(P), 'the ticket with the alert button fits the phone screen');
   await shot(P, '1-offer');

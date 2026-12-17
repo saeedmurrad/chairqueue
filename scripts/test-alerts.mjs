@@ -79,6 +79,28 @@ const run = (b, now, sent) => { const p = planAlert(b, 'sam', now, sent.list, 'H
   ok(planAlert(b, 'sam', at(5), ['bogus', 3, null], 'X').sent.every((s) => typeof s === 'string' && s !== 'bogus'), 'stored values that are not alerts are ignored');
 }
 
+{
+  // The customer chooses their own time for the first alert: 45 minutes (they live further away).
+  // Six walk-ins ahead with three barbers and 20-minute cuts: Sam's turn is about 40 minutes off.
+  const b = Q.arrive(setup(), 'sam', at(1));
+  const far = planAlert(b, 'sam', at(1), [], 'Hampton Barbers', 45);
+  ok(far.send?.stage === 'm20' && /About 40 minutes to go/.test(far.send.title), 'a 45-minute choice: the first alert comes about 40 minutes out', JSON.stringify(far.send));
+  ok(planAlert(b, 'sam', at(1), [], 'Hampton Barbers', 20).send === null, 'the usual 20 minutes: nothing yet at about 40 minutes out');
+  ok(planAlert(b, 'sam', at(1), [], 'Hampton Barbers', 90).send?.stage === 'm20', 'any time up to 3 hours can be chosen (90 minutes)');
+  ok(planAlert(b, 'sam', at(1), [], 'Hampton Barbers', 999).send === null, 'an impossible choice falls back to 20 minutes');
+}
+
+{
+  // A 5-minute choice: no 20 or 10 minute alerts, just one about 5 minutes out.
+  let b = setup();
+  b = Q.arrive(b, 'sam', at(1));
+  for (const id of ['b1', 'b2', 'b3']) { b = Q.finish(b, id, at(21)); b = Q.callNext(b, id, at(21)); }
+  ok(planAlert(b, 'sam', at(22), [], 'Hampton Barbers', 5).send === null, 'a 5-minute choice: nothing at about 20 minutes out');
+  ok(planAlert(b, 'sam', at(32), [], 'Hampton Barbers', 5).send === null, 'a 5-minute choice: nothing at about 10 minutes out');
+  const close = planAlert(b, 'sam', at(37), [], 'Hampton Barbers', 5).send;
+  ok(close !== null, 'a 5-minute choice: one alert near the turn', JSON.stringify(close));
+}
+
 console.log(res.join('\n'));
 console.log(`\n${res.filter((r) => r.startsWith('PASS')).length} of ${res.length} passed`);
 process.exit(res.some((r) => !r.startsWith('PASS')) ? 1 : 0);

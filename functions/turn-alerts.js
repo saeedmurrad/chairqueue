@@ -1,7 +1,7 @@
 // Turn alerts: messages to a customer's phone about their place in the queue, even while the
 // phone is locked. A customer turns them on from their ticket; the phone's browser gives us an
 // address for it (stored in /boards/{shop}/alerts/{their account}), and these functions send
-// the messages: about 20 minutes to go, about 10 minutes to go, "you're next", "it's your
+// the messages: about N minutes to go (N is the customer's own choice, 20 if none), about 10 minutes to go, "you're next", "it's your
 // turn", a much longer wait, and a reminder before an online place lapses. Which message is due
 // is worked out by functions/queue/alerts.js, the same code the website uses (src/lib/alerts.ts).
 //
@@ -71,7 +71,7 @@ async function alertShop(shop, boardData) {
       const cur = await tx.get(d.ref);
       if (!cur.exists) return null;
       const a = cur.data();
-      const plan = planAlert(board, d.id, now, a.sent, typeof a.name === 'string' ? a.name.slice(0, 60) : '');
+      const plan = planAlert(board, d.id, now, a.sent, typeof a.name === 'string' ? a.name.slice(0, 60) : '', a.lead);
       if (JSON.stringify(plan.sent) !== JSON.stringify(a.sent ?? [])) tx.update(d.ref, { sent: plan.sent });
       return plan.send ? { a, alert: plan.send } : null;
     });

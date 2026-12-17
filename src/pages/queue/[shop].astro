@@ -11,7 +11,8 @@ interface Props { shop: Shop; }
 const { shop } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const others = listedShops.filter((s) => s.id !== shop.id); // other shops customers can go to
-const etas: [number, string][] = [[5, '5 min'], [10, '10 min'], [20, '20 min'], [30, '30 min']];
+// Quick picks for how far away an online customer is; "Other" takes any number of minutes up to 3 hours.
+const etas: [number, string][] = [[5, '5 min'], [10, '10 min'], [20, '20 min'], [30, '30 min'], [45, '45 min'], [60, '1 hour']];
 const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.geo]));
 ---
 <Base title={`${shop.name}: the queue`} description="See the wait, take a ticket number and follow your place in the queue." themeColor="#f5f4f0">
@@ -136,7 +137,11 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
           <fieldset class="u-pick u-join__home">
             <legend>How far away are you?</legend>
             {etas.map(([m, t]) => <label><input type="radio" name="eta" value={m} checked={m === 10} /><span>{t}</span></label>)}
+            <label><input type="radio" name="eta" value="other" /><span>Other</span></label>
           </fieldset>
+          <label class="u-field u-join__home" data-eta-other hidden>Minutes until you can be at the shop (up to 180)
+            <input class="u-input" name="etaOther" type="number" min="1" max="180" step="1" inputmode="numeric" placeholder="e.g. 75" />
+          </label>
           <p class="u-hint">The shop screen shows your number, never your name. You can leave the queue at any time.</p>
           <p class="u-msg" data-join-error role="alert" hidden></p>
           <div class="u-join__btns">
@@ -155,7 +160,7 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
   import { shopInfo, shopName } from '../../lib/shops';
   import { TICKET_KEY, actLocal, esc, fetchBoards, metresBetween, newId, onDeviceChange, pickBoard, read, setLocalName, write, type Mine } from '../../lib/store';
   import { wantFor } from '../../lib/tryon';
-  import { alertSupport, alertsBlocked, alertsOn, canInstall, install, isApp, showHere, turnOffAlerts, turnOnAlerts } from '../../lib/push';
+  import { alertLead, alertSupport, alertsBlocked, alertsOn, canInstall, install, isApp, setAlertLead, showHere, turnOffAlerts, turnOnAlerts } from '../../lib/push';
 
   const root = document.querySelector<HTMLElement>('[data-queue-page]')!;
   const shop = root.dataset.queuePage!;
@@ -306,18 +311,26 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
 
   const steps = (at: number) => `<ol class="u-steps" aria-label="Where you are">${['Joined', 'On the way', 'In the shop', 'Your turn'].map((t, i) => `<li${i < at ? ' class="is-done"' : i === at ? ' class="is-now" aria-current="step"' : ''}>${t}</li>`).join('')}</ol>`;
   const quiet = (label: string, attr: string) => `<button type="button" class="u-btn u-btn--quiet" ${attr}>${label}</button>`;
-  // Turn alerts for this ticket: messages to the phone at about 20 and 10 minutes to go, when
-  // they're next and when a barber calls them, even with the screen locked.
-  const ALERTS_SAY = 'We’ll tell this phone at about 20 and 10 minutes to go, when you’re next, and when a barber calls you, even with the screen locked.';
+  // Turn alerts for this ticket: messages to the phone at the customer's own chosen time before
+  // their turn (any number of minutes, 20 if they don't choose), again at about 10 minutes when
+  // that first alert came well before, when they're next and when a barber calls them, even
+  // with the screen locked.
+  const minsText = (m: number) => (m >= 60 && m % 60 === 0 ? `${m / 60} hour${m === 60 ? '' : 's'}` : `${m} minute${m === 1 ? '' : 's'}`);
+  const alertsSay = () => { const l = alertLead(); return `We’ll tell this phone when it’s about ${minsText(l)} to your turn${l > 15 ? ', again at about 10 minutes' : ''}, when you’re next, and when a barber calls you, even with the screen locked.`; };
+  const LEADS = [10, 20, 30, 45, 60];
+  const leadHtml = () => {
+    const l = alertLead();
+    return `<div class="u-alerts__lead"><p class="u-alerts__s"><b>First alert:</b> how long before your turn?</p><div class="u-pick u-pick--sm" role="group" aria-label="First alert, minutes before your turn">${LEADS.map((m) => `<button type="button" data-lead="${m}" aria-pressed="${m === l}"><span>${m === 60 ? '1 hour' : `${m} min`}</span></button>`).join('')}</div><label class="u-alerts__own">Or type any time: <input class="u-input" type="number" min="1" max="180" step="1" inputmode="numeric" value="${l}" data-lead-own aria-label="Minutes before your turn, 1 to 180" /> minutes</label></div>`;
+  };
   const alertsHtml = (m: Mine) => {
     if (m.src !== 'cloud') return '';
     const sup = alertSupport();
     if (sup === 'no') return '';
     let inner: string;
     if (sup === 'add-first') inner = `<p class="u-alerts__t"><b>Turn alerts on iPhone</b></p><p class="u-alerts__s">Add ChairQueue to your Home Screen first: tap the Share button <span aria-hidden="true">(□↑)</span>, then “Add to Home Screen”. Open ChairQueue from your Home Screen, and turn alerts on there.</p>`;
-    else if (alertsOn(shop, m.id)) inner = `<p class="u-alerts__t is-on"><b>Turn alerts are on</b></p><p class="u-alerts__s">${ALERTS_SAY}</p><div>${quiet('Turn alerts off', 'data-alerts-off')}</div>`;
+    else if (alertsOn(shop, m.id)) inner = `<p class="u-alerts__t is-on"><b>Turn alerts are on</b></p><p class="u-alerts__s">${alertsSay()}</p>${leadHtml()}<div>${quiet('Turn alerts off', 'data-alerts-off')}</div>`;
     else if (alertsBlocked()) inner = `<p class="u-alerts__t"><b>Alerts are blocked on this phone</b></p><p class="u-alerts__s">To get turn alerts, allow notifications for this site in your browser’s settings, then come back to this page.</p>`;
-    else inner = `<button type="button" class="u-btn u-btn--lg u-btn--block u-alerts__btn" data-alerts-on${alertBusy ? ' disabled' : ''}>${alertBusy ? 'Turning alerts on…' : 'Alert me when it’s nearly my turn'}</button><p class="u-alerts__s">${ALERTS_SAY}</p>`;
+    else inner = `<button type="button" class="u-btn u-btn--lg u-btn--block u-alerts__btn" data-alerts-on${alertBusy ? ' disabled' : ''}>${alertBusy ? 'Turning alerts on…' : 'Alert me when it’s nearly my turn'}</button>${leadHtml()}<p class="u-alerts__s">${alertsSay()}</p>`;
     const app = canInstall() && !isApp() ? `<div>${quiet('Add ChairQueue to my home screen', 'data-install')}</div>` : '';
     return `<div class="u-alerts" data-alerts>${inner}${alertNote ? `<p class="u-pass__msg" role="status">${esc(alertNote)}</p>` : ''}${app}</div>`;
   };
@@ -594,6 +607,17 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
     alertNote = r === 'failed' ? 'Alerts could not be turned on just now. Check your connection and try again.' : '';
     render();
   };
+  // The customer picks how early the first alert comes.
+  const chooseLead = (mins: number) => {
+    const m = here();
+    if (!m) return;
+    alertNote = '';
+    setAlertLead(shop, m.id, mins)
+      .then((l) => { alertNote = alertsOn(shop, m.id) ? `Saved: your first alert comes about ${minsText(l)} before your turn.` : ''; })
+      .catch(() => { alertNote = 'That could not be saved just now. Check your connection and try again.'; })
+      .finally(render);
+    render();
+  };
   // The browser offers the app to install, or it was installed: redraw the ticket's buttons.
   addEventListener('cq-app', () => render());
 
@@ -610,16 +634,35 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
     else if (t.closest('[data-alerts-on]')) alertsOnNow();
     else if (t.closest('[data-alerts-off]')) { alertNote = ''; turnOffAlerts(shop).catch(() => {}).finally(render); render(); }
     else if (t.closest('[data-install]')) install().finally(render);
+    else if (t.closest('[data-lead]')) chooseLead(Number(t.closest<HTMLElement>('[data-lead]')!.dataset.lead));
+  });
+  root.addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.matches('[data-lead-own]')) {
+      const v = Math.round(Number(t.value));
+      if (!Number.isFinite(v) || v < 1 || v > 180) { alertNote = 'Please choose between 1 and 180 minutes.'; render(); return; }
+      chooseLead(v);
+    }
   });
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
 
+  // "Other" opens a box for any number of minutes.
+  const etaOther = $('[data-eta-other]');
+  form.addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.name !== 'eta') return;
+    etaOther.hidden = t.value !== 'other';
+    if (!etaOther.hidden) etaOther.querySelector('input')?.focus();
+  });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const data = new FormData(form);
     const real = isCloud();
     if (real && (!acct || !profile)) { showStep(); return; }
     const name = real ? profile!.name : String(data.get('name') ?? '').trim().replace(/\s+/g, ' ').slice(0, 24);
-    const eta = Number(data.get('eta') ?? 10);
+    const pickedEta = String(data.get('eta') ?? '10');
+    const eta = pickedEta === 'other' ? Math.round(Number(data.get('etaOther'))) : Number(pickedEta);
+    if (!atDoor && (!Number.isFinite(eta) || eta < 1 || eta > 180)) { errEl.textContent = 'Please type how many minutes away you are (1 to 180).'; errEl.hidden = false; return; }
     const src = atDoor ? 'qr' : 'web';
     if (!name) { errEl.textContent = 'Please add your first name.'; errEl.hidden = false; return; }
     if (joining) return; // a second tap while the first is still being saved

@@ -122,7 +122,7 @@ service cloud.firestore {
           && after().t[me()].n == after().seq
           && after().t[me()].s in ['way', 'here']
           && after().t[me()].at is int
-          && after().t[me()].eta is int && after().t[me()].eta >= 0 && after().t[me()].eta <= 60
+          && after().t[me()].eta is int && after().t[me()].eta >= 0 && after().t[me()].eta <= 180
           && after().t[me()].src in ['web', 'qr'];
       }
       function changesOwn() {
@@ -137,7 +137,7 @@ service cloud.firestore {
           && ((after().t[me()].eta == before().t[me()].eta
                 && after().t[me()].get('late', 0) == before().t[me()].get('late', 0))
               || (before().t[me()].get('late', 0) == 0 && after().t[me()].get('late', 0) == 1
-                && after().t[me()].eta > before().t[me()].eta && after().t[me()].eta <= 120));
+                && after().t[me()].eta > before().t[me()].eta && after().t[me()].eta <= 240));
       }
       function leaves() {
         return after().diff(before()).affectedKeys().hasOnly(['t', 'updatedAt'])
@@ -314,7 +314,7 @@ service cloud.firestore {
         allow list: if false;
         allow create, update: if isAccount() && request.auth.uid == uid
           && uid in get(/databases/$(database)/documents/boards/$(shop)).data.t
-          && alert().keys().hasOnly(['endpoint', 'p256dh', 'auth', 'day', 'at', 'name', 'page', 'sent'])
+          && alert().keys().hasOnly(['endpoint', 'p256dh', 'auth', 'day', 'at', 'name', 'page', 'sent', 'lead'])
           && alert().endpoint is string && alert().endpoint.size() >= 12 && alert().endpoint.size() <= 800
           && alert().endpoint.matches('https?://.*')
           && alert().p256dh is string && alert().p256dh.size() <= 200
@@ -323,6 +323,8 @@ service cloud.firestore {
           && alert().at is int
           && alert().name is string && alert().name.size() <= 60
           && alert().page is string && alert().page.size() <= 160
+          // How many minutes before their turn the customer wants the first alert (1 to 180).
+          && (!('lead' in alert()) || (alert().lead is int && alert().lead >= 1 && alert().lead <= 180))
           && (resource == null
             ? !('sent' in alert())
             : alert().get('sent', []) == resource.data.get('sent', []));

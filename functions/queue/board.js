@@ -1,10 +1,9 @@
 // Made by scripts/functions-lib.mjs from src/lib/board.ts. Do not edit: change the .ts file.
 export const SHOP_IDS = [
-    'hampton-vale',
-    'kings',
-    'rivergate'
+    'hampton-vale'
 ];
 export const GRACE_MIN = 10;
+export const ETA_MAX = 180;
 export const MAX_LINE = 40;
 export const CALLING_MS = 90_000;
 const MIN = 60_000;
@@ -120,7 +119,7 @@ export function cleanBoard(raw) {
             n: int(x.n, 1, 9999, 1),
             s,
             at: int(x.at, 0, 9e15, 0),
-            eta: int(x.eta, 0, 120, 0),
+            eta: int(x.eta, 0, 240, 0),
             src: x.src === 'web' || x.src === 'qr' ? x.src : 'desk'
         };
         if (x.arr !== undefined) k.arr = int(x.arr, 0, 9e15, 0);
@@ -344,8 +343,7 @@ export function openToday(b, now) {
     return {
         ...emptyBoard(day),
         staff,
-        avg: b?.avg ?? 20,
-        online: b?.online ?? true
+        avg: b?.avg ?? 20
     };
 }
 export function expire(b, now) {
@@ -365,7 +363,7 @@ export function join(b, id, now, eta, src) {
         n: n.seq,
         s: src === 'qr' ? 'here' : 'way',
         at: now,
-        eta: src === 'qr' ? 0 : int(eta, 0, 60, 10),
+        eta: src === 'qr' ? 0 : int(eta, 0, ETA_MAX, 10),
         src
     };
     return touch(n, now);
@@ -389,7 +387,7 @@ export function runLate(b, id, now) {
     const n = copy(b);
     n.t[id] = {
         ...k,
-        eta: Math.min(120, Math.max(k.eta, Math.ceil((now - k.at) / MIN)) + 10),
+        eta: Math.min(240, Math.max(k.eta, Math.ceil((now - k.at) / MIN)) + 10),
         late: 1
     };
     return touch(n, now);

@@ -1,12 +1,16 @@
 // Turn alerts: which message, if any, a customer's phone should get about their place in the
 // queue right now. Pure logic, shared by the server (which sends the messages) and the tests.
 //
-// A customer who turns alerts on is told, once each:
-//   about 20 minutes to go, about 10 minutes to go, "you're next" (first in the shop, a few
-//   minutes away), and "it's your turn" (called to a chair).
+// A customer who turns alerts on chooses how early they want the first message (`lead`: any
+// number of minutes from 1 to 180, 20 if they did not choose). They are then told, once each:
+//   about <lead> minutes to go, about 10 minutes to go (only when their first alert came well
+//   before that), "you're next" (first in the shop, a few minutes away), and "it's your turn"
+//   (called to a chair).
 // If the wait grows a lot after an alert (a barber goes on break, say), they are told the new
 // wait and the 20 and 10 minute alerts can come again. Someone still on their way who is past
 // the time they gave is reminded once when their place lapses.
+// The stage names 'm20' and 'm10' are kept from when the times were fixed: 'm20' is now "the
+// first alert, at the customer's own time" and 'm10' is "the 10-minute reminder".
 import { clockText, ord, placeOf, GRACE_MIN, type Board } from './board.ts';
 
 export type Stage = 'm20' | 'm10' | 'next' | 'called' | 'later' | 'late';
@@ -16,16 +20,23 @@ export type Plan = { send: Alert | null; sent: Stage[] };
 const MIN = 60_000;
 // The alerts that follow one another as a turn comes closer, in order.
 const STEPS: Stage[] = ['m20', 'm10', 'next', 'called'];
-const LIMIT: Partial<Record<Stage, number>> = { m20: 20, m10: 10 };
+// How early the first alert comes, in minutes: the customer's choice, 20 if they made none.
+export const LEAD_DEFAULT = 20;
+export const LEAD_MAX = 180;
+export const cleanLead = (x: unknown): number => { const n = Math.round(Number(x)); return Number.isFinite(n) && n >= 1 && n <= LEAD_MAX ? n : LEAD_DEFAULT; };
+// The 10-minute reminder only comes when the first alert was more than 15 minutes out.
+const secondAt = (lead: number) => (lead > 15 ? 10 : 0);
 // How much longer than an alert promised the wait must become before the customer is told.
 const GREW_MIN = 15;
 const STAGES: Stage[] = [...STEPS, 'later', 'late'];
 
 export const cleanSent = (raw: unknown): Stage[] => (Array.isArray(raw) ? raw.filter((s): s is Stage => STAGES.includes(s as Stage)) : []);
-const about = (mins: number) => Math.max(5, Math.round(mins / 5) * 5);
+const about = (mins: number) => (mins < 10 ? Math.max(1, Math.round(mins)) : Math.round(mins / 5) * 5);
 
-export function planAlert(b: Board, id: string, now: number, sentRaw: unknown, shopName: string): Plan {
+export function planAlert(b: Board, id: string, now: number, sentRaw: unknown, shopName: string, leadRaw?: unknown): Plan {
   const sent = cleanSent(sentRaw);
+  const lead = cleanLead(leadRaw), second = secondAt(lead);
+  const LIMIT: Partial<Record<Stage, number>> = { m20: lead, m10: second || lead };
   const k = b.t[id];
   if (!k) return { send: null, sent };
   const shop = shopName || 'the barber';
@@ -55,7 +66,7 @@ export function planAlert(b: Board, id: string, now: number, sentRaw: unknown, s
     };
   }
 
-  const stage: Stage | null = ahead === 0 && !onWay && mins >= 0 && mins <= 5 ? 'next' : mins >= 0 && mins <= 10 ? 'm10' : mins >= 0 && mins <= 20 ? 'm20' : null;
+  const stage: Stage | null = ahead === 0 && !onWay && mins >= 0 && mins <= 5 ? 'next' : second && mins >= 0 && mins <= second ? 'm10' : mins >= 0 && mins <= lead ? 'm20' : null;
   const lastTop = Math.max(-1, ...back.map((s) => STEPS.indexOf(s)));
 
   // The wait grew well past what the last alert said: tell them, and let the alerts start over.
@@ -70,7 +81,7 @@ export function planAlert(b: Board, id: string, now: number, sentRaw: unknown, s
 
   const line = ahead === 0 ? 'You’re first in line' : `You’re ${ord(ahead + 1)} in line`;
   const text: Record<'m20' | 'm10' | 'next', Alert> = {
-    m20: { stage: 'm20', title: `About ${about(mins)} minutes to go at ${shop}`, body: `Number ${k.n}: ${line}. ${onWay ? 'Start making your way soon.' : 'We’ll tell you again when it’s nearer.'}` },
+    m20: { stage: 'm20', title: mins <= 3 ? `Nearly your turn at ${shop}` : `About ${about(mins)} minutes to go at ${shop}`, body: `Number ${k.n}: ${line}. ${onWay ? (mins <= 15 ? 'Time to head to the shop, and tap “I’m here” when you arrive.' : 'Start making your way soon.') : second ? 'We’ll tell you again when it’s nearer.' : 'Please stay close.'}` },
     m10: { stage: 'm10', title: mins <= 3 ? `Nearly your turn at ${shop}` : `About ${about(mins)} minutes to go at ${shop}`, body: `Number ${k.n}: ${line}. ${onWay ? 'Time to head to the shop, and tap “I’m here” when you arrive.' : 'Please stay close.'}` },
     next: { stage: 'next', title: `You’re next at ${shop}`, body: `Number ${k.n}: a barber will call you in a moment.` },
   };

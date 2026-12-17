@@ -4,10 +4,12 @@
 // the service worker (public/sw.js).
 import { londonDay } from './board';
 import { read, write } from './store';
+import { cleanLead, LEAD_DEFAULT } from './alerts';
 
 // The public half of the key the server signs alerts with (the private half is a server secret).
 export const VAPID_PUBLIC = 'BHVJyNo9txQvWLLndDpE2JVdAhMXHH5WGuuEw3KU0d_i8Xkg8nSiOw8LgUXAMiQe8V9a3C2j3LHQRO9Z9YHcF5U';
 const ALERTS_KEY = 'hb-alerts-v1'; // the ticket this phone has turned alerts on for
+const LEAD_KEY = 'hb-alert-lead-v1'; // how many minutes before their turn this customer wants the first alert
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
@@ -55,6 +57,16 @@ const keyBytes = (b64url: string) => {
 };
 const within = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
 
+// How early the first alert comes, in minutes (1 to 180). The customer's own choice, kept on
+// this phone for next time; changing it while alerts are on tells the server straight away.
+export const alertLead = (): number => cleanLead(read<number>(LEAD_KEY) ?? LEAD_DEFAULT);
+export async function setAlertLead(shop: string, id: string, mins: number): Promise<number> {
+  const lead = cleanLead(mins);
+  write(LEAD_KEY, lead);
+  if (alertsOn(shop, id)) { const cloud = await import('./cloud'); await cloud.setAlertLead(shop, lead); }
+  return lead;
+}
+
 // Asks the phone for permission, then gives the shop's queue this phone's alert address.
 export async function turnOnAlerts(shop: string, id: string, shopName: string): Promise<'on' | 'blocked' | 'failed'> {
   if (alertSupport() !== 'yes') return 'failed';
@@ -67,7 +79,7 @@ export async function turnOnAlerts(shop: string, id: string, shopName: string): 
     if (!j.endpoint || !j.keys?.p256dh || !j.keys?.auth) return 'failed';
     const now = Date.now();
     const { saveAlert } = await import('./cloud');
-    await saveAlert(shop, { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, day: londonDay(now), at: now, name: shopName.slice(0, 60), page: location.pathname.slice(0, 160) });
+    await saveAlert(shop, { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, day: londonDay(now), at: now, name: shopName.slice(0, 60), page: location.pathname.slice(0, 160), lead: alertLead() });
     write(ALERTS_KEY, { shop, id, day: londonDay(now) });
     return 'on';
   } catch {

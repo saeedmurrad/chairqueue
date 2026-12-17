@@ -14,6 +14,8 @@ export const customerGroups = (base: string): Group[] => [
     items: [
       ['How do I join the queue?', `Open the shop’s queue page (scan the code on the door or the poster, or find ${shop.name} on ChairQueue) and tap “Join the queue”. The first time, you make a free account with your email and give your first name and mobile number. You then get a ticket number.`],
       ['When should I head over?', 'Your ticket shows how many people are ahead of you and roughly what time to arrive. Turn on turn alerts and your phone tells you when you are nearly up.'],
+      ['Choosing when my alerts come', 'Under “Alert me when it’s nearly my turn”, pick 10, 20, 30, 45 minutes or 1 hour, or type any number of minutes up to 180. The first alert comes that long before your turn (20 minutes if you do not choose). You can change it while you wait. If you live further away, choose a longer time.'],
+      ['How far away can I be when I join?', 'Pick 5, 10, 20, 30, 45 minutes or 1 hour, or tap “Other” and type any time up to 3 hours. The shop holds your place until ten minutes after the time you gave.'],
       ['What do I do when I get there?', 'Tap “I’m here” on your ticket (or scan the code on the door). Only people in the shop are called, in number order, so do this as soon as you arrive.'],
       ['I am running late', 'Tap “Running late” on your ticket. The shop holds your place for ten more minutes. If you do not arrive, your place lapses and your phone tells you why.'],
       ['I cannot make it', 'Tap “Leave the queue”. Everyone behind you moves up. You can join again later if the queue is still open.'],

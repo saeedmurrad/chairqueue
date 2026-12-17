@@ -79,7 +79,7 @@ refused(await join(a, ticket(1, { s: 'chair', b: 'b1' })), 'a visitor cannot put
 refused(await join(a, ticket(1, { vip: true })), 'a visitor cannot add extra fields to a ticket');
 refused(await join(a, ticket(1, { eta: 600 })), 'a visitor cannot claim an arrival time hours away');
 refused(await patch(a, BOARD, { seq: 1, t: { [b.uid]: ticket(1) }, updatedAt: now }, ['seq', f(b.uid), 'updatedAt']), 'a visitor cannot file a ticket under someone else');
-allowed(await join(a, ticket(1)), 'a visitor takes number 1'); seq = 1;
+allowed(await join(a, ticket(1, { eta: 90 })), 'a visitor takes number 1, saying they are an hour and a half away'); seq = 1;
 refused(await join(a, ticket(2)), 'the same visitor cannot take a second number');
 allowed(await join(b, ticket(2, { s: 'here', eta: 0, src: 'qr' })), 'a visitor at the door takes number 2, already in the shop'); seq = 2;
 allowed(await join(c, ticket(3)), 'a third visitor takes number 3'); seq = 3;
@@ -92,8 +92,17 @@ refused(await patch(a, BOARD, { online: false, updatedAt: now }, ['online', 'upd
 refused(await patch(a, BOARD, { staff: {}, updatedAt: now }, ['staff', 'updatedAt']), 'a visitor cannot change the barbers');
 refused(await patch(a, BOARD, { seq: 0, updatedAt: now }, ['seq', 'updatedAt']), 'a visitor cannot reset the numbering');
 refused(await patch(a, BOARD, { t: { [a.uid]: { eta: 120, late: 0 } }, updatedAt: now }, [f(a.uid, 'eta'), f(a.uid, 'late'), 'updatedAt']), 'a visitor cannot extend their place without using "running late"');
-allowed(await patch(a, BOARD, { t: { [a.uid]: { eta: 20, late: 1 } }, updatedAt: now }, [f(a.uid, 'eta'), f(a.uid, 'late'), 'updatedAt']), 'a visitor can say they are running late');
+allowed(await patch(a, BOARD, { t: { [a.uid]: { eta: 100, late: 1 } }, updatedAt: now }, [f(a.uid, 'eta'), f(a.uid, 'late'), 'updatedAt']), 'a visitor can say they are running late');
 refused(await patch(a, BOARD, { t: { [a.uid]: { eta: 30, late: 1 } }, updatedAt: now }, [f(a.uid, 'eta'), f(a.uid, 'late'), 'updatedAt']), 'but only once');
+{
+  // Turn alerts: the customer chooses how early the first one comes, 1 to 180 minutes.
+  const al = (extra = {}) => ({ endpoint: 'https://push.example.com/abc123', p256dh: 'k', auth: 'a', day: '2026-12-18', at: now, name: 'Hampton Barbers', page: '/queue/hampton-vale/', ...extra });
+  refused(await put(a, `${BOARD}/alerts/${a.uid}`, al({ lead: 500 })), 'turn alerts: a first alert more than 3 hours before is refused');
+  refused(await put(a, `${BOARD}/alerts/${a.uid}`, al({ lead: 0 })), 'turn alerts: a first alert 0 minutes before is refused');
+  allowed(await put(a, `${BOARD}/alerts/${a.uid}`, al({ lead: 45 })), 'turn alerts: a customer chooses their first alert 45 minutes before');
+  allowed(await put(a, `${BOARD}/alerts/${a.uid}`, al({ lead: 120 })), 'turn alerts: and can change it to 2 hours');
+  allowed(await del(a, `${BOARD}/alerts/${a.uid}`), 'turn alerts: and turn them off');
+}
 allowed(await patch(a, BOARD, { t: { [a.uid]: { s: 'here', arr: now } }, updatedAt: now }, [f(a.uid, 's'), f(a.uid, 'arr'), 'updatedAt']), 'a visitor can mark themselves arrived');
 refused(await patch(a, BOARD, { t: { [a.uid]: { s: 'way' } }, updatedAt: now }, [f(a.uid, 's'), 'updatedAt']), 'and cannot undo it afterwards');
 allowed(await patch(c, BOARD, { t: {}, updatedAt: now }, [f(c.uid), 'updatedAt']), 'a visitor can leave the queue');

@@ -7,10 +7,13 @@ const STEPS = [
     'next',
     'called'
 ];
-const LIMIT = {
-    m20: 20,
-    m10: 10
+export const LEAD_DEFAULT = 20;
+export const LEAD_MAX = 180;
+export const cleanLead = (x)=>{
+    const n = Math.round(Number(x));
+    return Number.isFinite(n) && n >= 1 && n <= LEAD_MAX ? n : LEAD_DEFAULT;
 };
+const secondAt = (lead)=>lead > 15 ? 10 : 0;
 const GREW_MIN = 15;
 const STAGES = [
     ...STEPS,
@@ -18,9 +21,14 @@ const STAGES = [
     'late'
 ];
 export const cleanSent = (raw)=>Array.isArray(raw) ? raw.filter((s)=>STAGES.includes(s)) : [];
-const about = (mins)=>Math.max(5, Math.round(mins / 5) * 5);
-export function planAlert(b, id, now, sentRaw, shopName) {
+const about = (mins)=>mins < 10 ? Math.max(1, Math.round(mins)) : Math.round(mins / 5) * 5;
+export function planAlert(b, id, now, sentRaw, shopName, leadRaw) {
     const sent = cleanSent(sentRaw);
+    const lead = cleanLead(leadRaw), second = secondAt(lead);
+    const LIMIT = {
+        m20: lead,
+        m10: second || lead
+    };
     const k = b.t[id];
     if (!k) return {
         send: null,
@@ -73,7 +81,7 @@ export function planAlert(b, id, now, sentRaw, shopName) {
             ]
         };
     }
-    const stage = ahead === 0 && !onWay && mins >= 0 && mins <= 5 ? 'next' : mins >= 0 && mins <= 10 ? 'm10' : mins >= 0 && mins <= 20 ? 'm20' : null;
+    const stage = ahead === 0 && !onWay && mins >= 0 && mins <= 5 ? 'next' : second && mins >= 0 && mins <= second ? 'm10' : mins >= 0 && mins <= lead ? 'm20' : null;
     const lastTop = Math.max(-1, ...back.map((s)=>STEPS.indexOf(s)));
     const promised = lastTop >= 0 ? LIMIT[STEPS[lastTop]] : undefined;
     if (promised !== undefined && mins > promised + GREW_MIN && (stage === null || STEPS.indexOf(stage) < lastTop)) {
@@ -94,8 +102,8 @@ export function planAlert(b, id, now, sentRaw, shopName) {
     const text = {
         m20: {
             stage: 'm20',
-            title: `About ${about(mins)} minutes to go at ${shop}`,
-            body: `Number ${k.n}: ${line}. ${onWay ? 'Start making your way soon.' : 'We’ll tell you again when it’s nearer.'}`
+            title: mins <= 3 ? `Nearly your turn at ${shop}` : `About ${about(mins)} minutes to go at ${shop}`,
+            body: `Number ${k.n}: ${line}. ${onWay ? mins <= 15 ? 'Time to head to the shop, and tap “I’m here” when you arrive.' : 'Start making your way soon.' : second ? 'We’ll tell you again when it’s nearer.' : 'Please stay close.'}`
         },
         m10: {
             stage: 'm10',

@@ -56,7 +56,7 @@ export const dropName = (shop: string, id: string) => deleteDoc(doc(fb().db, 'bo
 
 // Turn alerts: this phone's alert address, filed under the customer's own account at the shop
 // where they hold a ticket. The server deletes it when the ticket is over.
-export type AlertAddress = { endpoint: string; p256dh: string; auth: string; day: string; at: number; name: string; page: string };
+export type AlertAddress = { endpoint: string; p256dh: string; auth: string; day: string; at: number; name: string; page: string; lead?: number };
 const myAlert = async (shop: string) => {
   const { auth, db } = fb();
   await auth.authStateReady();
@@ -64,6 +64,8 @@ const myAlert = async (shop: string) => {
   return doc(db, 'boards', shop, 'alerts', auth.currentUser.uid);
 };
 export const saveAlert = async (shop: string, a: AlertAddress) => setDoc(await myAlert(shop), a, { merge: true });
+// Changes how many minutes before their turn the customer wants the first alert.
+export const setAlertLead = async (shop: string, lead: number) => setDoc(await myAlert(shop), { lead }, { merge: true });
 export const dropAlert = async (shop: string) => deleteDoc(await myAlert(shop));
 
 // ---------- saving ----------
