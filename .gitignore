@@ -39,3 +39,9 @@ brand-drafts/
 
 # the real private key for sending turn alerts (kept here until it is stored as a Firebase secret)
 functions/.vapid.local
+
+# Firebase emulator log, and the functions' local secrets: kept on the developer's machine only
+firestore-debug.log
+firebase-debug.log
+functions/.secret.local
+functions/.env.local
