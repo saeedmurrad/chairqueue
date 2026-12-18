@@ -275,11 +275,22 @@ export async function amOwner(): Promise<boolean> {
 }
 
 // ---------- staff logins ----------
-export type StaffInfo = { uid: string; email: string; name: string; shop: string; b: string; role: 'admin' | 'barber' | 'desk'; at: number };
+// A staff login's role at its shop. 'admin' is the shop owner (made by the super admin after the
+// partner agreement); 'coadmin' has the same access but cannot touch the shop owner; 'barber'
+// and 'desk' are fixed sets; 'staff' is a custom login with the permissions its shop chose.
+export type StaffRole = 'admin' | 'coadmin' | 'barber' | 'desk' | 'staff';
+export type Perm = 'queue' | 'chair' | 'reports' | 'team' | 'settings';
+export const PERMS: Perm[] = ['queue', 'chair', 'reports', 'team', 'settings'];
+export type StaffInfo = { uid: string; email: string; name: string; shop: string; b: string; role: StaffRole; perms: Perm[]; at: number; agreement?: string };
 export type Role = 'owner' | 'staff' | 'new' | 'none';
-const staffOf = (uid: string, d: Record<string, unknown>): StaffInfo => ({
-  uid, email: String(d.email ?? ''), name: String(d.name ?? ''), shop: String(d.shop ?? ''), b: String(d.b ?? ''), role: d.role === 'admin' ? 'admin' : d.role === 'barber' ? 'barber' : 'desk', at: Number(d.at ?? 0),
-});
+// The same sets as the database rules (permsOf in firestore.rules).
+export const permsOf = (role: StaffRole, perms: Perm[] = []): Perm[] => role === 'admin' || role === 'coadmin' ? [...PERMS]
+  : role === 'barber' ? ['chair'] : role === 'desk' ? ['queue', 'settings'] : perms.filter((p) => PERMS.includes(p));
+const ROLES: StaffRole[] = ['admin', 'coadmin', 'barber', 'desk', 'staff'];
+const staffOf = (uid: string, d: Record<string, unknown>): StaffInfo => {
+  const role = ROLES.includes(d.role as StaffRole) ? d.role as StaffRole : 'desk';
+  return { uid, email: String(d.email ?? ''), name: String(d.name ?? ''), shop: String(d.shop ?? ''), b: String(d.b ?? ''), role, perms: permsOf(role, Array.isArray(d.perms) ? d.perms as Perm[] : []), at: Number(d.at ?? 0), ...(d.agreement ? { agreement: String(d.agreement) } : {}) };
+};
 // What the signed-in account is to the shop: the owner, a staff login the owner added, the
 // first login on a site nobody owns yet ('new'), or an account that has not been added ('none').
 export async function whoAmI(): Promise<{ role: Role; staff: StaffInfo | null }> {
@@ -297,17 +308,19 @@ export async function whoAmI(): Promise<{ role: Role; staff: StaffInfo | null }>
   } catch { /* not a staff login */ }
   return { role: 'none', staff: null };
 }
-// Every staff login (the owner), or one shop's barber and front-desk logins (that shop's admin).
+// Every staff login (the super admin), or one shop's whole team (anyone there with the team permission).
 export async function listStaff(shop?: string): Promise<StaffInfo[]> {
   const all = collection(fb().db, 'staff');
-  const snap = await getDocs(shop ? query(all, where('shop', '==', shop), where('role', 'in', ['barber', 'desk'])) : all);
+  const snap = await getDocs(shop ? query(all, where('shop', '==', shop)) : all);
   const out: StaffInfo[] = [];
   snap.forEach((d) => out.push(staffOf(d.id, d.data())));
-  return out.sort((x, y) => x.name.localeCompare(y.name));
+  return out.sort((x, y) => (x.role === 'admin' ? -1 : y.role === 'admin' ? 1 : x.name.localeCompare(y.name)));
 }
-// The owner makes a login for a barber or for the shop tablet. The new account is created on
-// a second, temporary connection, so the owner stays signed in. No email is sent to anyone.
-export async function createStaffLogin(input: { email: string; password: string; name: string; shop: string; b: string; admin?: boolean }): Promise<StaffInfo> {
+// What is saved for a login: the fixed roles keep no list; a custom login keeps its own.
+const access = (role: StaffRole, perms: Perm[], b: string) => ({ role, b: permsOf(role, perms).includes('chair') ? b : '', ...(role === 'staff' ? { perms: permsOf('staff', perms) } : {}) });
+// The shop makes a login for a barber, the front desk, a co-admin or a custom role. The new
+// account is created on a second, temporary connection, so the person making it stays signed in.
+export async function createStaffLogin(input: { email: string; password: string; name: string; shop: string; b: string; role: Exclude<StaffRole, 'admin'>; perms?: Perm[] }): Promise<StaffInfo> {
   const { auth, db } = fb();
   const second = initializeApp(cfg, `staff-maker-${Date.now()}`);
   try {
@@ -323,12 +336,18 @@ export async function createStaffLogin(input: { email: string; password: string;
     }
     await signOut(a2);
     if (uid === auth.currentUser?.uid) throw Object.assign(new Error('own'), { code: 'own-login' });
-    const info = { email: input.email.slice(0, 120), name: input.name.trim().slice(0, 30), shop: input.shop, b: input.admin ? '' : input.b, role: input.admin ? 'admin' as const : input.b ? 'barber' as const : 'desk' as const, at: Date.now() };
+    const info = { email: input.email.slice(0, 120), name: input.name.trim().slice(0, 30), shop: input.shop, at: Date.now(), ...access(input.role, input.perms ?? [], input.b) };
     await setDoc(doc(db, 'staff', uid), info);
-    return { ...info, uid };
+    return staffOf(uid, info);
   } finally {
     await deleteApp(second).catch(() => { /* already closed */ });
   }
+}
+// Changes what an existing login may do (never the shop owner's: the database refuses that).
+export async function saveStaffAccess(l: StaffInfo, role: Exclude<StaffRole, 'admin'>, perms: Perm[], b: string): Promise<StaffInfo> {
+  const info = { email: l.email, name: l.name, shop: l.shop, at: l.at, ...access(role, perms, b) };
+  await setDoc(doc(fb().db, 'staff', l.uid), info);
+  return staffOf(l.uid, info);
 }
 export const removeStaffLogin = (uid: string) => deleteDoc(doc(fb().db, 'staff', uid));
 export const changePassword = (password: string) => updatePassword(fb().auth.currentUser!, password);
@@ -477,7 +496,7 @@ export async function deleteMine(shops: string[]): Promise<void> {
 export async function moneyShops(all: string[]): Promise<string[]> {
   const who = await whoAmI();
   if (who.role === 'owner') return all;
-  return who.role === 'staff' && who.staff?.role === 'admin' ? all.filter((s) => s === who.staff!.shop) : [];
+  return who.role === 'staff' && who.staff?.perms.includes('reports') ? all.filter((s) => s === who.staff!.shop) : [];
 }
 export type ShopDetails = { name: string; place: string; phone: string; hours: string; directionsUrl: string; offer: number; tryOn: number; tryCap: number; loyalty: number; status: 'setup' | 'live' | 'paused'; queue: number; area: string; website: string };
 const within = (x: number, max: number) => Math.min(max, Math.max(0, Math.round(x) || 0));
@@ -582,7 +601,7 @@ export async function makeShopOwner(a: Agreement): Promise<StaffInfo> {
   if (a.status !== 'active' || !a.signed) throw Object.assign(new Error('not-signed'), { code: 'not-signed' });
   const info = { email: a.signed.email.slice(0, 120), name: a.signed.name.trim().slice(0, 30), shop: a.shop, b: '', role: 'admin' as const, at: Date.now(), agreement: a.id };
   await setDoc(doc(fb().db, 'staff', a.signed.uid), info);
-  return { uid: a.signed.uid, email: info.email, name: info.name, shop: info.shop, b: '', role: 'admin', at: info.at };
+  return staffOf(a.signed.uid, info);
 }
 // Who already has a login at each shop (the super admin's onboarding list).
 export async function staffAt(shop: string): Promise<StaffInfo[]> {

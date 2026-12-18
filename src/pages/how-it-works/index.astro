@@ -31,12 +31,8 @@ const faqs: [string, string][] = [
   ['What about people without a phone?', 'They ask at the desk and get a number there. Walk-ins and phone customers share one line, in number order.'],
 ];
 ---
-<Base title={`How the ${product.name} queue works`} description={`Join your barber’s queue from your phone or at the door, follow your place live, and walk in when it is nearly your turn. A short guide for customers.`} themeColor="#f5f4f0">
+<Base current="how" title={`How the ${product.name} queue works`} description={`Join your barber’s queue from your phone or at the door, follow your place live, and walk in when it is nearly your turn. A short guide for customers.`} themeColor="#f5f4f0">
   <main id="main" class="ui cg" data-clips={JSON.stringify(clips.map((c) => [c[2], c[3]]))}>
-    <header class="cg__top">
-      <a class="cg__logo" href={`${base}/`}><img src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" />{product.name}</a>
-      <a class="u-btn u-btn--sm" href={`${base}/#partners`}>Find a barber shop</a>
-    </header>
 
     <section class="cg__intro">
       <p class="u-label">For customers</p>

@@ -7,18 +7,16 @@
 import '../../styles/ui.css';
 import Base from '../../layouts/Base.astro';
 import SuperShop from '../../components/SuperShop.astro';
-import StaffMenu from '../../components/StaffMenu.astro';
 import { shops } from '../../data/site';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-<Base noindex title="ChairQueue: Super admin" description="Every shop on one screen, for the super admin." themeColor="#f5f4f0">
+<Base noindex current="super" need="super" title="Super admin · ChairQueue" description="Every shop on one screen, for the super admin." themeColor="#f5f4f0">
   <main id="main" class="ui is-out" data-super data-base={base} data-shops={JSON.stringify(shops.map((s) => s.id))}>
-    <header class="u-top">
-      <a class="u-brand" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" /><span><b>ChairQueue</b><small>Super admin</small></span></a>
-      <div class="u-top__right"><nav class="u-nav u-nav--always" aria-label="Sections"><a href={`${base}/agreement/`}>Agreements</a></nav><span class="u-hint" data-who></span><StaffMenu current="super" /></div>
-    </header>
+    <div class="u-pagehead">
+      <div class="u-pagehead__t"><small>SNA Tech · every shop on ChairQueue</small><h1>Shops</h1></div>
+      <div class="u-pagehead__acts"><span class="u-hint" data-who></span><a class="u-btn" href={`${base}/agreement/`}>Partner agreements</a></div>
+    </div>
     <div class="u-desk__body">
-      <h1 class="sr">Super admin</h1>
       <p class="u-status" data-status role="status" aria-live="polite">Loading…</p>
       <section class="u-acct" data-account aria-label="Your account"></section>
 

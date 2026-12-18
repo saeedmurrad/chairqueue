@@ -2,19 +2,11 @@
 // Prices and shop updates: the owner edits the price list, special hours and the shop notice here.
 import '../styles/ui.css';
 import Base from '../layouts/Base.astro';
-import StaffMenu from '../components/StaffMenu.astro';
 import { designs } from '../data/site';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-<Base noindex title="ChairQueue: prices and shop updates" description="Edit prices, special hours and notices." themeColor="#f5f4f0">
+<Base noindex current="prices" need="super" title="Prices and shop updates · ChairQueue" description="Edit prices, special hours and notices." themeColor="#f5f4f0">
   <main id="main" class="ui adm">
-    <header class="u-top">
-      <a class="u-brand" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" /><span><b>ChairQueue</b><small>Prices and shop updates</small></span></a>
-      <div class="u-top__right">
-        <nav class="u-nav u-nav--always" aria-label="Sections"><a href={`${base}/admin/live/`}>Queue desk</a><a href={`${base}/admin/reports/`}>Reports</a><a href={`${base}/admin/`} aria-current="page">Prices</a></nav>
-        <StaffMenu current="prices" />
-      </div>
-    </header>
     <div class="adm__body">
     <h1>Prices and shop updates</h1>
     <div class="adm__pub" hidden>

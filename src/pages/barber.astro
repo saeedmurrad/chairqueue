@@ -4,17 +4,16 @@
 import '../styles/ui.css';
 import '../styles/staff.css';
 import Base from '../layouts/Base.astro';
-import StaffMenu from '../components/StaffMenu.astro';
 import { shops, menu } from '../data/site';
 import { penceOf } from '../lib/sales';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: penceOf(i.price) })));
 ---
-<Base noindex title="ChairQueue: barber panel" description="Each barber’s own screen: your chair, who is next, and your cuts today." themeColor="#f5f4f0">
+<Base noindex current="barber" need="perm:chair" title="Barber panel · ChairQueue" description="Each barber’s own screen: your chair, who is next, and your cuts today." themeColor="#f5f4f0">
   <main id="main" class="ui" data-barber-app data-base={base} data-shops={JSON.stringify(shops.map((s) => ({ id: s.id, name: s.name })))} data-services={JSON.stringify(services)}>
     <div class="u-phone">
       <h1 class="sr">Barber panel</h1>
-      <div class="bp-top" data-whobar><header class="u-me" data-who><img class="u-avatar u-avatar--lg cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" /><span><b>Barber panel</b><small>ChairQueue</small></span></header><StaffMenu current="barber" /></div>
+      <div class="bp-top" data-whobar><header class="u-me" data-who><img class="u-avatar u-avatar--lg cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" /><span><b>Barber panel</b><small>ChairQueue</small></span></header></div>
       <p class="u-status" id="bp-status" role="status" aria-live="polite">Loading…</p>
 
       <section class="u-panel u-stack" data-setup hidden></section>
@@ -31,7 +30,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
       </section>
 
       <section class="u-acct" id="bp-account" aria-label="Your account"></section>
-      <p class="u-hint" style="text-align:center"><a class="u-link" href={`${base}/admin/live/`}>Open the queue desk</a><span data-switch-wrap hidden> · <button type="button" class="u-link" data-switch>Switch barber</button></span></p>
+      <p class="u-hint" style="text-align:center" data-switch-wrap hidden><button type="button" class="u-link" data-switch>Switch barber</button></p>
       <footer class="u-dock" data-dock hidden></footer>
     </div>
   </main>
@@ -105,8 +104,8 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
     account.classList.toggle('u-acct--line', Boolean(email));
     if (!desk.connected) { account.innerHTML = '<p><strong>Not connected.</strong> Changes show on this device only.</p>'; return; }
     account.innerHTML = email
-      ? `<p style="text-align:center">Signed in as <strong>${esc(email)}</strong>. <button type="button" class="u-link" data-pw>Change password</button> · <button type="button" class="u-link" data-out>Sign out</button></p>${pwOpen ? '<form id="bp-pw" class="u-signin" style="margin-top:.7rem"><input class="u-input" type="text" name="pw" minlength="8" required autocomplete="off" placeholder="New password (8 or more characters)" aria-label="New password" /><button type="submit" class="u-btn u-btn--primary">Save password</button></form>' : ''}${note}`
-      : `<div class="u-gate"><h2>Sign in to your barber panel</h2><p class="u-hint">Use the login the owner made for you.</p>
+      ? `<p style="text-align:center">Signed in as <strong>${esc(email)}</strong>. <button type="button" class="u-link" data-pw>Change password</button></p>${pwOpen ? '<form id="bp-pw" class="u-signin" style="margin-top:.7rem"><input class="u-input" type="text" name="pw" minlength="8" required autocomplete="off" placeholder="New password (8 or more characters)" aria-label="New password" /><button type="submit" class="u-btn u-btn--primary">Save password</button></form>' : ''}${note}`
+      : `<div class="u-gate"><h2>Sign in to your barber panel</h2><p class="u-hint">Use the login your shop owner made for you.</p>
           ${signInHtml({ formId: 'bp-signin' })}${note}</div>`;
   };
 

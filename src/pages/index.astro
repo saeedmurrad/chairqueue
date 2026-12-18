@@ -30,12 +30,8 @@ const gets = [
   ['One panel for every branch', 'Owners with several shops see them all on one screen.'],
 ];
 ---
-<Base title={`${product.name}: skip the wait at your barber`} description={`${product.name} shows how busy your barber is right now and lets you join the queue from your phone.`} themeColor="#f5f4f0">
+<Base current="home" title={`${product.name}: skip the wait at your barber`} description={`${product.name} shows how busy your barber is right now and lets you join the queue from your phone.`} themeColor="#f5f4f0">
   <main id="main" class="ui cq" data-home data-shops={JSON.stringify(shops.map((s) => s.id))}>
-    <header class="cq__top">
-      <a class="cq__logo" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" />{product.name}</a>
-      <nav aria-label="Main"><a href="#partners">Barber shops</a><a href="#customers">For customers</a><a href="#barbers">For barbers</a><a class="u-btn u-btn--sm" data-acct href={`${base}/account/`}>Sign in</a></nav>
-    </header>
 
     <section class="cq__hero">
       <p class="cq__kicker">For walk-in barber shops</p>
@@ -137,7 +133,7 @@ const gets = [
     }
   };
   // Someone already signed in on this device is offered their account, not asked to sign in again.
-  if (read('hb-signed-v1')) { say(root.querySelector('[data-acct]'), 'My account'); say(root.querySelector('[data-acct-cta]'), 'Go to my account'); }
+  if (read('hb-signed-v1')) { say(root.querySelector('[data-acct-cta]'), 'Go to my account'); }
   // Holding a ticket today (opened from the home screen, say): the ticket is one tap away.
   const mine = read<Mine>(TICKET_KEY);
   if (mine && londonDay(mine.at) === londonDay(Date.now())) {

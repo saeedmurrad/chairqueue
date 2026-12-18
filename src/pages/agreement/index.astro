@@ -9,16 +9,12 @@
 // The text is frozen when sent, and each signature records the fingerprint of the text signed.
 import '../../styles/ui.css';
 import Base from '../../layouts/Base.astro';
-import StaffMenu from '../../components/StaffMenu.astro';
 import { shops } from '../../data/site';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-<Base noindex title="ChairQueue: partner agreement" description="Read and sign your ChairQueue partner agreement." themeColor="#f5f4f0">
+<Base noindex current="agreement" title="Partner agreement · ChairQueue" description="Read and sign your ChairQueue partner agreement." themeColor="#f5f4f0">
   <main id="main" class="ui ag" data-agree data-base={base} data-shops={JSON.stringify(shops.map((s) => s.id))}>
-    <header class="u-top">
-      <a class="u-brand" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" /><span><b>ChairQueue</b><small>Partner agreement</small></span></a>
-      <div class="u-top__right"><nav class="u-nav u-nav--always" aria-label="Sections" data-nav hidden></nav><StaffMenu current="agreement" /></div>
-    </header>
+    <nav class="u-nav u-nav--always ag__nav" aria-label="Sections" data-nav hidden></nav>
     <div class="u-desk__body ag__body">
       <h1 class="ag__h1">Partner agreement</h1>
       <p class="u-status" data-status role="status" aria-live="polite">Loading…</p>

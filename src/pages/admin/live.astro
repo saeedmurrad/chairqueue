@@ -5,7 +5,6 @@
 import '../../styles/ui.css';
 import '../../styles/staff.css';
 import Base from '../../layouts/Base.astro';
-import StaffMenu from '../../components/StaffMenu.astro';
 import { shops, menu } from '../../data/site';
 import { penceOf } from '../../lib/sales';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -17,30 +16,28 @@ const icons = {
   settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M14 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0ZM8 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z',
 };
 ---
-<Base noindex title="ChairQueue: queue desk" description="Run the walk-in queue: add walk-ins, call customers to a chair and keep the shop screen up to date." themeColor="#f5f4f0">
+<Base noindex title="Queue desk · ChairQueue" description="Run the walk-in queue: add walk-ins, call customers to a chair and keep the shop screen up to date." themeColor="#ffffff" current="desk" need="desk">
   <main id="main" class="ui" data-desk data-base={base} data-services={JSON.stringify(services)}>
-    <h1 class="sr">Queue desk</h1>
-    <header class="u-top">
-      <a class="u-brand" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" /><span><b>ChairQueue</b><small>Queue desk</small></span></a>
-      <nav class="u-seg" aria-label="Which shop">
-        {shops.map((s, i) => <button type="button" data-tab={s.id} aria-pressed={i === 0 ? 'true' : 'false'}><span data-s={`${s.id}:name`}>{s.name}</span></button>)}
-      </nav>
-      <div class="u-top__right">
-        <nav class="u-nav" aria-label="Sections">
-          <a href="#queue" data-view-link="queue" aria-current="page">Queue</a>
-          <a href="#barbers" data-view-link="barbers">Barbers</a>
-          <a href="#settings" data-view-link="settings">Settings</a>
-          <a href={`${base}/admin/reports/`} data-reports-link>Reports</a>
+    <div class="u-pagehead">
+      <div class="u-pagehead__t"><small data-desk-shop>{shops[0].name}</small><h1>Queue desk</h1></div>
+      <div class="u-pagehead__acts">
+        <nav class="u-seg" aria-label="Which shop" data-shop-tabs>
+          {shops.map((s, i) => <button type="button" data-tab={s.id} aria-pressed={i === 0 ? 'true' : 'false'}><span data-s={`${s.id}:name`}>{s.name}</span></button>)}
         </nav>
         <span class="u-live" data-live><i></i><span>Signed out</span></span>
         <time data-clock></time>
-        <StaffMenu current="desk" />
       </div>
-    </header>
+    </div>
 
     <div class="u-desk__body">
+      <nav class="u-tabs" aria-label="Sections" data-desk-tabs>
+        <a href="#queue" data-view-link="queue" aria-current="page">Queue</a>
+        <a href="#team" data-view-link="team" data-need-perm="team">Team</a>
+        <a href="#settings" data-view-link="settings" data-need-perm="settings">Settings</a>
+        <a href={`${base}/admin/reports/`} data-reports-link data-need-perm="reports">Takings and reports</a>
+      </nav>
       <p class="u-status" id="qd-status" role="status" aria-live="polite">Loading…</p>
-      <section class="u-acct" id="qd-account" aria-label="Your account"></section>
+      <section class="u-acct" id="qd-account" aria-label="Sign in"></section>
       <p class="u-banner" data-banner hidden></p>
 
       <div class="u-stack" data-view="queue">
@@ -64,24 +61,16 @@ const icons = {
         </div>
       </div>
 
-      <div class="u-stack" data-view="barbers" hidden>
+      <div class="u-stack" data-view="team" hidden>
         <section class="u-panel" aria-labelledby="qd-h-barbers">
-          <div class="u-h"><h2 id="qd-h-barbers">Barbers at this shop</h2><button type="button" class="u-btn" data-add-barber>Add a barber</button></div>
-          <p class="u-hint" style="margin-bottom:.9rem">Each barber has their own profile and chair. Customers are assigned to a barber when they are called.</p>
-          <ul class="u-staff" data-staff></ul>
+          <div class="u-h"><h2 id="qd-h-barbers">Barbers and chairs</h2><button type="button" class="u-btn" data-add-barber>Add a barber</button></div>
+          <p class="u-hint" style="margin-bottom:.9rem">Each barber has a chair. Put them on shift when they start; customers are given to a barber when they are called.</p>
+          <ul class="u-team" data-staff></ul>
         </section>
         <section class="u-panel" aria-labelledby="qd-h-logins" data-logins hidden>
-          <div class="u-h"><h2 id="qd-h-logins">Staff logins</h2></div>
-          <p class="u-hint" style="margin-bottom:.9rem">Give each barber their own login, and one for the shop tablet. A staff login works at its own shop only: it can run that queue and record payments, but cannot open the takings. A shop owner can also see that shop’s takings and manage its staff logins. Shop owner logins are made on Super admin, after the owner has signed their partner agreement.</p>
-          <ul class="u-staff" data-login-list></ul>
-          <form class="u-form" data-new-login style="margin-top:.9rem">
-            <input class="u-input" name="name" placeholder="First name" required maxlength="30" autocomplete="off" aria-label="First name" />
-            <input class="u-input" name="email" type="email" placeholder="Their email" required autocomplete="off" aria-label="Their email" />
-            <input class="u-input" name="password" type="text" placeholder="Password (or leave empty)" minlength="8" autocomplete="off" aria-label="A password for them, 8 or more characters, or leave it empty and they get an email to choose their own" />
-            <select class="u-input" name="for" aria-label="Who the login is for" data-login-for></select>
-            <button type="submit" class="u-btn u-btn--primary">Create login</button>
-          </form>
-          <p class="u-hint" style="margin-top:.7rem">Leave the password empty and they get an email to choose their own. Then send them the invite below: their sign-in link and the “how it works” film made for their role.</p>
+          <div class="u-h"><h2 id="qd-h-logins">People and their access</h2><button type="button" class="u-btn u-btn--primary" data-new-person>Add a person</button></div>
+          <p class="u-hint" style="margin-bottom:.9rem">Everyone who signs in to this shop, and what each person can open. Choose a ready-made role (barber, front desk, co-admin) or tick exactly what someone may do. The shop owner’s own login is managed by ChairQueue and cannot be changed here.</p>
+          <ul class="u-team" data-login-list></ul>
           <p class="u-msg" data-login-msg role="status" hidden></p>
           <div class="u-invite" data-invite hidden>
             <h3>Invite <span data-invite-name></span></h3>
@@ -98,20 +87,14 @@ const icons = {
 
       <div class="u-stack" data-view="settings" hidden>
         <div class="u-cols">
-          <section class="u-panel u-stack" aria-labelledby="qd-h-settings">
+          <form class="u-panel u-stack" aria-labelledby="qd-h-settings" data-settings novalidate>
             <div class="u-h" style="margin-bottom:0"><h2 id="qd-h-settings">Queue settings</h2></div>
-            <div class="u-rowline">
-              <span><b>Usual minutes per cut</b><small>Used for the wait estimates. Timed cuts fine-tune it through the day.</small></span>
-              <div class="u-step"><button type="button" class="u-btn" data-avg="-5" aria-label="Fewer minutes per cut">−</button><output data-avg-val>20</output><button type="button" class="u-btn" data-avg="5" aria-label="More minutes per cut">+</button></div>
-            </div>
-            <label class="u-field">The queue
-              <select class="u-input" id="qd-online">
-                <option value="on">Open: customers can join from their phones and the door code</option>
-                <option value="off">Stopped: nobody new can join (you can still add walk-ins here)</option>
-              </select>
+            <label class="u-field">Usual minutes per cut
+              <span class="u-hint">Used for the wait estimates. Timed cuts fine-tune it through the day. 5 to 90.</span>
+              <span class="u-step"><button type="button" class="u-btn" data-avg-step="-5" aria-label="5 minutes fewer">−</button><input class="u-input" name="avg" type="number" min="5" max="90" step="1" inputmode="numeric" style="width:5.5rem;text-align:center" /><button type="button" class="u-btn" data-avg-step="5" aria-label="5 minutes more">+</button></span>
             </label>
-            <label class="u-field">How busy we look
-              <select class="u-input" id="qd-mode">
+            <label class="u-field">How busy we look to customers
+              <select class="u-input" name="mode">
                 <option value="auto">Work it out from the queue (recommended)</option>
                 <option value="quiet">Quiet: walk straight in</option>
                 <option value="steady">Short wait</option>
@@ -121,24 +104,30 @@ const icons = {
               </select>
             </label>
             <label class="u-field">Short message for customers (optional)
-              <input class="u-input" id="qd-note" maxlength="120" placeholder="e.g. Back from lunch at 2pm" />
+              <input class="u-input" name="note" maxlength="120" placeholder="e.g. Back from lunch at 2pm" />
+              <span class="u-hint">Shown on the customer page and the shop TV. Up to 120 characters.</span>
             </label>
-          </section>
+            <p class="u-hint" data-online-line></p>
+            <div class="u-savebar is-clean" data-savebar>
+              <span class="u-savebar__msg" data-save-msg role="status">All changes saved</span>
+              <span class="u-savebar__acts"><button type="button" class="u-btn" data-settings-cancel disabled>Cancel</button><button type="submit" class="u-btn u-btn--primary" data-settings-save disabled>Save changes</button></span>
+            </div>
+          </form>
           <div class="u-stack">
             <section class="u-panel" aria-labelledby="qd-h-feats">
               <div class="u-h"><h2 id="qd-h-feats">This shop’s features</h2></div>
-              <p class="u-hint" style="margin-bottom:.7rem">Switched on or off by ChairQueue (super admin) for your shop. To change one, ask SNA Tech.</p>
+              <p class="u-hint" style="margin-bottom:.7rem">Switched on or off for your shop by ChairQueue. To change one, contact SNA Tech.</p>
               <div class="u-feats u-feats--list" data-desk-feats></div>
             </section>
             <section class="u-panel" aria-labelledby="qd-h-screens">
               <div class="u-h"><h2 id="qd-h-screens">Screens for this shop</h2></div>
               <div class="u-links" data-links></div>
             </section>
-            <section class="u-panel u-stack" aria-labelledby="qd-h-tidy">
+            <section class="u-panel u-stack" aria-labelledby="qd-h-tidy" data-need-perm="queue">
               <div class="u-h" style="margin-bottom:0"><h2 id="qd-h-tidy">Clean-up</h2></div>
               <div class="u-rowline">
                 <span><b>Clear the queue</b><small>Removes everyone waiting and in the chairs. Ticket numbers carry on.</small></span>
-                <button type="button" class="u-btn" data-clear>Clear the queue</button>
+                <button type="button" class="u-btn u-btn--danger" data-clear>Clear the queue</button>
               </div>
             </section>
           </div>
@@ -146,19 +135,55 @@ const icons = {
       </div>
     </div>
 
-    <nav class="u-tabbar" aria-label="Sections">
+    <nav class="u-tabbar" aria-label="Sections" data-tabbar>
       <a href="#queue" data-view-link="queue" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.queue} /></svg>Queue</a>
-      <a href="#barbers" data-view-link="barbers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.barbers} /></svg>Barbers</a>
-      <a href={`${base}/admin/reports/`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.reports} /></svg>Reports</a>
-      <a href="#settings" data-view-link="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.settings} /></svg>Settings</a>
+      <a href="#team" data-view-link="team" data-need-perm="team"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.barbers} /></svg>Team</a>
+      <a href="#settings" data-view-link="settings" data-need-perm="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.settings} /></svg>Settings</a>
+      <a href={`${base}/admin/reports/`} data-reports-link data-need-perm="reports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.reports} /></svg>Reports</a>
     </nav>
 
     <dialog class="u-sheet" data-sheet aria-label="More actions"><div class="u-sheet__in"><b data-sheet-title></b><div class="u-stack" style="gap:.45rem" data-sheet-acts></div><button type="button" class="u-btn u-btn--quiet" data-sheet-close>Cancel</button></div></dialog>
+
+    <dialog class="u-sheet u-dialog" data-barber-dlg aria-labelledby="bd-h">
+      <form class="u-sheet__in" data-barber-form novalidate>
+        <b id="bd-h" data-bd-title>Barber</b>
+        <label class="u-field">First name<input class="u-input" name="name" maxlength="20" autocomplete="off" required /></label>
+        <label class="u-field">Chair number<input class="u-input" name="chair" type="number" min="1" max="30" inputmode="numeric" required style="max-width:8rem" /></label>
+        <p class="u-msg" data-bd-msg role="alert" hidden></p>
+        <div class="u-dialog__btns"><button type="button" class="u-btn" data-dlg-cancel>Cancel</button><button type="submit" class="u-btn u-btn--primary">Save</button></div>
+      </form>
+    </dialog>
+
+    <dialog class="u-sheet u-dialog" data-person-dlg aria-labelledby="pd-h">
+      <form class="u-sheet__in" data-person-form novalidate>
+        <b id="pd-h" data-pd-title>Add a person</b>
+        <div class="u-form" data-pd-new>
+          <label class="u-field">First name<input class="u-input" name="name" maxlength="30" autocomplete="off" /></label>
+          <label class="u-field">Their email<input class="u-input" name="email" type="email" autocomplete="off" /></label>
+          <label class="u-field">Password (optional)<input class="u-input" name="password" type="text" minlength="8" autocomplete="off" placeholder="Leave empty to email them a link" /></label>
+        </div>
+        <label class="u-field">Role
+          <select class="u-input" name="role" data-pd-role>
+            <option value="barber">Barber: their own chair on the barber panel</option>
+            <option value="desk">Front desk: runs the queue and its settings</option>
+            <option value="coadmin">Co-admin: everything, like the shop owner</option>
+            <option value="staff">Custom: tick what they can do</option>
+          </select>
+        </label>
+        <fieldset class="u-perms" data-pd-perms><legend>What they can open and do</legend></fieldset>
+        <label class="u-field" data-pd-chair>Which barber they are
+          <select class="u-input" name="b" data-pd-b></select>
+          <span class="u-hint">Their chair on the barber panel. Add barbers under “Barbers and chairs” first.</span>
+        </label>
+        <p class="u-msg" data-pd-msg role="alert" hidden></p>
+        <div class="u-dialog__btns"><button type="button" class="u-btn" data-dlg-cancel>Cancel</button><button type="submit" class="u-btn u-btn--primary" data-pd-save>Create login</button></div>
+      </form>
+    </dialog>
   </main>
 </Base>
 
 <script>
-  import { addWalkIn, arrive, barberLabel, boardView, callNext, clearQueue, clockText, cutMinutes, dropBarber, exampleBoard, lapsed, minsText, removeTicket, setBarber, setOptions, uncall, type LiveMode } from '../../lib/board';
+  import { addWalkIn, arrive, barberLabel, boardView, callNext, clearQueue, clockText, cutMinutes, dropBarber, lapsed, minsText, removeTicket, setBarber, setOptions, uncall, type LiveMode } from '../../lib/board';
   import { createDesk } from '../../lib/desk';
   import { finishAndPay, loadServices, type Service } from '../../lib/paysheet';
   import { signInHtml, wireSignIn } from '../../lib/signin';
@@ -167,6 +192,8 @@ const icons = {
   import { esc, newId } from '../../lib/store';
   import * as cloud from '../../lib/cloud';
   import { inviteText, mountGuide } from '../../lib/guide';
+  import { PERM_LABEL } from '../../lib/access';
+  import { trackForm } from '../../lib/dirty';
 
   const root = document.querySelector<HTMLElement>('[data-desk]')!;
   let services = JSON.parse(root.dataset.services || '[]') as Service[];
@@ -175,10 +202,9 @@ const icons = {
   const emu = new URLSearchParams(location.search).has('emulator');
   const tabs = [...document.querySelectorAll<HTMLElement>('[data-tab]')];
   const shops = tabs.map((b) => ({ id: b.dataset.tab!, name: b.textContent!.trim() }));
-  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const $ = <T extends HTMLElement>(sel: string, el: ParentNode = document) => el.querySelector<T>(sel)!;
   const statusEl = $('#qd-status'), account = $('#qd-account'), linksEl = $('[data-links]'), bannerEl = $('[data-banner]'), qctlEl = $('[data-qctl]');
   const chairsEl = $('[data-chairs]'), queueEl = $('[data-queue]'), staffEl = $('[data-staff]'), summaryEl = $('[data-summary]'), statsEl = $('[data-stats]');
-  const modeEl = $<HTMLSelectElement>('#qd-mode'), onlineEl = $<HTMLSelectElement>('#qd-online'), noteEl = $<HTMLInputElement>('#qd-note');
   const sheet = $<HTMLDialogElement>('[data-sheet]');
   const fill = (el: HTMLElement, html: string) => { if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; } };
 
@@ -186,10 +212,16 @@ const icons = {
   let accountMsg = '';
   let drawnFor: string | null | undefined;
   const known: Record<string, Set<string>> = {}; // tickets already seen, so new online joiners can be announced
-  let logins: cloud.StaffInfo[] | null = null;   // staff logins, loaded for the owner only
-  let loginsAsked = false;
-  const loginsEl = $('[data-logins]'), loginList = $('[data-login-list]'), loginFor = $<HTMLSelectElement>('[data-login-for]'), loginMsg = $('[data-login-msg]');
-  const reloadLogins = () => { loginsAsked = true; cloud.listStaff(desk.role() === 'owner' ? undefined : desk.me()?.shop).then((list) => { logins = list; draw(); }).catch(() => { logins = []; draw(); }); };
+  let logins: cloud.StaffInfo[] | null = null;   // the shop's team, for people who manage it
+  let loginsFor = '';
+  const loginsEl = $('[data-logins]'), loginList = $('[data-login-list]'), loginMsg = $('[data-login-msg]');
+  const reloadLogins = () => { const shop = tab; loginsFor = shop; cloud.listStaff(desk.role() === 'owner' ? undefined : desk.me()?.shop).then((list) => { if (loginsFor === shop) { logins = list; draw(); } }).catch(() => { logins = []; draw(); }); };
+
+  // What this login may do here (the database rules check the same).
+  const ALL: cloud.Perm[] = ['queue', 'chair', 'reports', 'team', 'settings'];
+  const myPerms = (): cloud.Perm[] => desk.role() === 'owner' ? ALL : desk.role() === 'staff' ? desk.me()?.perms ?? [] : [];
+  const can = (p: cloud.Perm) => myPerms().includes(p);
+  const full = () => desk.role() === 'owner' || desk.me()?.role === 'admin' || desk.me()?.role === 'coadmin';
 
   // The invite for a staff login: a ready message with their sign-in link and the guide film.
   const inviteEl = $('[data-invite]'), inviteBox = $<HTMLTextAreaElement>('[data-invite-text]');
@@ -203,7 +235,7 @@ const icons = {
   const showInvite = (l: cloud.StaffInfo, setLink: boolean) => {
     inviteTo = l.email;
     $('[data-invite-name]').textContent = l.name;
-    inviteBox.value = inviteText({ name: l.name, email: l.email, who: l.role, shop: shopName(l.shop), setLink });
+    inviteBox.value = inviteText({ name: l.name, email: l.email, who: l.role === 'admin' || l.role === 'coadmin' ? 'admin' : l.perms.includes('queue') ? 'desk' : 'barber', shop: shopName(l.shop), setLink });
     inviteLinks();
     inviteEl.hidden = false;
     inviteEl.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -227,11 +259,47 @@ const icons = {
     setTimeout(() => t.remove(), action ? 12_000 : 4500);
   };
 
-  // The three sections of the desk. Only one shows at a time; the others stay in the page.
-  const showView = (name: string) => {
+  // ---------- the settings form: nothing changes until Save ----------
+  const settingsForm = $<HTMLFormElement>('[data-settings]');
+  const settings = trackForm(settingsForm, {
+    bar: $('[data-savebar]'),
+    save: async (f) => {
+      const avg = Math.round(Number(f.get('avg')));
+      if (!Number.isFinite(avg) || avg < 5 || avg > 90) return 'Minutes per cut must be a number from 5 to 90.';
+      const mode = String(f.get('mode')) as LiveMode, note = String(f.get('note') ?? '').trim().slice(0, 120), shop = tab;
+      const done = await desk.act(shop, (b, now) => setOptions(b, { avg, mode, note }, now));
+      if (!done) return desk.status();
+      toast('Queue settings saved. Customers and the shop TV now see them.');
+      return '';
+    },
+  });
+  settingsForm.addEventListener('click', (e) => {
+    const t = (e.target as HTMLElement).closest<HTMLElement>('[data-avg-step]');
+    if (!t) return;
+    const box = $<HTMLInputElement>('input[name=avg]', settingsForm);
+    box.value = String(Math.min(90, Math.max(5, (Math.round(Number(box.value)) || 20) + Number(t.dataset.avgStep))));
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const fillSettings = () => {
+    const b = desk.board(tab);
+    settings.load({ avg: String(b.avg), mode: b.mode, note: b.note });
+  };
+
+  // ---------- the three sections: Queue, Team, Settings ----------
+  let view = 'queue';
+  const showView = (name: string, push = true) => {
+    if (name !== view && view === 'settings' && settings.dirty() && !confirm('You have unsaved changes to the queue settings. Leave without saving?')) return;
+    if (name !== view && view === 'settings') settings.reset();
+    const allowedView = (v: string) => v === 'queue' ? true : v === 'team' ? can('team') : v === 'settings' ? can('settings') : false;
+    if (!allowedView(name)) name = 'queue';
+    view = name;
     document.querySelectorAll<HTMLElement>('[data-view]').forEach((el) => { el.hidden = el.dataset.view !== name; });
     document.querySelectorAll<HTMLElement>('[data-view-link]').forEach((a) => { if (a.dataset.viewLink === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    if (push && location.hash !== `#${name}`) history.replaceState(null, '', `#${name}`);
+    if (name === 'settings') fillSettings();
   };
+  window.addEventListener('hashchange', () => showView(location.hash.slice(1) || 'queue', false));
+
   // A small sheet of extra actions for one chair or one person in the line.
   const openSheet = (title: string, acts: { label: string; attr: string; danger?: boolean }[]) => {
     $('[data-sheet-title]').textContent = title;
@@ -248,20 +316,23 @@ const icons = {
     drawnFor = email;
     const note = accountMsg ? `<p class="u-msg" role="alert" style="margin-top:.6rem">${esc(accountMsg)}</p>` : '';
     accountMsg = '';
-    account.classList.toggle('u-acct--line', Boolean(email));
+    account.hidden = Boolean(email) && desk.connected;
     if (!desk.connected) { account.innerHTML = '<p><strong>Not connected.</strong> Changes show on this device only.</p>'; return; }
-    account.innerHTML = email
-      ? `<p>Signed in as <strong>${esc(email)}</strong>. Every change goes live straight away on the website, the barbers’ phones and the shop TV. <button type="button" class="u-link" data-out>Sign out</button></p>${note}`
-      : `<div class="u-gate"><h2>Sign in to the queue desk</h2><p class="u-hint">For the owner and the shop’s staff. The owner adds staff logins under Barbers.</p>
+    account.innerHTML = email ? '' : `<div class="u-gate"><h2>Sign in to the queue desk</h2><p class="u-hint">For the shop’s staff. Your shop owner gives you a login under Team.</p>
           ${signInHtml({ formId: 'qd-signin' })}${note}</div>`;
   };
 
+  const roleText = (l: cloud.StaffInfo) => l.role === 'admin' ? 'Shop owner' : l.role === 'coadmin' ? 'Co-admin' : l.role === 'barber' ? 'Barber' : l.role === 'desk' ? 'Front desk' : 'Custom';
+  const isMain = (l: cloud.StaffInfo) => l.role === 'admin';
+  const mayManage = (l: cloud.StaffInfo) => !isMain(l) && l.uid !== cloud.currentUid() && (full() || (l.role !== 'coadmin' && l.perms.every((p) => can(p))));
+
   const draw = () => {
-    // A staff login or a shop admin sees and works their own shop only. The owner sees every shop.
+    // A staff login sees and works its own shop only. The super admin sees every shop.
     const own = desk.role() === 'staff' ? desk.me()?.shop : undefined;
     if (own && tab !== own) tab = own;
     tabs.forEach((btn) => { btn.hidden = Boolean(own) && btn.dataset.tab !== own; });
-    root.dataset.accent = desk.email() ? tab : ''; // the desk wears the colour of the shop it is showing
+    $('[data-shop-tabs]').hidden = Boolean(own) || shops.length < 2;
+    $('[data-desk-shop]').textContent = shopName(tab);
     const now = Date.now();
     const b = desk.board(tab, now);
     const v = boardView(b, now);
@@ -274,6 +345,12 @@ const icons = {
     root.classList.toggle('is-out', !signedIn);
     live.style.color = !signedIn ? 'var(--wait)' : offline ? 'var(--alert)' : '';
     drawAccount();
+    // Sections and links this login can use; the rest are not shown at all.
+    document.querySelectorAll<HTMLElement>('[data-need-perm]').forEach((el) => { el.hidden = signedIn && desk.role() !== null && !can(el.dataset.needPerm as cloud.Perm); });
+    document.querySelectorAll<HTMLAnchorElement>('[data-reports-link]').forEach((a) => { a.href = `${base}/admin/reports/?shop=${encodeURIComponent(tab)}${emu ? '&emulator' : ''}`; });
+    if (signedIn && desk.role() !== null && view !== 'queue' && !can(view as cloud.Perm)) showView('queue');
+    const queueOps = !signedIn || desk.role() === null || can('queue');
+    root.classList.toggle('no-queue-ops', !queueOps);
 
     // Announce people who joined on their phones since the last look.
     for (const s of shops) {
@@ -291,29 +368,28 @@ const icons = {
     const q = emu ? '?emulator' : '';
     fill(linksEl, `
       <a class="u-btn" href="${base}/board/${tab}/${q}" target="_blank" rel="noopener">Shop TV</a>
-      <a class="u-btn" href="${base}/barber/?shop=${tab}${emu ? '&emulator' : ''}" target="_blank" rel="noopener">Barber panel</a>
+      <a class="u-btn" href="${base}/barber/?shop=${tab}${emu ? '&emulator' : ''}">Barber panel</a>
       <a class="u-btn" href="${base}/queue/${tab}/${q}" target="_blank" rel="noopener">Customer page</a>
-      <a class="u-btn" href="${base}/queue/${tab}/?here=1${emu ? '&emulator' : ''}" target="_blank" rel="noopener">Door code link</a>
       <a class="u-btn" href="${base}/poster/${tab}/" target="_blank" rel="noopener">Door poster</a>`);
-    // Takings are for the shop owner and the super admin only: barbers and the front desk never see the link.
-    $('[data-reports-link]').hidden = desk.role() === 'staff' && desk.me()?.role !== 'admin';
     const si = shopInfo(tab);
     fill($('[data-desk-feats]'), [
       ['Online queue', Boolean(si.queue), si.queue ? 'On: customers take a number from their phone or the door code.' : 'Off: walk-ins at the desk only.'],
-      ['Loyalty card', si.loyalty > 0, si.loyalty ? `On: ${si.loyalty} paid haircuts, then the next one is free. Customers join it on My account. When you finish a cut, their card is stamped by itself; for a walk-in, type their mobile number on the payment screen.` : 'Off.'],
+      ['Loyalty card', si.loyalty > 0, si.loyalty ? `On: ${si.loyalty} paid haircuts, then the next one is free. Customers join on My account; their card is stamped when you finish a cut. For a walk-in, type their mobile number on the payment screen.` : 'Off.'],
       ['First-visit discount', si.offer > 0, si.offer ? `${si.offer}% off a member’s first visit. The payment screen shows it when it applies.` : 'Off.'],
       ['Haircut try-on', Boolean(si.tryOn), si.tryOn ? 'On: customers can try a cut on their own photo.' : 'Off.'],
-    ].map(([k, on, v]) => `<div class="u-feat${on ? ' is-on' : ''}"><small>${k}</small><b>${esc(String(v))}</b></div>`).join(''));
+    ].map(([k, on, val]) => `<div class="u-feat${on ? ' is-on' : ''}"><small>${k}</small><b>${esc(String(val))}</b></div>`).join(''));
     const loading = desk.loading(tab);
     const closed = signedIn && !loading && !desk.opened(tab);
-    bannerEl.hidden = !closed;
+    bannerEl.hidden = !closed || !queueOps;
     if (closed) fill(bannerEl, `<span>Today’s queue for ${esc(shopName(tab))} is not open yet, so customers cannot see or join it.</span> <button type="button" class="u-btn u-btn--primary" data-open>Open today’s queue</button>`);
     // Stop or reopen the queue: always in view on the queue screen, so nobody has to hunt for it.
-    qctlEl.hidden = !signedIn || loading || closed;
+    qctlEl.hidden = !signedIn || loading || closed || !queueOps;
     qctlEl.classList.toggle('is-stopped', !b.online);
     fill(qctlEl, b.online
       ? `<span><b>Queue open</b><small>Customers can join from their phones and the door code.</small></span><button type="button" class="u-btn u-btn--danger" data-stop>Stop the queue</button>`
       : `<span><b>Queue stopped</b><small>Nobody new can join from a phone or the door code, and the shop TV says the queue is closed. Everyone already waiting keeps their place. It opens again by itself tomorrow.</small></span><button type="button" class="u-btn u-btn--primary" data-reopen>Reopen the queue</button>`);
+    $('[data-online-line]').textContent = b.online ? 'The queue is open. To stop it, use “Stop the queue” on the Queue tab.' : 'The queue is stopped. To reopen it, use “Reopen the queue” on the Queue tab.';
+    if (view === 'settings') fillSettings();
 
     if (loading) {
       summaryEl.textContent = '';
@@ -360,7 +436,7 @@ const icons = {
           <div class="u-chair__who">${avatar}<b>${who}</b><small>Chair ${c.chair} · ${next ? `next is ${next.n}` : v.onWay ? 'nobody in the shop yet' : 'nobody waiting'}</small></div>
           <div class="u-chair__act"><button type="button" class="u-btn${next ? ' u-btn--go' : ''}" data-call="${c.id}">${next ? `Call ${next.n}` : 'Call next'}</button>${more}</div>
         </article>`;
-    }).join('') || '<p class="u-empty">No barbers are on shift. Open “Barbers” to put someone on shift.</p>');
+    }).join('') || `<p class="u-empty">No barbers are on shift. ${can('team') ? 'Open “Team” to put someone on shift.' : 'Ask your shop owner to put a barber on shift.'}</p>`);
 
     fill(queueEl, v.line.map((x) => {
       const k = b.t[x.id];
@@ -381,38 +457,138 @@ const icons = {
       </li>`;
     }).join('') || '<li class="u-empty">Nobody waiting</li>');
 
-    if (!staffEl.contains(document.activeElement)) {
-      fill(staffEl, Object.entries(b.staff).sort((x, y) => x[1].chair - y[1].chair).map(([id, s]) => `<li data-barber="${id}">
-        <label class="is-num">Chair<input class="u-input" type="number" min="1" max="30" value="${s.chair}" data-f="chair" /></label>
-        <label class="is-grow">Name<input class="u-input" maxlength="20" value="${esc(s.name)}" placeholder="First name" data-f="name" /></label>
-        <label class="is-check"><input type="checkbox" ${s.on ? 'checked' : ''} data-f="on" />On shift</label>
-        <span class="is-done">${s.done} cut${s.done === 1 ? '' : 's'} today</span>
-        <button type="button" class="u-btn u-btn--sm" data-drop-barber="${id}" aria-label="Remove ${esc(s.name || `the barber on chair ${s.chair}`)}">Remove</button></li>`).join('') || '<li class="u-empty">No barbers yet.</li>');
-    }
-    $('[data-avg-val]').textContent = String(b.avg);
-    modeEl.value = b.mode;
-    onlineEl.value = b.online ? 'on' : 'off';
-    if (document.activeElement !== noteEl) noteEl.value = b.note;
+    // Barbers and chairs: shown as rows; changed only through Edit (with Save) or the shift button.
+    fill(staffEl, Object.entries(b.staff).sort((x, y) => x[1].chair - y[1].chair).map(([id, s]) => `<li class="u-member" data-barber="${id}">
+        <span class="u-avatar">${s.chair}</span>
+        <span class="u-member__who"><b>${esc(s.name || `Barber on chair ${s.chair}`)}</b><small>Chair ${s.chair} · ${s.on ? (s.brk ? 'On a break' : 'On shift') : 'Not on shift'} · ${s.done} cut${s.done === 1 ? '' : 's'} today</small></span>
+        <span class="u-member__acts"><button type="button" class="u-btn u-btn--sm${s.on ? '' : ' u-btn--go'}" data-shift="${id}">${s.on ? 'End shift' : 'Start shift'}</button><button type="button" class="u-btn u-btn--sm" data-edit-barber="${id}">Edit</button><button type="button" class="u-btn u-btn--sm u-btn--danger" data-drop-barber="${id}" aria-label="Remove ${esc(s.name || `the barber on chair ${s.chair}`)}">Remove</button></span></li>`).join('') || '<li class="u-empty">No barbers yet. Press “Add a barber”.</li>');
 
-    // Staff logins are the owner's business only.
-    const isOwner = desk.role() === 'owner';
-    const shopAdmin = desk.role() === 'staff' && desk.me()?.role === 'admin';
-    const canLogins = isOwner || shopAdmin;
+    // People and their access: for anyone with the team permission.
+    const canLogins = signedIn && can('team');
     loginsEl.hidden = !canLogins;
-    if (!canLogins) { logins = null; loginsAsked = false; return; }
-    if (!loginsAsked) reloadLogins();
-    const chairOf = (l: cloud.StaffInfo) => { const x = desk.board(l.shop, now).staff[l.b]; return x ? `chair ${x.chair}${x.name ? `, ${esc(x.name)}` : ''}` : 'a profile that has been removed'; };
-    fill(loginList, logins === null ? '<li class="u-empty">Loading…</li>' : logins.map((l) => `<li><span class="is-who"><b>${esc(l.name)}</b><small>${esc(l.email)} · ${l.role === 'admin' ? `shop owner, ${esc(shopName(l.shop))}` : l.role === 'barber' ? `barber at ${esc(shopName(l.shop))}, ${chairOf(l)}` : `front desk, ${esc(shopName(l.shop))}`}</small></span><span class="is-btns"><button type="button" class="u-btn u-btn--sm" data-invite-login="${l.uid}" aria-label="Invite ${esc(l.name)}">Invite</button><button type="button" class="u-btn u-btn--sm" data-remove-login="${l.uid}" aria-label="Remove the login for ${esc(l.name)}">Remove</button></span></li>`).join('') || '<li class="u-empty">No staff logins yet. The only login is yours.</li>');
-    if (document.activeElement !== loginFor) {
-      const keep = loginFor.value;
-      const mayRun = shops.filter((sh) => isOwner || sh.id === desk.me()?.shop);
-      // Shop owner logins are made on Super admin, once the owner has signed their agreement.
-      fill(loginFor, mayRun.map((sh) => `<option value="desk/${sh.id}/">Front desk at ${esc(shopName(sh.id))}</option>`
-        + Object.entries(desk.board(sh.id, now).staff).sort((x, y) => x[1].chair - y[1].chair)
-          .map(([id, x]) => `<option value="barber/${sh.id}/${id}">Barber at ${esc(shopName(sh.id))}, chair ${x.chair}${x.name ? `, ${esc(x.name)}` : ''}</option>`).join('')).join(''));
-      if ([...loginFor.options].some((o) => o.value === keep)) loginFor.value = keep;
-    }
+    if (!canLogins) { logins = null; loginsFor = ''; return; }
+    if (loginsFor !== tab) { logins = null; reloadLogins(); }
+    const mine = (logins ?? []).filter((l) => l.shop === tab);
+    const chairOf = (l: cloud.StaffInfo) => { const x = desk.board(l.shop, now).staff[l.b]; return x ? ` · chair ${x.chair}${x.name ? `, ${esc(x.name)}` : ''}` : ''; };
+    fill(loginList, logins === null ? '<li class="u-empty">Loading…</li>' : mine.map((l) => `<li class="u-member" data-login="${l.uid}">
+        <span class="u-avatar">${esc((l.name || l.email)[0]?.toUpperCase() ?? '?')}</span>
+        <span class="u-member__who"><b>${esc(l.name)}${l.uid === cloud.currentUid() ? ' (you)' : ''}</b><small>${esc(l.email)} · ${roleText(l)}${l.perms.includes('chair') ? chairOf(l) : ''}</small>
+          <span class="u-member__perms">${isMain(l) || l.role === 'coadmin' ? '<span>Everything</span>' : l.perms.map((p) => `<span>${esc(PERM_LABEL[p][0])}</span>`).join('')}</span></span>
+        <span class="u-member__acts">${isMain(l) ? '<span class="u-hint">Managed by ChairQueue</span>' : mayManage(l) ? `<button type="button" class="u-btn u-btn--sm" data-edit-login="${l.uid}">Edit access</button><button type="button" class="u-btn u-btn--sm" data-invite-login="${l.uid}">Invite</button><button type="button" class="u-btn u-btn--sm u-btn--danger" data-remove-login="${l.uid}" aria-label="Remove the login for ${esc(l.name)}">Remove</button>` : ''}</span>
+      </li>`).join('') || '<li class="u-empty">No staff logins yet.</li>');
   };
+
+  // ---------- barbers and chairs ----------
+  const barberDlg = $<HTMLDialogElement>('[data-barber-dlg]'), barberForm = $<HTMLFormElement>('[data-barber-form]');
+  let barberId = '';
+  const editBarber = (id: string) => {
+    const b = desk.board(tab), s = b.staff[id];
+    barberId = id;
+    $('[data-bd-title]').textContent = s ? `Edit ${s.name || `chair ${s.chair}`}` : 'Add a barber';
+    $<HTMLInputElement>('input[name=name]', barberForm).value = s?.name ?? '';
+    $<HTMLInputElement>('input[name=chair]', barberForm).value = String(s?.chair ?? Math.max(0, ...Object.values(b.staff).map((x) => x.chair)) + 1);
+    $('[data-bd-msg]').hidden = true;
+    barberDlg.showModal();
+    $<HTMLInputElement>('input[name=name]', barberForm).focus();
+  };
+  barberForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(barberForm);
+    const name = String(f.get('name') ?? '').trim().replace(/\s+/g, ' ');
+    const chair = Math.round(Number(f.get('chair')));
+    const msg = $('[data-bd-msg]');
+    const tell = (t: string) => { msg.textContent = t; msg.hidden = !t; };
+    if (!name) return tell('Type the barber’s first name.');
+    if (!(chair >= 1 && chair <= 30)) return tell('The chair number must be from 1 to 30.');
+    const id = barberId || newId('b'), shop = tab;
+    const btn = barberForm.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    btn.disabled = true;
+    const ok = await desk.act(shop, (b, now) => setBarber(b, id, { name, chair }, now));
+    btn.disabled = false;
+    if (!ok) return tell(desk.status());
+    barberDlg.close();
+    toast(barberId ? `${name} saved.` : `${name} added on chair ${chair}.`);
+  });
+
+  // ---------- people and their access ----------
+  const personDlg = $<HTMLDialogElement>('[data-person-dlg]'), personForm = $<HTMLFormElement>('[data-person-form]');
+  const roleSel = $<HTMLSelectElement>('[data-pd-role]', personForm), permsBox = $('[data-pd-perms]', personForm), bSel = $<HTMLSelectElement>('[data-pd-b]', personForm);
+  let editing: cloud.StaffInfo | null = null;
+  const PRESET: Record<string, cloud.Perm[]> = { barber: ['chair'], desk: ['queue', 'settings'], coadmin: ALL };
+  const paintPerms = (keep?: cloud.Perm[]) => {
+    const role = roleSel.value;
+    const ticked = role === 'staff' ? keep ?? [...permsBox.querySelectorAll<HTMLInputElement>('input:checked')].map((i) => i.value as cloud.Perm) : PRESET[role] ?? [];
+    permsBox.innerHTML = '<legend>What they can open and do</legend>' + ALL.map((p) => `<label class="u-perm"><input type="checkbox" name="perm" value="${p}"${ticked.includes(p) ? ' checked' : ''}${role !== 'staff' || (!full() && !can(p)) ? ' disabled' : ''} /><b>${esc(PERM_LABEL[p][0])}</b><small>${esc(PERM_LABEL[p][1])}${!full() && !can(p) ? ' (you cannot give this: your own login does not have it)' : ''}</small></label>`).join('');
+    const chair = ticked.includes('chair');
+    $('[data-pd-chair]').hidden = !chair;
+  };
+  const openPerson = (l: cloud.StaffInfo | null) => {
+    editing = l;
+    personForm.reset();
+    $('[data-pd-title]').textContent = l ? `Access for ${l.name}` : 'Add a person';
+    $('[data-pd-new]').hidden = Boolean(l);
+    $('[data-pd-save]').textContent = l ? 'Save access' : 'Create login';
+    [...roleSel.options].forEach((o) => { o.hidden = o.disabled = (o.value === 'coadmin' && !full()) || (!full() && o.value !== 'staff' && !PRESET[o.value].every((p) => can(p))); });
+    roleSel.value = l ? (l.role === 'admin' ? 'coadmin' : l.role) : [...roleSel.options].find((o) => !o.disabled)?.value ?? 'staff';
+    const now = Date.now();
+    bSel.innerHTML = Object.entries(desk.board(tab, now).staff).sort((x, y) => x[1].chair - y[1].chair).map(([id, x]) => `<option value="${id}">Chair ${x.chair}${x.name ? `, ${esc(x.name)}` : ''}</option>`).join('') || '<option value="">No barbers yet</option>';
+    if (l?.b && [...bSel.options].some((o) => o.value === l.b)) bSel.value = l.b;
+    paintPerms(l?.perms);
+    $('[data-pd-msg]').hidden = true;
+    personDlg.showModal();
+  };
+  roleSel.addEventListener('change', () => paintPerms());
+  permsBox.addEventListener('change', () => { $('[data-pd-chair]').hidden = !permsBox.querySelector<HTMLInputElement>('input[value=chair]')?.checked; });
+  personForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(personForm);
+    const msg = $('[data-pd-msg]');
+    const tell = (t: string) => { msg.textContent = t; msg.hidden = !t; };
+    const role = roleSel.value as Exclude<cloud.StaffRole, 'admin'>;
+    const perms = role === 'staff' ? f.getAll('perm').map(String) as cloud.Perm[] : PRESET[role];
+    const b = perms.includes('chair') ? String(f.get('b') ?? '') : '';
+    if (role === 'staff' && !perms.length) return tell('Tick at least one thing they can do.');
+    if (perms.includes('chair') && !b) return tell('Choose which barber they are, or add the barber under “Barbers and chairs” first.');
+    const btn = $<HTMLButtonElement>('[data-pd-save]');
+    btn.disabled = true;
+    try {
+      if (editing) {
+        await cloud.saveStaffAccess(editing, role, perms, b);
+        personDlg.close();
+        toast(`Access saved for ${editing.name}.`);
+        reloadLogins();
+      } else {
+        const name = String(f.get('name') ?? '').trim(), email = String(f.get('email') ?? '').trim(), typed = String(f.get('password') ?? '');
+        if (!name) { tell('Type their first name.'); return; }
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { tell('Type a valid email address.'); return; }
+        if (typed && typed.length < 8) { tell('A password needs 8 or more characters, or leave it empty.'); return; }
+        tell('Creating the login…');
+        // No password typed: a long random one nobody knows, then an email to choose their own.
+        const password = typed || Array.from(crypto.getRandomValues(new Uint8Array(18)), (x) => x.toString(36).padStart(2, '0')).join('');
+        const made = await cloud.createStaffLogin({ email, password, name, shop: tab, b, role, perms });
+        let emailed = false;
+        if (!typed) emailed = await cloud.sendSetPassword(made.email, `${location.origin}${base}/signin/`).then(() => true, () => false);
+        personDlg.close();
+        loginMsg.textContent = !typed
+          ? (emailed ? `Login created for ${made.name}. We have emailed ${made.email} a link to choose their password. Now send the invite below.` : `Login created for ${made.name}, but the password email could not be sent. Ask them to tap “Forgot password” on the sign-in page.`)
+          : `Login created for ${made.name}. Now send the invite below.`;
+        loginMsg.hidden = false;
+        showInvite(made, !typed && emailed);
+        reloadLogins();
+      }
+    } catch (err) {
+      const code = String((err as { code?: string }).code ?? '');
+      tell(code === 'own-login' ? 'That is your own login. Use a different email.'
+        : /wrong-password|invalid-credential|invalid-login/.test(code) ? 'That email already has an account with a different password. Type its current password to link it, or use another email.'
+        : /weak-password/.test(code) ? 'Choose a longer password (8 or more characters).'
+        : /invalid-email/.test(code) ? 'That email address does not look right.'
+        : cloud.denied(err) ? 'Your login is not allowed to give that access.'
+        : 'Could not save. Check the internet connection and try again.');
+    } finally { btn.disabled = false; }
+  });
+  document.querySelectorAll<HTMLDialogElement>('dialog.u-dialog').forEach((d) => {
+    d.addEventListener('click', (e) => { if (e.target === d || (e.target as HTMLElement).closest('[data-dlg-cancel]')) d.close(); });
+  });
 
   // ---------- actions ----------
   const seat = (id: string) => {
@@ -441,103 +617,70 @@ const icons = {
       ]);
     }
   };
+  // One tap at a time: a second tap while the first is saving is ignored (no double calls).
+  let busy = false;
+  const once = (job: () => Promise<unknown> | unknown) => { if (busy) return; busy = true; Promise.resolve(job()).finally(() => { busy = false; }); };
   document.addEventListener('click', (e) => {
     const link = (e.target as HTMLElement).closest<HTMLElement>('[data-view-link]');
     if (link) { e.preventDefault(); showView(link.dataset.viewLink!); return; }
     if (e.target === sheet) { sheet.close(); return; }
     const t = (e.target as HTMLElement).closest<HTMLElement>('button');
-    if (!t) return;
+    if (!t || t.closest('[data-hd], .cq-guard, .pay, [data-person-dlg], [data-barber-dlg], [data-settings]')) return;
     const d = t.dataset;
     if (t.closest('[data-sheet]')) sheet.close();
-    if (d.tab) { tab = d.tab; draw(); }
+    if (d.tab) { if (view === 'settings' && settings.dirty() && !confirm('You have unsaved changes to the queue settings. Switch shop without saving?')) return; settings.reset(); tab = d.tab; draw(); fillSettings(); }
     else if (d.more) more(d.more);
-    else if (d.call) desk.act(tab, (b, now) => callNext(b, d.call!, now));
+    else if (d.call) once(() => desk.act(tab, (b, now) => callNext(b, d.call!, now)));
     else if (d.finish) finishAndPay(desk, tab, d.finish, services, toast);
-    else if (d.uncall) desk.act(tab, (b, now) => uncall(b, d.uncall!, now));
+    else if (d.uncall) once(() => desk.act(tab, (b, now) => uncall(b, d.uncall!, now)));
     // To ring a customer who is in the queue. Looked up one at a time, only when asked for.
     else if (d.contact) customerContact(d.contact).then((c) => (c?.mobile ? toast(`${c.name}: ${c.mobile}`, { label: 'Call', run: () => { location.href = `tel:${c.mobile}`; } }) : toast('No mobile number is held for this customer.')), () => toast('Could not get the number. Check the connection and try again.'));
-    else if (d.brkOn) desk.act(tab, (b, now) => setBarber(b, d.brkOn!, { brk: true }, now));
-    else if (d.brkOff) desk.act(tab, (b, now) => setBarber(b, d.brkOff!, { brk: false }, now));
-    else if (d.off) desk.act(tab, (b, now) => setBarber(b, d.off!, { on: false }, now));
-    else if (d.arrived) desk.act(tab, (b, now) => arrive(b, d.arrived!, now));
-    else if (d.seat) seat(d.seat);
-    else if (d.remove) desk.act(tab, (b, now) => removeTicket(b, d.remove!, now));
-    else if (d.avg) desk.act(tab, (b, now) => setOptions(b, { avg: b.avg + Number(d.avg) }, now));
-    else if ('open' in d) desk.act(tab, (b) => b);
-    else if ('stop' in d) { if (confirm(`Stop the queue for ${shopName(tab)}? Nobody new will be able to join from a phone or the door code. Everyone already waiting keeps their place.`)) desk.act(tab, (b, now) => setOptions(b, { online: false }, now)).then((done) => { if (done) toast('Queue stopped. Press “Reopen the queue” to let people join again.'); }); }
-    else if ('reopen' in d) desk.act(tab, (b, now) => setOptions(b, { online: true }, now)).then((done) => { if (done) toast('Queue open again. Customers can join.'); });
-    else if ('addBarber' in d) desk.act(tab, (b, now) => setBarber(b, newId('b'), {}, now));
-    else if (d.dropBarber) { if (confirm('Remove this barber from the shop’s list?')) desk.act(tab, (b, now) => dropBarber(b, d.dropBarber!, now)); }
-    else if ('clear' in d) { if (confirm(`Remove everyone from the queue for ${shopName(tab)}? This cannot be undone.`)) desk.act(tab, (b, now) => clearQueue(b, now)); }
+    else if (d.brkOn) once(() => desk.act(tab, (b, now) => setBarber(b, d.brkOn!, { brk: true }, now)));
+    else if (d.brkOff) once(() => desk.act(tab, (b, now) => setBarber(b, d.brkOff!, { brk: false }, now)));
+    else if (d.off) once(() => desk.act(tab, (b, now) => setBarber(b, d.off!, { on: false }, now)));
+    else if (d.shift) { const on = !desk.board(tab).staff[d.shift]?.on; once(() => desk.act(tab, (b, now) => setBarber(b, d.shift!, { on }, now))); }
+    else if (d.arrived) once(() => desk.act(tab, (b, now) => arrive(b, d.arrived!, now)));
+    else if (d.seat) once(() => seat(d.seat!));
+    else if (d.remove) { if (confirm('Remove this person from the queue?')) once(() => desk.act(tab, (b, now) => removeTicket(b, d.remove!, now))); }
+    else if ('open' in d) once(() => desk.act(tab, (b) => b));
+    else if ('stop' in d) { if (confirm(`Stop the queue for ${shopName(tab)}? Nobody new will be able to join from a phone or the door code. Everyone already waiting keeps their place.`)) once(() => desk.act(tab, (b, now) => setOptions(b, { online: false }, now)).then((done) => { if (done) toast('Queue stopped. Press “Reopen the queue” to let people join again.'); })); }
+    else if ('reopen' in d) once(() => desk.act(tab, (b, now) => setOptions(b, { online: true }, now)).then((done) => { if (done) toast('Queue open again. Customers can join.'); }));
+    else if ('addBarber' in d) editBarber('');
+    else if (d.editBarber) editBarber(d.editBarber);
+    else if (d.dropBarber) { const s = desk.board(tab).staff[d.dropBarber]; if (confirm(`Remove ${s?.name || 'this barber'} from the shop’s list of barbers?`)) once(() => desk.act(tab, (b, now) => dropBarber(b, d.dropBarber!, now))); }
+    else if ('clear' in d) { if (confirm(`Remove everyone from the queue for ${shopName(tab)}? This cannot be undone.`)) once(() => desk.act(tab, (b, now) => clearQueue(b, now))); }
+    else if ('newPerson' in d) openPerson(null);
+    else if (d.editLogin) { const l = logins?.find((x) => x.uid === d.editLogin); if (l) openPerson(l); }
     else if (d.inviteLogin) { const l = logins?.find((x) => x.uid === d.inviteLogin); if (l) showInvite(l, false); }
-    else if (d.removeLogin) { if (confirm('Remove this staff login? That person will no longer be able to run the queue or record payments.')) cloud.removeStaffLogin(d.removeLogin).then(reloadLogins).catch(() => toast('Could not remove the login. Try again.')); }
-    else if ('out' in d) desk.signOut();
-  });
-  $<HTMLFormElement>('[data-new-login]').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const form = e.target as HTMLFormElement;
-    const f = new FormData(form);
-    const [kind = '', shop = '', b = ''] = String(f.get('for') ?? '').split('/');
-    const say = (t: string) => { loginMsg.textContent = t; loginMsg.hidden = !t; };
-    say('Creating the login…');
-    try {
-      const typed = String(f.get('password') ?? '');
-      // No password typed: a long random one nobody knows, then an email to choose their own.
-      const password = typed || Array.from(crypto.getRandomValues(new Uint8Array(18)), (x) => x.toString(36).padStart(2, '0')).join('');
-      const made = await cloud.createStaffLogin({ email: String(f.get('email')).trim(), password, name: String(f.get('name')).trim(), shop, b, admin: kind === 'admin' });
-      let emailed = false;
-      if (!typed) emailed = await cloud.sendSetPassword(made.email, `${location.origin}${base}/${made.role === 'admin' ? 'admin/live/' : 'barber/'}`).then(() => true, () => false);
-      form.reset();
-      say(!typed
-        ? (emailed ? `Login created for ${made.name}. We have emailed ${made.email} a link to choose their password. Now send the invite below.` : `Login created for ${made.name}, but the password email could not be sent. Ask them to tap “Forgot password” on the sign-in page.`)
-        : `Login created for ${made.name}. Now send the invite below.`);
-      showInvite(made, !typed && emailed);
-      reloadLogins();
-    } catch (err) {
-      const code = String((err as { code?: string }).code ?? '');
-      say(code === 'own-login' ? 'That is your own login. Use a different email for staff.'
-        : /wrong-password|invalid-credential|invalid-login/.test(code) ? 'That email already has a login with a different password. Type its current password to link it, or use another email.'
-        : /weak-password/.test(code) ? 'Choose a longer password (8 or more characters).'
-        : /invalid-email/.test(code) ? 'That email address does not look right.'
-        : cloud.denied(err) ? 'This login is not allowed to add that staff login.'
-        : 'Could not create the login. Check the internet connection and try again.');
-    }
+    else if (d.removeLogin) { const l = logins?.find((x) => x.uid === d.removeLogin); if (l && confirm(`Remove ${l.name}’s login? They will no longer be able to sign in to ${shopName(l.shop)}.`)) cloud.removeStaffLogin(d.removeLogin).then(() => { toast(`${l.name}’s login removed.`); reloadLogins(); }).catch(() => toast('Could not remove the login. Try again.')); }
   });
   $<HTMLFormElement>('[data-add]').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const input = (e.target as HTMLFormElement).querySelector<HTMLInputElement>('input')!;
+    const form = e.target as HTMLFormElement;
+    const input = form.querySelector<HTMLInputElement>('input')!;
+    const btn = form.querySelector<HTMLButtonElement>('button')!;
+    if (btn.disabled) return;
     const name = input.value.trim().replace(/\s+/g, ' ').slice(0, 24);
     const id = newId('w');
     input.value = ''; // cleared at once, so the next name can be typed while this one saves
-    if (!(await desk.act(tab, (b, now) => addWalkIn(b, id, now)))) { input.value ||= name; return; }
+    btn.disabled = true;
+    const done = await desk.act(tab, (b, now) => addWalkIn(b, id, now));
+    btn.disabled = false;
+    if (!done) { input.value ||= name; return; }
     if (name) desk.setName(tab, id, name);
     toast(`Number ${desk.board(tab).t[id]?.n ?? ''}${name ? ` for ${name}` : ''}: added to the queue`);
   });
-  staffEl.addEventListener('change', (e) => {
-    const el = e.target as HTMLInputElement;
-    const id = el.closest<HTMLElement>('[data-barber]')?.dataset.barber;
-    if (!id || !el.dataset.f) return;
-    const patch = el.dataset.f === 'on' ? { on: el.checked } : el.dataset.f === 'chair' ? { chair: Number(el.value) } : { name: el.value };
-    const shop = tab;
-    el.blur();
-    desk.act(shop, (b, now) => setBarber(b, id, patch, now));
-  });
-  // The chosen value is read before saving: the screen redraws while a save is in progress.
-  modeEl.addEventListener('change', () => { const mode = modeEl.value as LiveMode; desk.act(tab, (b, now) => setOptions(b, { mode }, now)); });
-  onlineEl.addEventListener('change', () => { const online = onlineEl.value === 'on'; desk.act(tab, (b, now) => setOptions(b, { online }, now)); });
-  let noteTimer: number | undefined;
-  // The text and the shop are taken at the moment of typing: the screen may redraw before the save.
-  noteEl.addEventListener('input', () => { const note = noteEl.value, shop = tab; clearTimeout(noteTimer); noteTimer = window.setTimeout(() => desk.act(shop, (b, now) => setOptions(b, { note }, now)), 500); });
   $('[data-sheet-close]').addEventListener('click', () => sheet.close());
 
   wireSignIn(account, { formId: 'qd-signin' });
 
   // ---------- start ----------
   draw();
+  showView(location.hash.slice(1) === 'barbers' ? 'team' : location.hash.slice(1) || 'queue', false);
   setInterval(() => {
     const now = Date.now();
     // Drop online places whose owner never arrived, then refresh the countdowns.
-    for (const s of shops) if (Object.values(desk.board(s.id, now).t).some((k) => lapsed(k, now))) desk.act(s.id, (b) => b);
+    if (desk.email() && can('queue')) for (const s of shops) if (Object.values(desk.board(s.id, now).t).some((k) => lapsed(k, now))) desk.act(s.id, (b) => b);
     draw();
   }, 15_000);
 </script>

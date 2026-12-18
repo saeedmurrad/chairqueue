@@ -4,21 +4,13 @@
 // open the real figures. Without a sign-in the page shows example figures for the demo.
 import '../../styles/ui.css';
 import Base from '../../layouts/Base.astro';
-import StaffMenu from '../../components/StaffMenu.astro';
 import { shops, menu } from '../../data/site';
 import { penceOf } from '../../lib/sales';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: penceOf(i.price) })));
 ---
-<Base noindex title="ChairQueue: takings and reports" description="Takings by day, week and month for each barber and shop, split into cash and online." themeColor="#f5f4f0">
+<Base noindex current="reports" need="perm:reports" title="Takings and reports · ChairQueue" description="Takings by day, week and month for each barber and shop, split into cash and online." themeColor="#f5f4f0">
   <main id="main" class="ui rp" data-shops={JSON.stringify(shops.map((s) => ({ id: s.id, name: s.name })))} data-services={JSON.stringify(services)}>
-    <header class="u-top">
-      <a class="u-brand" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" /><span><b>ChairQueue</b><small>Takings and reports</small></span></a>
-      <div class="u-top__right">
-        <nav class="u-nav u-nav--always" aria-label="Sections"><a href={`${base}/admin/live/`}>Queue desk</a><a href={`${base}/admin/reports/`} aria-current="page">Reports</a><a href={`${base}/admin/`}>Prices</a></nav>
-        <StaffMenu current="reports" />
-      </div>
-    </header>
     <div class="rp__body">
     <h1>Takings and reports</h1>
     <p class="u-status" id="rp-status" role="status" aria-live="polite">Loading…</p>

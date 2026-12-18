@@ -30,12 +30,8 @@ const team = [0, 2, 3, 4, 5, 6, 7, 8];
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const lengthOf = (i: number) => (sections[i + 1]?.[2] ?? film.length) - sections[i][2];
 ---
-<Base noindex title={`How ${product.name} works: the full walk-through for shops`} description={`A ${Math.round(film.length / 60)}-minute film of everything ${product.name} does, for customers, barbers and shop owners. Watch it all, or one section at a time.`} themeColor="#f5f4f0">
+<Base noindex current="how" title={`How ${product.name} works: the full walk-through for shops`} description={`A ${Math.round(film.length / 60)}-minute film of everything ${product.name} does, for customers, barbers and shop owners. Watch it all, or one section at a time.`} themeColor="#f5f4f0">
   <main id="main" class="ui hw" data-film data-starts={JSON.stringify(sections.map((s) => s[2]))}>
-    <header class="hw__top">
-      <a class="hw__logo" href={`${base}/`}><img src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" />{product.name}</a>
-      <a class="u-btn u-btn--sm" href={`${base}/how-it-works/`}>Guide for customers</a>
-    </header>
 
     <section class="hw__intro">
       <p class="u-label" data-who-label>For shop owners</p>

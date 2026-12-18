@@ -1,0 +1,85 @@
+---
+// One sign-in page for everyone: customers, barbers, the front desk, shop owners and the super
+// admin. After signing in, each person goes to their own home (or back to the page they came
+// from): customers to My account, barbers to their chair, the front desk and shop owners to the
+// queue desk, the super admin to Super admin. Customers can also create their account here.
+import '../../styles/ui.css';
+import Base from '../../layouts/Base.astro';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<Base noindex title="Sign in · ChairQueue" description="Sign in to ChairQueue: customers, barbers, shop staff and shop owners." themeColor="#ffffff" current="signin">
+  <main id="main" class="ui si-page" data-signin-page data-base={base}>
+    <div class="si-page__wrap">
+      <section class="u-panel si-page__card" aria-labelledby="si-h">
+        <h1 id="si-h" data-si-title>Sign in to ChairQueue</h1>
+        <p class="u-hint" data-si-lead>One sign-in for everyone. You go straight to your own screens.</p>
+        <p class="u-banner u-banner--tip" data-si-out hidden>You have signed out.</p>
+        <div data-si-root></div>
+        <div data-si-done hidden></div>
+      </section>
+      <aside class="si-page__who" aria-label="Who signs in here">
+        <h2>Who signs in here</h2>
+        <dl>
+          <div><dt>Customers</dt><dd>Your account, your place in a queue and your loyalty card. New here? Create a free account.</dd></div>
+          <div><dt>Barbers</dt><dd>Your chair: call your next customer, finish the cut and take payment.</dd></div>
+          <div><dt>Front desk</dt><dd>The queue desk: walk-ins, calling customers, stopping or reopening the queue.</dd></div>
+          <div><dt>Shop owners</dt><dd>Everything at your shop: your team and what each person can do, takings and settings.</dd></div>
+        </dl>
+        <p class="u-hint">Staff logins are made by the shop owner. Forgotten your password? Type your email and press “Forgot password”.</p>
+      </aside>
+    </div>
+  </main>
+</Base>
+
+<script>
+  import { signInHtml, wireSignIn } from '../../lib/signin';
+  import { accessOf, homeOf, remember, roleLine, safeNext, url, type Access } from '../../lib/access';
+  import { CONNECTED, esc } from '../../lib/store';
+
+  const params = new URLSearchParams(location.search);
+  const next = safeNext(params.get('next'));
+  const rootEl = document.querySelector<HTMLElement>('[data-si-root]')!;
+  const done = document.querySelector<HTMLElement>('[data-si-done]')!;
+  document.querySelector<HTMLElement>('[data-si-out]')!.hidden = !params.has('out');
+  rootEl.innerHTML = signInHtml({ formId: 'si-form', create: true });
+  wireSignIn(rootEl, { formId: 'si-form', create: true });
+  // Where to go: back to the page they came from, or their own home.
+  const target = (x: Access) => (next && !next.startsWith(url('/signin/').split('?')[0]) ? next : homeOf(x).href);
+  let justSignedIn = false;
+  rootEl.addEventListener('submit', () => { justSignedIn = true; }, true);
+  rootEl.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-si="google"]')) justSignedIn = true; }, true);
+
+  if (!CONNECTED) rootEl.insertAdjacentHTML('afterbegin', '<p class="u-banner">This copy of the site is not connected, so nobody can sign in.</p>');
+  else import('../../lib/cloud').then((cloud) => cloud.onAccount(async (a) => {
+    if (!a) { rootEl.hidden = false; done.hidden = true; return; }
+    rootEl.hidden = true;
+    done.hidden = false;
+    done.innerHTML = '<p class="u-hint">Checking your login…</p>';
+    const who = await cloud.whoAmI().catch(() => null);
+    const name = who?.role === 'owner' || who?.role === 'staff' ? '' : (await cloud.loadProfile().catch(() => null))?.name ?? '';
+    const x = accessOf(a, who, name);
+    remember(x);
+    const go = target(x);
+    if (justSignedIn) { location.replace(go); return; }
+    // Already signed in when the page opened: say who, and offer the way on.
+    done.innerHTML = `<div class="si-page__as"><span class="cq-hd__av cq-hd__av--lg" aria-hidden="true">${esc((x.name || '?')[0]!.toUpperCase())}</span><span><b>${esc(x.name)}</b><small>${esc(x.email)}</small><span class="cq-role" data-role="${x.kind}">${esc(roleLine(x))}</span></span></div>
+      <div class="si-page__go"><a class="u-btn u-btn--primary u-btn--lg u-btn--block" href="${esc(go)}" data-si-continue>Continue to ${esc(next ? 'the page you opened' : homeOf(x).label)}</a><button type="button" class="u-btn u-btn--block" data-hd-out>Sign in as someone else</button></div>`;
+  }));
+</script>
+
+<style is:global>
+  .si-page { padding: clamp(1.5rem, 5vw, 3.5rem) 1rem 4rem; }
+  .si-page__wrap { display: grid; gap: 1.5rem; width: min(100%, 60rem); margin-inline: auto; align-items: start; }
+  @media (min-width: 860px) { .si-page__wrap { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 2.5rem; } }
+  .si-page__card { display: grid; gap: .9rem; padding: clamp(1.25rem, 4vw, 2rem); }
+  .si-page__card h1 { margin: 0; font: 700 1.6rem/1.2 var(--display); letter-spacing: -.02em; }
+  .si-page__who { padding-top: .5rem; }
+  .si-page__who h2 { margin: 0 0 .75rem; font-size: .8rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+  .si-page__who dl { display: grid; gap: .9rem; margin: 0 0 1rem; }
+  .si-page__who dt { font-weight: 650; }
+  .si-page__who dd { margin: .15rem 0 0; color: var(--muted); font-size: .92rem; line-height: 1.5; }
+  .si-page__as { display: flex; gap: .8rem; align-items: center; padding: .9rem; border: 1px solid var(--line); border-radius: 10px; }
+  .si-page__as > span:last-child { display: grid; gap: .1rem; min-width: 0; }
+  .si-page__as small { color: var(--faint); font-size: .85rem; overflow-wrap: anywhere; }
+  .si-page__go { display: grid; gap: .5rem; margin-top: .9rem; }
+</style>
