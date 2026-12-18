@@ -22,7 +22,7 @@ const perks: [string, string, string?][] = [
   ['Your details stay yours', 'We keep your first name, email and mobile, and nothing else. You can download or delete them yourself at any time.'],
 ];
 const gets = [
-  ['Your own website', 'Your name, your colors, your prices and opening hours.'],
+  ['Your own website', 'Your name, your colours, your prices and opening hours.'],
   ['A live queue', 'Customers join from their phones. Walk-ins are added in one tap.'],
   ['A shop TV screen', 'Ticket numbers and chairs on the wall, never a customer’s name.'],
   ['Staff logins', 'Each barber has a phone panel: who is next, call, finish.'],
@@ -30,74 +30,89 @@ const gets = [
   ['One panel for every branch', 'Owners with several shops see them all on one screen.'],
 ];
 ---
-<Base current="home" title={`${product.name}: skip the wait at your barber`} description={`${product.name} shows how busy your barber is right now and lets you join the queue from your phone.`} themeColor="#f5f4f0">
-  <main id="main" class="ui cq" data-home data-shops={JSON.stringify(shops.map((s) => s.id))}>
+<Base current="home" title={`${product.name}: skip the wait at your barber`} description={`${product.name} shows how busy your barber is right now and lets you join the queue from your phone.`} themeColor="#111214">
+  <main id="main" class="ui hm" data-home data-shops={JSON.stringify(shops.map((s) => s.id))}>
 
-    <section class="cq__hero">
-      <p class="cq__kicker">For walk-in barber shops</p>
-      <h1>Skip the wait<br /><span>at your barber.</span></h1>
-      <p class="cq__lead">See how busy the shop is right now, take your place from your phone, and walk in when it is nearly your turn.</p>
-      <a class="u-panel cq__mine" data-mine-ticket hidden href={`${base}/`}><span><span class="u-label">Your ticket today</span><b data-mine-where></b></span><b class="cq__mine-go">Open my ticket →</b></a>
-      <div class="cq__cta"><a class="u-btn u-btn--primary u-btn--lg" href="#partners">Find a barber shop</a><a class="u-btn u-btn--lg" href="#barbers">I run a barber shop</a></div>
-    </section>
-
-    <section class="cq__block" id="partners" aria-labelledby="cq-partners">
-      <p class="u-label">Our current partners</p>
-      <h2 id="cq-partners">Barber shops on {product.name}</h2>
-      <div class="cq__shops">
-        {shops.map((s) => (
-          <article class="u-panel u-hshop" data-shop={s.id} data-accent={s.id}>
-            <div class="u-hshop__top"><div><h3 data-s={`${s.id}:name`}>{s.name}</h3><p class="u-hint" data-s={`${s.id}:place`}>{s.place}</p></div><span class="u-chip u-chip--ok u-chip--plain" data-best hidden>Quickest now</span></div>
-            <p class="u-hshop__wait"><b class="u-num" data-n="headline">…</b><small data-n="unit"></small></p>
-            <p class="u-hint" data-n="label">Checking the queue…</p>
-            <p class="u-offer" data-s-show={`${s.id}:offer`} hidden>Members get <b><span data-s={`${s.id}:offer`}></span>% off</b> their first visit</p>
-            <div class="u-links">
-              <a class="u-btn u-btn--primary" href={`${base}/queue/${s.id}/`}>Join the queue</a>
-              <a class="u-btn" href={websiteOf(s, base)}>Visit the website</a>
-            </div>
-          </article>
-        ))}
+    <section class="hm-hero">
+      <div class="hm-in hm-hero__grid">
+        <div class="hm-hero__txt">
+          <p class="hm-eyebrow">For walk-in barber shops</p>
+          <h1>Skip the wait at your barber.</h1>
+          <p class="hm-lead">See how busy the shop is right now, take your place from your phone, and walk in when it is nearly your turn.</p>
+          <a class="hm-mine" data-mine-ticket hidden href={`${base}/`}><span><small>Your ticket today</small><b data-mine-where></b></span><b>Open my ticket →</b></a>
+          <div class="hm-cta"><a class="hm-btn hm-btn--red" href="#partners">Find a barber shop</a><a class="hm-btn hm-btn--line" href="#barbers">I run a barber shop</a></div>
+        </div>
+        {shops[0] && (
+          <a class="hm-live" href={`${base}/queue/${shops[0].id}/`} data-hero={shops[0].id} aria-label={`Live wait at ${shops[0].name}`}>
+            <span class="hm-live__top"><span class="hm-dot" aria-hidden="true"></span>Live now</span>
+            <span class="hm-live__shop">{shops[0].name}<small>{shops[0].place}</small></span>
+            <span class="hm-live__wait"><b data-h="headline">…</b><small data-h="unit"></small></span>
+            <span class="hm-live__label" data-h="label">Checking the queue…</span>
+            <span class="hm-live__tear" aria-hidden="true"></span>
+            <span class="hm-live__go">Join the queue →</span>
+          </a>
+        )}
       </div>
-      <a class="u-panel cq__film" href={`${base}/how-it-works/`}>
-        <span class="cq__film-pic"><img src={`${base}/demo/poster.jpg`} alt="" width="1280" height="720" loading="lazy" decoding="async" /><span class="cq__film-play" aria-hidden="true"></span></span>
-        <span class="cq__film-txt"><span class="u-label">Short clips</span><b>How the queue works</b><small>Join from your phone or at the door, watch your place move up, and walk in when it is nearly your turn. About 5 minutes.</small></span>
-      </a>
     </section>
 
-    <section class="cq__block" aria-labelledby="cq-how">
-      <p class="u-label">For customers</p>
-      <h2 id="cq-how">How it works</h2>
-      <ol class="cq__steps">
-        {steps.map(([t, d], i) => <li class="u-panel"><b class="cq__n">{i + 1}</b><h3>{t}</h3><p>{d}</p></li>)}
-      </ol>
+    <section class="hm-sec" id="partners" aria-labelledby="hm-partners">
+      <div class="hm-in">
+        <div class="hm-head"><h2 id="hm-partners">Barber shops on {product.name}</h2><p>Live waiting times, updated every minute.</p></div>
+        <div class="hm-board">
+          {shops.map((s) => (
+            <article class="hm-row" data-shop={s.id}>
+              <div class="hm-row__name"><h3 data-s={`${s.id}:name`}>{s.name}</h3><p data-s={`${s.id}:place`}>{s.place}</p>
+                <p class="hm-offer" data-s-show={`${s.id}:offer`} hidden>Members get <b><span data-s={`${s.id}:offer`}></span>% off</b> their first visit</p></div>
+              <div class="hm-row__wait"><span class="hm-best" data-best hidden>Quickest now</span><p><b data-n="headline">…</b><small data-n="unit"></small></p><p class="hm-row__label" data-n="label">Checking the queue…</p></div>
+              <div class="hm-row__go"><a class="hm-btn hm-btn--red" href={`${base}/queue/${s.id}/`}>Join the queue</a><a class="hm-btn hm-btn--ghost" href={websiteOf(s, base)}>Website</a></div>
+            </article>
+          ))}
+        </div>
+        <a class="hm-film" href={`${base}/how-it-works/`}>
+          <span class="hm-film__pic"><img src={`${base}/demo/poster.jpg`} alt="" width="1280" height="720" loading="lazy" decoding="async" /><span class="hm-film__play" aria-hidden="true"></span></span>
+          <span class="hm-film__txt"><small>Short clips · about 5 minutes</small><b>See how the queue works</b><span>Join from your phone or at the door, watch your place move up, and walk in when it is nearly your turn.</span></span>
+        </a>
+      </div>
     </section>
 
-    <section class="cq__block" id="customers" aria-labelledby="cq-cust">
-      <p class="u-label">For customers</p>
-      <h2 id="cq-cust">A free account, and what it gets you</h2>
-      <p class="cq__sub">Anyone can see how busy a shop is. To take a place in the queue you need a free ChairQueue account. It takes about a minute, and you only do it once.</p>
-      <ul class="cq__gets">
-        {perks.map(([t, d, only]) => <li class="u-panel" data-perk={only} hidden={Boolean(only)}><h3>{t}</h3><p>{d}</p></li>)}
-      </ul>
-      <div class="u-panel cq__need">
-        <h3>What we ask for when you sign up</h3>
-        <ul>
-          <li><b>Your first name</b>, so the barber knows who is next.</li>
-          <li><b>Your email</b>, or your Google account, to sign in.</li>
-          <li><b>Your mobile number</b>, so the shop can reach you about your place in the queue.</li>
+    <section class="hm-sec hm-sec--steps" aria-labelledby="hm-how">
+      <div class="hm-in">
+        <div class="hm-head"><h2 id="hm-how">How it works</h2><p>Three steps, no booking and no payment.</p></div>
+        <ol class="hm-steps">
+          {steps.map(([t, d], i) => <li><b class="hm-steps__n">{i + 1}</b><h3>{t}</h3><p>{d}</p></li>)}
+        </ol>
+      </div>
+    </section>
+
+    <section class="hm-sec" id="customers" aria-labelledby="hm-cust">
+      <div class="hm-in hm-split">
+        <div>
+          <div class="hm-head"><h2 id="hm-cust">A free account, and what it gets you</h2><p>Anyone can see how busy a shop is. To take a place in the queue you need a free account. It takes about a minute, and you only do it once.</p></div>
+          <ul class="hm-perks">
+            {perks.map(([t, d, only]) => <li data-perk={only} hidden={Boolean(only)}><h3>{t}</h3><p>{d}</p></li>)}
+          </ul>
+        </div>
+        <aside class="hm-need">
+          <h3>What we ask for when you sign up</h3>
+          <ul>
+            <li><b>Your first name</b>, so the barber knows who is next.</li>
+            <li><b>Your email</b>, or your Google account, to sign in.</li>
+            <li><b>Your mobile number</b>, so the shop can reach you about your place in the queue.</li>
+          </ul>
+          <p>Nothing else: no date of birth, no home address, no card details. <a href={`${base}/privacy/`}>Privacy notice</a></p>
+          <a class="hm-btn hm-btn--red hm-btn--full" data-acct-cta href={`${base}/account/`}>Create my free account</a>
+        </aside>
+      </div>
+    </section>
+
+    <section class="hm-biz" id="barbers" aria-labelledby="hm-biz">
+      <div class="hm-in">
+        <div class="hm-head"><h2 id="hm-biz">Everything a walk-in shop needs, in one place</h2><p>For barber shop owners.</p></div>
+        <ul class="hm-gets">
+          {gets.map(([t, d]) => <li><h3>{t}</h3><p>{d}</p></li>)}
         </ul>
-        <p class="u-hint">Nothing else: no date of birth, no home address, no card details. <a class="u-link" href={`${base}/privacy/`}>Privacy notice</a></p>
+        <div class="hm-cta"><a class="hm-btn hm-btn--white" href={product.byUrl} rel="noopener" target="_blank">Talk to {product.by}</a><a class="hm-btn hm-btn--line" href={`${base}/how-it-works/shop/`}>Watch how it works for shops</a></div>
       </div>
-      <div class="cq__cta"><a class="u-btn u-btn--primary u-btn--lg" data-acct-cta href={`${base}/account/`}>Create my free account</a><a class="u-btn u-btn--lg" href="#partners">Find a barber shop</a></div>
-    </section>
-
-    <section class="cq__block cq__biz" id="barbers" aria-labelledby="cq-biz">
-      <p class="u-label">For barber shops</p>
-      <h2 id="cq-biz">Everything a walk-in shop needs, in one place</h2>
-      <ul class="cq__gets">
-        {gets.map(([t, d]) => <li class="u-panel"><h3>{t}</h3><p>{d}</p></li>)}
-      </ul>
-      <div class="cq__cta"><a class="u-btn u-btn--lg" href={`${base}/how-it-works/shop/`}>Watch how it works for shops</a><a class="u-btn u-btn--primary u-btn--lg cq__talk" href={product.byUrl} rel="noopener" target="_blank"><img src={`${base}/brand/sna-tech-icon.svg`} alt="" width="28" height="28" />Talk to {product.by}</a></div>
     </section>
 
   </main>
@@ -120,10 +135,16 @@ const gets = [
     const best = live.length > 1 ? live.reduce((a, b) => (b.v.minutes < a.v.minutes ? b : a)).id : '';
     for (const x of views) {
       const c = root.querySelector<HTMLElement>(`[data-shop="${x.id}"]`)!;
-      say(c.querySelector('[data-n="headline"]'), x.open ? x.v.headline : '—');
+      say(c.querySelector('[data-n="headline"]'), x.open ? x.v.headline : 'Closed');
       say(c.querySelector('[data-n="unit"]'), x.open ? x.v.unit : '');
       say(c.querySelector('[data-n="label"]'), x.open ? x.v.label : 'Online queue not started yet');
       c.querySelector<HTMLElement>('[data-best]')!.hidden = x.id !== best;
+      const h = root.querySelector<HTMLElement>(`[data-hero="${x.id}"]`);
+      if (h) {
+        say(h.querySelector('[data-h="headline"]'), x.open ? x.v.headline : 'Closed');
+        say(h.querySelector('[data-h="unit"]'), x.open ? x.v.unit : '');
+        say(h.querySelector('[data-h="label"]'), x.open ? x.v.label : 'Online queue not started yet');
+      }
     }
   };
   // Someone already signed in on this device is offered their account, not asked to sign in again.
@@ -148,60 +169,121 @@ const gets = [
 </script>
 
 <style is:global>
-  .cq { --wide: min(100% - 2rem, 70rem); }
-  .cq > * { width: var(--wide); margin-inline: auto; }
-  .cq__top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1rem; }
-  .cq__logo { display: inline-flex; align-items: center; gap: .6rem; font: 800 1.35rem/1 var(--display); letter-spacing: -.03em; color: var(--text); text-decoration: none; }
-  .cq__top nav { display: flex; align-items: center; gap: .3rem 1.1rem; font-size: .92rem; font-weight: 650; }
-  .cq__top nav a:not(.u-btn) { color: var(--muted); text-decoration: none; }
-  .cq__top nav a:not(.u-btn):hover { color: var(--text); }
-  .cq__hero { display: grid; gap: 1.1rem; padding-block: clamp(2rem, 8vw, 5.5rem) clamp(2rem, 6vw, 4rem); }
-  .cq__kicker { justify-self: start; padding: .4rem .9rem; border-radius: 999px; background: rgb(var(--a1-c) / .1); color: var(--a1); font-size: .8rem; font-weight: 750; letter-spacing: .04em; }
-  .cq__hero h1 { font: 800 clamp(2.7rem, 11vw, 6rem)/.95 var(--display); letter-spacing: -.05em; }
-  .cq__hero h1 span { color: #2952cc; padding-bottom: .12em; display: inline-block; }
-  .cq__lead { max-width: 36rem; font-size: clamp(1.05rem, 2.4vw, 1.3rem); color: var(--muted); }
-  .cq__cta { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .4rem; }
-  .cq__talk { gap: .65rem; }
-  .cq__talk img { width: 1.75rem; height: 1.75rem; border-radius: 7px; display: block; }
-  .cq__block { display: grid; gap: .7rem; padding-block: clamp(1.6rem, 5vw, 3rem); }
-  .cq__block h2 { font: 800 clamp(1.7rem, 5.5vw, 2.6rem)/1.05 var(--display); letter-spacing: -.035em; margin-bottom: .6rem; }
-  .cq__shops { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
-  .u-hshop { display: grid; gap: .7rem; align-content: start; border: 1px solid var(--line); background: var(--s1); transition: transform .2s, box-shadow .2s; }
-  .u-hshop:hover { transform: translateY(-3px); box-shadow: 0 26px 50px -26px rgb(var(--a1-c) / .7); }
-  .u-hshop__top { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; }
-  .u-hshop h3 { font: 800 1.5rem/1.1 var(--display); letter-spacing: -.03em; }
-  .u-hshop h3, .u-hshop__wait b { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .u-hshop__wait { display: flex; align-items: baseline; gap: .4rem; }
-  .u-hshop__wait b { font-size: clamp(2.6rem, 9vw, 3.4rem); }
-  .u-hshop__wait small { font: 750 1.1rem/1 var(--display); color: var(--muted); }
-  .cq__steps, .cq__gets { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
-  .cq__steps li, .cq__gets li { display: grid; gap: .4rem; align-content: start; }
-  .cq__steps h3, .cq__gets h3 { font: 750 1.15rem/1.2 var(--display); letter-spacing: -.02em; }
-  .cq__steps p, .cq__gets p { color: var(--muted); font-size: .95rem; }
-  .cq__n { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--grad); color: #fff; font: 800 1.05rem/1 var(--display); box-shadow: 0 10px 22px -10px rgb(var(--a1-c) / .9); }
-  .cq__sub { max-width: 40rem; color: var(--muted); font-size: 1.05rem; margin-bottom: .4rem; }
-  .cq__need { display: grid; gap: .7rem; }
-  .cq__need h3 { font: 750 1.15rem/1.2 var(--display); letter-spacing: -.02em; }
-  .cq__need ul { display: grid; gap: .45rem; padding-left: 1.2rem; color: var(--muted); }
-  .cq__need b { color: var(--text); }
-  .cq__gets li { border: 1px solid var(--line); background: var(--s1); }
-  .cq__film { display: grid; grid-template-columns: minmax(0, 15rem) 1fr; align-items: center; gap: 1.2rem; margin-top: 1rem; color: var(--text); text-decoration: none; border: 1px solid var(--line); background: var(--s1); transition: transform .2s, box-shadow .2s; }
-  .cq__film:hover { transform: translateY(-3px); box-shadow: 0 26px 50px -26px rgb(16 24 40 / .25); }
-  .cq__film-pic { position: relative; display: block; border-radius: 12px; overflow: hidden; background: #0c0a12; }
-  .cq__film-pic img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
-  .cq__film-play { position: absolute; left: 50%; top: 50%; width: 3.2rem; height: 3.2rem; margin: -1.6rem 0 0 -1.6rem; border-radius: 50%; background: rgb(255 255 255 / .92); box-shadow: 0 10px 30px -8px rgb(0 0 0 / .6); }
-  .cq__film-play::after { content: ''; position: absolute; left: 1.25rem; top: .95rem; border-style: solid; border-width: .65rem 0 .65rem 1.05rem; border-color: transparent transparent transparent #2952cc; }
-  .cq__film-txt { display: grid; gap: .35rem; }
-  .cq__film-txt b { font: 800 clamp(1.25rem, 3.4vw, 1.6rem)/1.1 var(--display); letter-spacing: -.03em; }
-  .cq__film-txt small { color: var(--muted); font-size: .95rem; line-height: 1.45; }
-  @media (max-width: 560px) { .cq__film { grid-template-columns: 1fr; } }
-  .cq__mine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; color: var(--text); text-decoration: none; border: 1px solid var(--line); background: var(--s1); }
-  .cq__mine > span { display: grid; gap: .2rem; }
-  .cq__mine b { font: 750 1.1rem/1.2 var(--display); letter-spacing: -.02em; }
-  .cq__mine-go { color: #2952cc; }
-  .cq__mine[hidden] { display: none; }
-  .u-home__foot { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; margin-top: 1rem; padding-block: 1.2rem 2rem; border-top: 1px solid var(--line); font-size: .88rem; }
-  .u-home__foot .u-link { color: var(--muted); }
-  @media (max-width: 520px) { .cq__top nav a:not(.u-btn) { display: none; } }
-  @media (prefers-reduced-motion: reduce) { .u-hshop, .u-hshop:hover, .cq__film, .cq__film:hover { transition: none; transform: none; } }
+  .hm { --ink: #111214; --red: #d7263d; --red2: #b81d31; --paper: #ffffff; --soft: #f3f1ee; --mut: #55585e; --rule: #e3e0db;
+    font-family: 'Inter Variable', system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+  .hm-in { width: min(100% - 2rem, 76rem); margin-inline: auto; }
+  .hm h1, .hm h2, .hm h3 { font-family: 'Inter Variable', system-ui, sans-serif; letter-spacing: -.03em; color: inherit; }
+  .hm-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0 1.4rem; border-radius: 4px; font-weight: 700; font-size: 1rem; text-decoration: none; border: 2px solid transparent; transition: background .15s, color .15s, border-color .15s; }
+  .hm-btn--red { background: var(--red); color: #fff; }
+  .hm-btn--red:hover { background: var(--red2); }
+  .hm-btn--line { border-color: currentColor; color: inherit; }
+  .hm-btn--line:hover { background: rgb(255 255 255 / .1); }
+  .hm-btn--ghost { color: var(--ink); border-color: var(--rule); }
+  .hm-btn--ghost:hover { border-color: var(--ink); }
+  .hm-btn--white { background: #fff; color: var(--ink); }
+  .hm-btn--full { width: 100%; }
+  .hm-btn:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+  .hm-cta { display: flex; flex-wrap: wrap; gap: .75rem; }
+
+  /* Hero: a dark full-width band, with the live wait at a real shop as its picture */
+  .hm-hero { background: var(--ink); color: #fff; padding-block: clamp(2.5rem, 7vw, 5.5rem); position: relative; overflow: hidden; }
+  .hm-hero::after { content: ''; position: absolute; inset: auto 0 0 0; height: 10px; background: repeating-linear-gradient(-45deg, var(--red) 0 18px, #fff 18px 36px, #1f4fa8 36px 54px, #fff 54px 72px); }
+  .hm-hero__grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
+  .hm-hero__txt { display: grid; gap: 1.3rem; justify-items: start; }
+  .hm-eyebrow { font-weight: 700; color: #ff8a98; font-size: 1rem; }
+  .hm-hero h1 { font-size: clamp(2.6rem, 7vw, 5rem); line-height: 1; font-weight: 800; max-width: 12ch; }
+  .hm-lead { font-size: clamp(1.05rem, 2vw, 1.25rem); color: rgb(255 255 255 / .78); max-width: 34rem; }
+  .hm-mine { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; align-items: center; padding: .9rem 1.1rem; border: 1px solid rgb(255 255 255 / .25); border-radius: 6px; color: #fff; text-decoration: none; }
+  .hm-mine[hidden] { display: none; }
+  .hm-mine span { display: grid; } .hm-mine small { color: rgb(255 255 255 / .7); }
+  .hm-live { display: grid; gap: .5rem; padding: 1.6rem 1.6rem 1.3rem; background: #fff; color: var(--ink); border-radius: 10px; text-decoration: none; box-shadow: 0 30px 60px -20px rgb(0 0 0 / .6); transform: rotate(1.5deg); transition: transform .2s; }
+  .hm-live:hover { transform: rotate(0); }
+  .hm-live__top { display: flex; align-items: center; gap: .5rem; font-size: .85rem; font-weight: 700; color: var(--red); }
+  .hm-dot { width: .6rem; height: .6rem; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 4px rgb(215 38 61 / .18); }
+  .hm-live__shop { display: grid; font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; }
+  .hm-live__shop small { font-size: .9rem; font-weight: 500; color: var(--mut); letter-spacing: 0; }
+  .hm-live__wait { display: flex; align-items: baseline; gap: .5rem; margin-top: .4rem; }
+  .hm-live__wait b { font: 400 clamp(4.5rem, 10vw, 7rem)/.85 'Bebas Neue', 'Inter Variable', sans-serif; letter-spacing: .01em; }
+  .hm-live__wait small { font: 400 2rem/1 'Bebas Neue', sans-serif; color: var(--mut); }
+  .hm-live__label { color: var(--mut); }
+  .hm-live__tear { height: 0; border-top: 2px dashed var(--rule); margin: .8rem -1.6rem .3rem; }
+  .hm-live__go { font-weight: 700; color: var(--red); }
+
+  /* Sections */
+  .hm-sec { padding-block: clamp(3rem, 7vw, 5.5rem); }
+  .hm-sec--steps { background: var(--soft); }
+  .hm-head { display: grid; gap: .5rem; margin-bottom: 2rem; max-width: 44rem; }
+  .hm-head h2 { font-size: clamp(2rem, 4.5vw, 3.1rem); line-height: 1.05; font-weight: 800; }
+  .hm-head p { color: var(--mut); font-size: 1.1rem; }
+
+  /* The shops, as a waiting-times board */
+  .hm-board { border-top: 3px solid var(--ink); }
+  .hm-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 1rem 2rem; align-items: center; padding-block: 1.6rem; border-bottom: 1px solid var(--rule); }
+  .hm-row h3 { font-size: clamp(1.4rem, 3vw, 1.9rem); font-weight: 800; }
+  .hm-row__name p { color: var(--mut); }
+  .hm-offer { margin-top: .4rem; color: var(--red) !important; font-weight: 600; }
+  .hm-row__wait p:first-of-type { display: flex; align-items: baseline; gap: .4rem; }
+  .hm-row__wait b { font: 400 clamp(3rem, 6vw, 4rem)/.9 'Bebas Neue', 'Inter Variable', sans-serif; }
+  .hm-row__wait small { font: 400 1.5rem/1 'Bebas Neue', sans-serif; color: var(--mut); }
+  .hm-row__label { color: var(--mut); font-size: .95rem; }
+  .hm-best { display: inline-block; margin-bottom: .3rem; padding: .15rem .55rem; background: #0b7a42; color: #fff; font-size: .78rem; font-weight: 700; border-radius: 3px; }
+  .hm-best[hidden] { display: none; }
+  .hm-row__go { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: flex-end; }
+
+  .hm-film { display: grid; grid-template-columns: minmax(0, 22rem) 1fr; gap: 2rem; align-items: center; margin-top: 3rem; color: var(--ink); text-decoration: none; }
+  .hm-film__pic { position: relative; display: block; border-radius: 8px; overflow: hidden; background: #000; }
+  .hm-film__pic img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; transition: transform .3s; }
+  .hm-film:hover img { transform: scale(1.04); }
+  .hm-film__play { position: absolute; left: 50%; top: 50%; width: 4rem; height: 4rem; margin: -2rem 0 0 -2rem; border-radius: 50%; background: var(--red); }
+  .hm-film__play::after { content: ''; position: absolute; left: 1.55rem; top: 1.2rem; border-style: solid; border-width: .8rem 0 .8rem 1.3rem; border-color: transparent transparent transparent #fff; }
+  .hm-film__txt { display: grid; gap: .5rem; }
+  .hm-film__txt small { color: var(--red); font-weight: 700; font-size: .9rem; }
+  .hm-film__txt b { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; letter-spacing: -.03em; }
+  .hm-film__txt span { color: var(--mut); }
+
+  /* Steps: big numbers on a line */
+  .hm-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; list-style: none; padding: 0; counter-reset: s; }
+  .hm-steps li { display: grid; gap: .6rem; align-content: start; padding-top: 1.2rem; border-top: 3px solid var(--ink); }
+  .hm-steps__n { font: 400 4.5rem/.8 'Bebas Neue', sans-serif; color: var(--red); }
+  .hm-steps h3 { font-size: 1.4rem; font-weight: 800; }
+  .hm-steps p { color: var(--mut); }
+
+  /* Account */
+  .hm-split { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 4rem); align-items: start; }
+  .hm-perks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6rem 2rem; list-style: none; padding: 0; }
+  .hm-perks li { display: grid; gap: .3rem; padding-left: 1rem; border-left: 3px solid var(--red); }
+  .hm-perks li[hidden] { display: none; }
+  .hm-perks h3 { font-size: 1.1rem; font-weight: 750; letter-spacing: -.01em; }
+  .hm-perks p { color: var(--mut); font-size: .95rem; }
+  .hm-need { display: grid; gap: 1rem; padding: 1.8rem; background: var(--soft); border-radius: 10px; position: sticky; top: 5rem; }
+  .hm-need h3 { font-size: 1.3rem; font-weight: 800; }
+  .hm-need ul { display: grid; gap: .6rem; padding-left: 1.1rem; color: var(--mut); }
+  .hm-need b { color: var(--ink); }
+  .hm-need p { color: var(--mut); font-size: .92rem; }
+  .hm-need p a { color: var(--ink); font-weight: 600; }
+
+  /* For barber shops: a red band */
+  .hm-biz { background: var(--red); color: #fff; padding-block: clamp(3rem, 7vw, 5.5rem); }
+  .hm-biz .hm-head p { color: rgb(255 255 255 / .85); }
+  .hm-gets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; list-style: none; padding: 0; margin-bottom: 2.5rem; border-top: 1px solid rgb(255 255 255 / .35); }
+  .hm-gets li { display: grid; gap: .35rem; align-content: start; padding: 1.4rem 1.4rem 1.4rem 0; border-bottom: 1px solid rgb(255 255 255 / .35); }
+  .hm-gets h3 { font-size: 1.2rem; font-weight: 800; }
+  .hm-gets p { color: rgb(255 255 255 / .85); font-size: .95rem; }
+  .hm-biz .hm-btn--line:hover { background: rgb(0 0 0 / .1); }
+
+  @media (max-width: 900px) {
+    .hm-hero__grid, .hm-split { grid-template-columns: 1fr; }
+    .hm-live { transform: none; }
+    .hm-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .hm-row__go { grid-column: 1 / -1; justify-content: flex-start; }
+    .hm-gets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hm-need { position: static; }
+  }
+  @media (max-width: 600px) {
+    .hm-steps, .hm-perks, .hm-gets { grid-template-columns: 1fr; }
+    .hm-film { grid-template-columns: 1fr; gap: 1rem; }
+    .hm-row { grid-template-columns: 1fr; }
+    .hm-btn { flex: 1 1 auto; }
+  }
+  @media (prefers-reduced-motion: reduce) { .hm-live, .hm-film img { transition: none; transform: none !important; } }
 </style>
