@@ -22,6 +22,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
 
       <section class="u-panel" data-waiting hidden>
         <div class="u-h"><h2>Next up <em data-count>0</em></h2><span data-summary></span></div>
+        <div class="u-thead" aria-hidden="true"><span>No.</span><span>Customer</span><span>Status</span><span>Wait</span><span></span></div>
         <ol class="u-line" data-queue></ol>
         <form class="u-add" data-add style="margin-top:.8rem;max-width:none">
           <input name="name" maxlength="24" autocomplete="off" placeholder="First name (optional)" aria-label="Walk-in’s first name (optional)" />
