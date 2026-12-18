@@ -230,7 +230,7 @@ try {
   ok(/corrected, was £20 online/.test(await txt(R, '[data-sales]')), 'reports: a corrected sale shows what it said before', (await txt(R, '[data-sales]')).slice(0, 200));
   await setValue(R, '[data-pct="hampton-vale/b2"]', '40');
   await tap(R, '[data-save-pct="hampton-vale/b2"]');
-  ok(await waitText(R, '[data-barbers]', /Ali Hampton Barbers £37 2 customers Cash £17 Online £20 Barber’s share £14.80 Shop keeps £22.20 40% to the barber/), 'reports: on 40%, Ali’s share of £37 is £14.80 and the shop keeps £22.20', await txt(R, '[data-barbers]'));
+  ok(await waitText(R, '[data-barbers]', /Ali\s*Hampton Barbers · 40% to the barber.*2\s*£17\s*£20\s*£37\s*£14.80\s*£22.20/), 'reports: on 40%, Ali’s share of £37 is £14.80 and the shop keeps £22.20', await txt(R, '[data-barbers]'));
   ok(/Barbers’ share £14.80 Shop keeps £42.20/.test(await txt(R, '[data-tiles]')), 'reports: the totals show the barbers’ share and what the shop keeps', await txt(R, '[data-tiles]'));
   await shot(R, 'p2-reports');
   await tap(R, '[data-sales] li:nth-child(2) [data-void]');

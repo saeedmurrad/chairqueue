@@ -767,6 +767,9 @@ const geo = Object.fromEntries(shops.filter((s) => s.geo).map((s) => [s.id, s.ge
   main.ui[data-queue-page] .u-btn--primary:hover, main.ui[data-queue-page] .u-wait .u-btn--primary:hover, main.ui[data-queue-page] .u-pass .u-btn--primary:hover { background: var(--red2); border-color: var(--red2); }
   main.ui[data-queue-page] .u-wait .u-btn--primary:disabled { background: #d9d6d1; border-color: #d9d6d1; color: #55585e; opacity: 1; }
   main.ui[data-queue-page] .u-pass .u-btn:not(.u-btn--primary):not(.u-btn--quiet), main.ui[data-queue-page] .u-wait .u-btn:not(.u-btn--primary):not(.u-btn--quiet), main.ui[data-queue-page] .u-pass .u-alerts__btn { background: #fff; color: var(--ink); border: 2px solid var(--ink); border-radius: 4px; }
+  /* "Running late" / "Leave the queue": the ticket here is white, so dark outlined text (main's white-text fix is for a dark ticket). */
+  main.ui[data-queue-page] .u-pass .u-btn.u-btn--quiet, main.ui[data-queue-page] .u-wait .u-btn.u-btn--quiet { background: #fff; color: var(--ink); border: 1px solid #c9c6c0; }
+  main.ui[data-queue-page] .u-pass .u-btn.u-btn--quiet:hover, main.ui[data-queue-page] .u-wait .u-btn.u-btn--quiet:hover { background: #f4f3f1; }
   main.ui[data-queue-page] .u-btn { border-radius: 4px; }
   main.ui[data-queue-page] .u-wait .u-hint, main.ui[data-queue-page] .u-wait__ago { color: #55585e; }
 

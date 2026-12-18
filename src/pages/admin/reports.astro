@@ -41,7 +41,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
 
       <section class="rp__card">
         <div class="rp__head"><h2>By barber</h2><p>Each barber’s share is their percentage of what their customers paid.</p></div>
-        <div class="rp__barbers" data-barbers></div>
+        <div class="rp__scroll"><table class="rp__table rp__bt"><thead><tr><th>Barber</th><th>Customers</th><th class="rp__opt">Cash</th><th class="rp__opt">Online</th><th>Takings</th><th>Barber’s share</th><th>Shop keeps</th></tr></thead><tbody data-barbers></tbody></table></div>
       </section>
 
       <section class="rp__card" data-days-card>
@@ -173,17 +173,11 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
       tile('Average cut', avg(a.mins, a.count)),
     ].join(''));
 
-    fill($('[data-barbers]'), rep.byBarber.map((r) => `<article>
-        <h3>${esc(r.label)}${shop ? '' : ` <small>${esc(shopName(r.key.split('/')[0]))}</small>`}</h3>
-        <p class="big">${money(r.total)}<small>${r.count} customer${r.count === 1 ? '' : 's'}</small></p>
-        <dl>
-          <div><dt>Cash</dt><dd>${money(r.cash)}</dd></div>
-          <div><dt>Online</dt><dd>${money(r.online)}</dd></div>
-          <div class="share"><dt>Barber’s share</dt><dd>${money(r.barber)}</dd></div>
-          <div><dt>Shop keeps</dt><dd>${money(r.shop)}</dd></div>
-        </dl>
-        <p class="note">${pctText(r.pct)} · average cut ${avg(r.mins, r.count)}</p>
-      </article>`).join('') || '<p class="rp__none">No sales in this period.</p>');
+    fill($('[data-barbers]'), rep.byBarber.map((r) => `<tr>
+        <th><b>${esc(r.label)}</b><small>${shop ? '' : `${esc(shopName(r.key.split('/')[0]))} · `}${pctText(r.pct)} · average cut ${avg(r.mins, r.count)}</small></th>
+        <td>${r.count}</td><td class="rp__opt">${money(r.cash)}</td><td class="rp__opt">${money(r.online)}</td>
+        <td><b>${money(r.total)}</b></td><td class="share">${money(r.barber)}</td><td>${money(r.shop)}</td>
+      </tr>`).join('') || '<tr><td colspan="7" class="rp__none">No sales in this period.</td></tr>');
 
     $('[data-days-card]').hidden = kind === 'day';
     const top = Math.max(1, ...rep.byDay.map((d) => d.total));
@@ -287,7 +281,9 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
 <style is:global>
   .rp__body { display: grid; gap: 1rem; padding: 1.3rem var(--pad) 5rem; max-width: 78rem; margin-inline: auto; }
   .rp__body > *, .rp [data-body] > * { min-width: 0; }
-  .rp h1 { font: 800 clamp(1.7rem, 4.5vw, 2.4rem)/1.05 var(--display); letter-spacing: -.035em; }
+  .rp h1 { margin: .2rem 0 0; font: 700 clamp(1.4rem, 2.6vw, 1.75rem)/1.2 var(--display); letter-spacing: -.02em; }
+  .rp h2 { font-size: 1.05rem !important; }
+  .rp__card { border-radius: 14px !important; background: #fff !important; }
   .rp h2 { font: 750 1.2rem/1.1 var(--display); letter-spacing: -.02em; }
   .rp h3 { font: 750 1.1rem/1.15 var(--display); letter-spacing: -.02em; }
   .rp [data-body] { display: grid; gap: 1rem; }
@@ -341,6 +337,12 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
   .rp__table th:first-child { text-align: left; white-space: nowrap; }
   .rp__table thead th { font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
   .rp__table .bar { position: relative; min-width: 6.5rem; }
+  .rp__scroll { overflow-x: auto; }
+  .rp__bt th:first-child { display: grid; gap: .15rem; text-align: left; white-space: normal; }
+  .rp__bt tbody th b { font-weight: 650; }
+  .rp__bt tbody th small { color: var(--muted); font-size: .78rem; font-weight: 450; }
+  .rp__bt td.share { color: var(--ok); font-weight: 650; }
+  .rp__bt tbody td, .rp__bt tbody th { padding-block: .8rem; }
   .rp__table .bar i { position: absolute; right: 0; top: 18%; bottom: 18%; border-radius: 6px; background: rgb(var(--ok-c) / .16); }
   .rp__table .bar b { position: relative; font-weight: 750; }
   .rp__svcs { display: grid; }
@@ -374,6 +376,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
     .rp__sales button { grid-column: 1 / -1; justify-self: start; }
     .rp__table th, .rp__table td { padding-inline: .2rem; font-size: .88rem; }
     .rp__table .bar { min-width: 4.6rem; }
+    .rp__opt { display: none; }
   }
   /* On paper the report is black on white. */
   @media print {

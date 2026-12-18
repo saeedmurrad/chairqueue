@@ -63,17 +63,18 @@ export function navFor(x: Access): Link[] {
   const withShop = (path: string) => (x.shop ? `${base()}${path}?shop=${encodeURIComponent(x.shop)}${emu() ? '&emulator' : ''}` : url(path));
   if (x.kind === 'super') return [
     { id: 'super', href: url('/super/'), label: 'Shops' },
-    { id: 'desk', href: url('/admin/live/'), label: 'Queue desk' },
-    { id: 'reports', href: url('/admin/reports/'), label: 'Reports' },
+    { id: 'desk', href: url('/admin/live/'), label: 'Queue' },
+    { id: 'reports', href: url('/admin/reports/'), label: 'Takings' },
     { id: 'agreement', href: url('/agreement/'), label: 'Agreements' },
     { id: 'prices', href: url('/admin/'), label: 'Prices' },
   ];
   if (isStaff(x)) {
     const out: Link[] = [];
-    if (can(x, 'queue')) out.push({ id: 'desk', href: withShop('/admin/live/'), label: 'Queue desk' });
+    if (can(x, 'queue')) out.push({ id: 'desk', href: withShop('/admin/live/'), label: 'Queue' });
     if (can(x, 'chair')) out.push({ id: 'barber', href: withShop('/barber/'), label: 'My chair' });
     if (can(x, 'team')) out.push({ id: 'team', href: `${withShop('/admin/live/')}#team`, label: 'Team' });
-    if (can(x, 'reports')) out.push({ id: 'reports', href: withShop('/admin/reports/'), label: 'Reports' });
+    if (can(x, 'settings')) out.push({ id: 'settings', href: `${withShop('/admin/live/')}#settings`, label: 'Settings' });
+    if (can(x, 'reports')) out.push({ id: 'reports', href: withShop('/admin/reports/'), label: 'Takings' });
     if (x.kind === 'owner') out.push({ id: 'agreement', href: url('/agreement/'), label: 'Agreement' });
     out.push({ id: 'tv', href: url(`/board/${encodeURIComponent(x.shop)}/`), label: 'Shop TV' });
     return out;
@@ -90,7 +91,7 @@ export function homeOf(x: Access): Link {
   if (x.kind === 'guest') return { id: 'signin', href: url('/signin/'), label: 'Sign in' };
   if (x.kind === 'customer') return { id: 'account', href: url('/account/'), label: 'My account' };
   if (x.kind === 'super') return { id: 'super', href: url('/super/'), label: 'Super admin' };
-  const n = navFor(x).filter((l) => l.id !== 'tv' && l.id !== 'agreement');
+  const n = navFor(x).filter((l) => l.id !== 'tv' && l.id !== 'agreement' && l.id !== 'settings' && l.id !== 'team');
   return n[0] ?? { id: 'account', href: url('/account/'), label: 'My account' };
 }
 

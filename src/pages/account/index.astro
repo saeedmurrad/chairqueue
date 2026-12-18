@@ -411,5 +411,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     .ac .u-phone:has(> :is([data-next], [data-staff]):not([hidden])) > :is([data-next], [data-staff], [data-loyal]) { grid-column: 1; grid-row: span 2; }
     .ac .u-phone:has(> :is([data-next], [data-staff]):not([hidden])) > :is([data-details], [data-tools]) { grid-column: 2; width: auto; justify-self: stretch; }
     .ac__shops li { padding: 1rem 1.1rem; }
+    .ac .u-phone { grid-auto-flow: row dense; }
   }
+  /* Once everything is done, the welcome is a calm header, not a to-do list. */
+  .ac__hello:not(.is-todo) { border: 1px solid var(--line); background: #fff; }
+  .ac__hello:not(.is-todo) .ac__steps { display: none; }
+  .ac__hello:not(.is-todo) .ac__tick { width: 2.5rem; height: 2.5rem; }
+  .ac__h1 { font: 700 clamp(1.4rem, 2.6vw, 1.75rem)/1.2 var(--display) !important; letter-spacing: -.02em; }
 </style>
