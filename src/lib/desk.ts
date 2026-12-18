@@ -28,7 +28,7 @@ export function createDesk(shops: string[], onChange: () => void) {
   const stamp = () => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(new Date());
   const say = (s: string) => { status = s; onChange(); };
   const explain = (e: unknown) => e instanceof QueueError ? SAY[e.code] ?? 'That could not be done.'
-    : cloud.denied(e) ? 'This account is not allowed to do that. Sign in with the account that set the site up.'
+    : cloud.denied(e) ? 'Your login is not allowed to do that. Ask your shop owner to add it to your access under Team.'
     : 'Could not save. Check the internet connection and try again.';
 
   // The promise to customers: a first name is kept only until the cut is done.
@@ -80,7 +80,7 @@ export function createDesk(shops: string[], onChange: () => void) {
     role = null;
     mine = null;
     setDemoDevice(!e); // used without signing in, this device runs the demo queue
-    status = e ? 'Signed in. Every change goes live straight away.' : 'Sign in to run the queue.';
+    status = e ? '' : 'Sign in to run the queue.';
     listen();
     onChange();
     if (e) checkRole(true);

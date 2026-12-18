@@ -52,6 +52,8 @@ const qr = await QRCode.toString(joinUrl, { type: 'svg', margin: 1, errorCorrect
   const fill = (el: HTMLElement, html: string) => { if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; } };
   const SOUND_KEY = 'hb-tv-sound';
   const ROWS = 7;
+  let fitRows = ROWS; // how many rows this screen has room for, found by measuring
+  addEventListener('resize', () => { fitRows = ROWS; draw(); });
 
   let cloudBoard: Board | null = null;
   let live = false;
@@ -128,10 +130,16 @@ const qr = await QRCode.toString(joinUrl, { type: 'svg', margin: 1, errorCorrect
     root.dataset.chairs = String(Math.min(6, Math.max(1, v.chairs.length)));
 
     $('[data-count]').textContent = v.waiting ? `${v.waiting} waiting` : '';
-    fill($('[data-line]'), v.turns.slice(0, ROWS).map((x, i) =>
+    // As many rows as the screen really has room for: a small TV shows fewer, then "and N more".
+    const lineEl = $('[data-line]');
+    const paintLine = (rows: number) => fill(lineEl, v.turns.slice(0, rows).map((x, i) =>
       `<li class="${x.s}"><i>${i + 1}</i><b>${x.n}</b><em>${x.s === 'here' ? 'In the shop' : 'On the way'}</em><span>${minsText(x.mins) || '—'}</span></li>`).join('')
-      + (v.line.length > ROWS ? `<li class="more">and ${v.line.length - ROWS} more waiting</li>` : '')
+      + (v.line.length > rows ? `<li class="more">and ${v.line.length - rows} more waiting</li>` : '')
       || `<li class="empty"><b>Nobody waiting</b><span>${stopped ? 'The queue is closed for now.' : v.level === 0 ? 'The queue is not running right now.' : v.freeChairs ? 'Walk straight in.' : 'You would be next.'}</span></li>`);
+    let rows = fitRows;
+    paintLine(rows);
+    while (rows > 1 && lineEl.scrollHeight > lineEl.clientHeight + 1) paintLine(--rows);
+    fitRows = rows;
 
     const note = $('[data-note]');
     note.textContent = v.note;
@@ -203,8 +211,8 @@ const qr = await QRCode.toString(joinUrl, { type: 'svg', margin: 1, errorCorrect
   .tv__chairs li.none { grid-column: 1 / -1; }
   .tv__chairs li.none b { font-size: 2.4em; line-height: 1.2; color: var(--dim); letter-spacing: -.02em; }
   @keyframes tv-pulse { from { transform: scale(1); } to { transform: scale(1.025); } }
-  .tv__line { display: grid; grid-auto-rows: minmax(0, 1fr); gap: .55em; min-height: 0; align-content: start; }
-  .tv__line li { display: grid; grid-template-columns: 1.6em minmax(3.4em, auto) minmax(0, 1fr) auto; align-items: center; gap: 1em; padding: .5em 1.1em; border-radius: 1em; background: var(--card); min-height: 0; max-height: 5.2em; animation: tv-in .5s cubic-bezier(.2,.8,.2,1) both; }
+  .tv__line { display: grid; grid-auto-rows: auto; gap: .55em; min-height: 0; align-content: start; overflow: hidden; }
+  .tv__line li { display: grid; grid-template-columns: 1.6em minmax(3.4em, auto) minmax(0, 1fr) auto; align-items: center; gap: 1em; padding: .5em 1.1em; border-radius: 1em; background: var(--card); animation: tv-in .5s cubic-bezier(.2,.8,.2,1) both; }
   .tv__line i { font-style: normal; font-size: 1.2em; font-weight: 700; color: var(--dim); }
   .tv__line b { font-family: var(--display); font-weight: 800; font-size: 3.3em; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
   .tv__line em { font-style: normal; justify-self: start; font-size: 1.15em; font-weight: 700; padding: .28em .8em; border-radius: 999px; background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); white-space: nowrap; }

@@ -1,0 +1,221 @@
+---
+// The one header on every ChairQueue page (except the shop TV and the door poster):
+//   the ChairQueue logo (home), the navigation for whoever is signed in, and on the right either
+//   a "Sign in" button or the account button: initials, name and role, with a menu holding
+//   the person's email, their screens, the staff guide (staff only) and "Sign out".
+// It also guards a page: a page that needs a role (`need`) shows a clear "this page is for …"
+// card to a signed-in person without that role, with a button to their own home, never a
+// blank screen. Signed out, the page's own sign-in shows (and the header's Sign in button).
+import { staffGroups } from '../data/guides';
+interface Props { current?: string; need?: string }
+const { current = '', need = '' } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const guides = staffGroups(base);
+const guest = [
+  { id: 'home', href: `${base}/`, label: 'Find a barber' },
+  { id: 'how', href: `${base}/how-it-works/`, label: 'How it works' },
+  { id: 'help', href: `${base}/help/`, label: 'Help' },
+];
+---
+<header class="cq-hd" data-hd data-current={current} data-need={need}>
+  <div class="cq-hd__in">
+    <a class="cq-hd__brand" href={`${base}/`} data-hd-home aria-label="ChairQueue home">
+      <img src={`${base}/brand/chairqueue-icon.svg`} alt="" width="32" height="32" />
+      <span>ChairQueue</span>
+    </a>
+    <nav class="cq-hd__nav" aria-label="Main" data-hd-nav>
+      {guest.map((l) => <a href={l.href} aria-current={l.id === current ? 'page' : undefined}>{l.label}</a>)}
+    </nav>
+    <div class="cq-hd__end">
+      <a class="cq-hd__signin" href={`${base}/signin/`} data-hd-signin>Sign in</a>
+      <button type="button" class="cq-hd__me" data-hd-me aria-haspopup="true" aria-expanded="false" aria-controls="cq-hd-menu" hidden>
+        <span class="cq-hd__av" data-hd-av aria-hidden="true"></span>
+        <span class="cq-hd__meTxt"><b data-hd-name></b><small data-hd-role></small></span>
+        <svg class="cq-hd__chev" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5" /></svg>
+      </button>
+      <button type="button" class="cq-hd__burger" data-hd-burger aria-haspopup="true" aria-expanded="false" aria-controls="cq-hd-menu" aria-label="Open the menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+      </button>
+    </div>
+  </div>
+  <div class="cq-hd__menu" id="cq-hd-menu" data-hd-menu hidden>
+    <div class="cq-hd__who" data-hd-who hidden>
+      <span class="cq-hd__av cq-hd__av--lg" data-hd-av aria-hidden="true"></span>
+      <span><b data-hd-name></b><small data-hd-email></small><span class="cq-role" data-hd-badge></span></span>
+    </div>
+    <nav class="cq-hd__mnav" aria-label="Screens" data-hd-mnav>
+      {guest.map((l) => <a href={l.href} aria-current={l.id === current ? 'page' : undefined}>{l.label}</a>)}
+    </nav>
+    <div class="cq-hd__foot" data-hd-foot>
+      <a class="cq-btn cq-btn--primary cq-btn--block" href={`${base}/signin/`} data-hd-signin2>Sign in</a>
+    </div>
+  </div>
+</header>
+
+<!-- The staff guide: kept in a template and only put on the page for signed-in staff. -->
+<dialog class="u-sheet u-sguide" data-staff-guide aria-labelledby="sg-h"></dialog>
+<template data-staff-guide-tpl>
+  <div class="u-sguide__in">
+    <div class="u-sguide__top"><h2 id="sg-h">Staff guide</h2><button type="button" class="u-btn u-btn--sm" data-sg-close>Close</button></div>
+    <nav class="u-sguide__tabs" aria-label="Guide sections">
+      {guides.map((g) => <button type="button" data-sg-tab={g.id} data-sg-who={g.id === 'super' ? 'super' : g.id === 'owners' ? 'owner' : 'team'}>{g.title}</button>)}
+    </nav>
+    {guides.map((g) => (
+      <section class="u-sguide__sec" data-sg-sec={g.id} hidden>
+        <p class="u-hint">{g.lead}</p>
+        {g.film && <a class="u-btn u-btn--sm" href={g.film[0]}><span aria-hidden="true">▶</span> {g.film[1]}</a>}
+        <div class="u-sguide__items">{g.items.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}</div>
+      </section>
+    ))}
+  </div>
+</template>
+
+<script>
+  import { accessOf, allowed, can, GUEST, homeOf, isStaff, navFor, NEED_TEXT, remember, remembered, roleLine, ROLE_LABEL, url, type Access, type Need } from '../lib/access';
+  import { CONNECTED } from '../lib/store';
+  import { esc } from '../lib/store';
+
+  const hd = document.querySelector<HTMLElement>('[data-hd]')!;
+  const current = hd.dataset.current ?? '';
+  const need = (hd.dataset.need ?? '') as Need | '';
+  const menu = hd.querySelector<HTMLElement>('[data-hd-menu]')!;
+  const me = hd.querySelector<HTMLButtonElement>('[data-hd-me]')!;
+  const burger = hd.querySelector<HTMLButtonElement>('[data-hd-burger]')!;
+  const signin = hd.querySelector<HTMLAnchorElement>('[data-hd-signin]')!;
+  const here = () => location.pathname + location.search + location.hash;
+  const signinHref = () => `${url('/signin/')}${url('/signin/').includes('?') ? '&' : '?'}next=${encodeURIComponent(here())}`;
+  signin.href = signinHref();
+
+  const initials = (x: Access) => (x.name || x.email || '?').split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || '?';
+  const links = (list: { id: string; href: string; label: string }[]) => list.map((l) => `<a href="${esc(l.href)}"${l.id === current ? ' aria-current="page"' : ''}>${esc(l.label)}</a>`).join('');
+
+  let shown: Access | null = null;
+  const paint = (x: Access) => {
+    shown = x;
+    document.documentElement.dataset.cqWho = x.kind;
+    const out = x.kind === 'guest';
+    hd.querySelector('[data-hd-nav]')!.innerHTML = links(navFor(x));
+    signin.hidden = !out;
+    me.hidden = out;
+    burger.hidden = !out;
+    const who = hd.querySelector<HTMLElement>('[data-hd-who]')!;
+    who.hidden = out;
+    hd.querySelectorAll('[data-hd-av]').forEach((el) => { el.textContent = initials(x); });
+    hd.querySelectorAll('[data-hd-name]').forEach((el) => { el.textContent = x.name; });
+    hd.querySelector('[data-hd-role]')!.textContent = ROLE_LABEL[x.kind];
+    hd.querySelector('[data-hd-email]')!.textContent = x.email;
+    const badge = hd.querySelector<HTMLElement>('[data-hd-badge]')!;
+    badge.textContent = roleLine(x);
+    badge.dataset.role = x.kind;
+    me.dataset.role = x.kind;
+    me.setAttribute('aria-label', out ? '' : `Account: ${x.name}, ${ROLE_LABEL[x.kind]}. Open the menu`);
+    const extra = x.kind === 'customer'
+      ? [{ id: 'account', href: url('/account/'), label: 'My account' }, { id: 'help', href: url('/help/'), label: 'Help' }]
+      : isStaff(x) ? [{ id: 'account', href: url('/account/'), label: 'My account and password' }] : [];
+    hd.querySelector('[data-hd-mnav]')!.innerHTML = links([...navFor(x), ...extra.filter((e) => !navFor(x).some((n) => n.id === e.id))]);
+    hd.querySelector('[data-hd-foot]')!.innerHTML = out
+      ? `<a class="cq-btn cq-btn--primary cq-btn--block" href="${esc(signinHref())}">Sign in</a>`
+      : `${isStaff(x) ? '<button type="button" class="cq-btn cq-btn--block" data-open-staff-guide>Staff guide</button>' : ''}<button type="button" class="cq-btn cq-btn--block" data-hd-out>Sign out</button>`;
+    guard(x);
+  };
+
+  // ---------- the page guard ----------
+  const guard = (x: Access) => {
+    const main = document.querySelector<HTMLElement>('main');
+    document.querySelector('[data-cq-guard]')?.remove();
+    document.body.classList.remove('cq-guarded');
+    if (!need || !main || x.kind === 'guest' || allowed(x, need)) return;
+    const home = homeOf(x);
+    const box = document.createElement('section');
+    box.className = 'cq-guard';
+    box.dataset.cqGuard = '';
+    box.setAttribute('role', 'alert');
+    box.innerHTML = `<div class="cq-guard__card">
+      <p class="cq-guard__icon" aria-hidden="true">🔒</p>
+      <h1>This page is for ${esc(NEED_TEXT[need] ?? 'other staff')}</h1>
+      <p>You are signed in as <b>${esc(x.name)}</b> (${esc(roleLine(x))}). Your login does not include this page.</p>
+      ${isStaff(x) && x.kind !== 'super' ? `<p class="u-hint">If you need it, ask your shop owner to add it to your login under Team.</p>` : ''}
+      <div class="cq-guard__acts"><a class="cq-btn cq-btn--primary" href="${esc(home.href)}">Go to ${esc(home.label)}</a><button type="button" class="cq-btn" data-hd-out>Sign in as someone else</button></div>
+    </div>`;
+    main.prepend(box);
+    document.body.classList.add('cq-guarded');
+  };
+
+  // ---------- the menu ----------
+  const setOpen = (open: boolean) => {
+    menu.hidden = !open;
+    me.setAttribute('aria-expanded', String(open));
+    burger.setAttribute('aria-expanded', String(open));
+    if (open) menu.querySelector<HTMLElement>('a, button')?.focus({ preventScroll: true });
+  };
+  me.addEventListener('click', () => setOpen(menu.hidden === true));
+  burger.addEventListener('click', () => setOpen(menu.hidden === true));
+  document.addEventListener('click', (e) => { if (!menu.hidden && !hd.contains(e.target as Node)) setOpen(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); (me.hidden ? burger : me).focus(); } });
+  menu.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('a')) setOpen(false); });
+
+  // ---------- signing out (from the menu or a guard) ----------
+  document.addEventListener('click', async (e) => {
+    const t = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-hd-out]');
+    if (!t) return;
+    t.disabled = true;
+    remember(GUEST);
+    try { const cloud = await import('../lib/cloud'); await cloud.accountSignOut(); } catch { /* already signed out */ }
+    location.href = `${url('/signin/')}${url('/signin/').includes('?') ? '&' : '?'}out=1`;
+  });
+
+  // ---------- the staff guide ----------
+  const dlg = document.querySelector<HTMLDialogElement>('[data-staff-guide]');
+  const tpl = document.querySelector<HTMLTemplateElement>('[data-staff-guide-tpl]');
+  const showSec = (id: string) => {
+    dlg?.querySelectorAll<HTMLElement>('[data-sg-sec]').forEach((x) => { x.hidden = x.dataset.sgSec !== id; });
+    dlg?.querySelectorAll<HTMLElement>('[data-sg-tab]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.sgTab === id)));
+  };
+  const openGuide = (id?: string) => {
+    if (!dlg || !tpl || !shown || !isStaff(shown)) return;
+    if (!dlg.firstChild) {
+      dlg.append(tpl.content.cloneNode(true));
+      dlg.addEventListener('click', (e) => {
+        const t = e.target as HTMLElement;
+        if (t === dlg || t.closest('[data-sg-close]')) dlg.close();
+        const tab = t.closest<HTMLElement>('[data-sg-tab]');
+        if (tab) showSec(tab.dataset.sgTab!);
+      });
+    }
+    const x = shown;
+    const sees = (who: string) => who === 'team' || (who === 'owner' && (can(x, 'team') || can(x, 'reports'))) || (who === 'super' && x.kind === 'super');
+    dlg.querySelectorAll<HTMLElement>('[data-sg-tab]').forEach((t) => { t.hidden = !sees(t.dataset.sgWho!); });
+    const first = x.kind === 'super' ? 'super' : x.kind === 'owner' || x.kind === 'coadmin' ? 'owners' : can(x, 'queue') ? 'desk' : 'barbers';
+    showSec(id && dlg.querySelector(`[data-sg-tab="${id}"]:not([hidden])`) ? id : first);
+    setOpen(false);
+    dlg.showModal();
+  };
+  document.addEventListener('click', (e) => {
+    const t = (e.target as HTMLElement).closest<HTMLElement>('[data-open-staff-guide]');
+    if (t) { e.preventDefault(); openGuide(t.dataset.openStaffGuide || undefined); }
+  });
+
+  // ---------- who is signed in ----------
+  // Shown at once from this device's note, then checked with the sign-in service. Pages that
+  // never load the sign-in code (signed out, no note) do not load it just for the header.
+  const hint = remembered();
+  paint(hint ?? GUEST);
+  const pageUsesCloud = Boolean(document.querySelector('[data-desk],[data-barber-app],[data-super],[data-account],[data-agree],[data-queue-page],.rp,.adm,[data-signin-page],[data-try]'));
+  if (CONNECTED && (hint || need || pageUsesCloud)) {
+    import('../lib/cloud').then((cloud) => {
+      let turn = 0;
+      cloud.onAccount(async (a) => {
+        const mine = ++turn;
+        if (!a) { remember(GUEST); paint(GUEST); return; }
+        const who = await cloud.whoAmI().catch(() => null);
+        let name = '';
+        if (who?.role !== 'owner' && who?.role !== 'staff') name = (await cloud.loadProfile().catch(() => null))?.name ?? '';
+        if (mine !== turn) return;
+        const x = accessOf(a, who, name);
+        remember(x);
+        paint(x);
+        document.dispatchEvent(new CustomEvent('cq-access', { detail: x }));
+      });
+    }).catch(() => { /* offline: keep what the note said */ });
+  }
+</script>

@@ -10,12 +10,8 @@ const shop = shops[0];
 
 const groups = customerGroups(base);
 ---
-<Base title="Help · ChairQueue" description="How to join a barber’s queue from your phone, the loyalty card and haircut try-on, and what to do if something looks wrong." themeColor="#f5f4f0">
+<Base current="help" title="Help · ChairQueue" description="How to join a barber’s queue from your phone, the loyalty card and haircut try-on, and what to do if something looks wrong." themeColor="#f5f4f0">
   <main id="main" class="ui hp">
-    <header class="u-top">
-      <a class="u-brand" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" /><span><b>ChairQueue</b><small>Help for customers</small></span></a>
-      <div class="u-top__right"><a class="u-btn u-btn--sm" href={`${base}/account/`}>My account</a></div>
-    </header>
     <div class="hp__body">
       <h1>How can we help?</h1>
       <p class="hp__lead">Everything you need to use the queue. Tap a question to see the answer.</p>
@@ -42,7 +38,7 @@ const groups = customerGroups(base);
   .hp__body { width: min(100%, 52rem); margin: 0 auto; padding: 1.6rem var(--pad) 3rem; display: grid; gap: 1.4rem; }
   .hp h1 { font: 800 clamp(1.9rem, 5vw, 2.6rem)/1.05 var(--display); letter-spacing: -.035em; }
   .hp__lead { color: var(--muted); margin-top: -.6rem !important; }
-  .hp__jump { display: flex; flex-wrap: wrap; gap: .45rem; position: sticky; top: 0; z-index: 5; padding: .6rem 0; background: linear-gradient(var(--bg) 70%, transparent); }
+  .hp__jump { display: flex; flex-wrap: wrap; gap: .45rem; position: sticky; top: 64px; z-index: 5; padding: .6rem 0; background: linear-gradient(var(--bg) 70%, transparent); }
   .hp__jump a { padding: .5rem .9rem; border-radius: 999px; border: 1px solid var(--line2); background: var(--s1); color: var(--text); font-weight: 650; font-size: .9rem; text-decoration: none; }
   .hp__jump a:hover { border-color: var(--text); }
   .hp__group { display: grid; gap: .8rem; scroll-margin-top: 4rem; }

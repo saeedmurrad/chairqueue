@@ -11,7 +11,7 @@ interface Props { shop: Shop; }
 const { shop } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-<Base noindex title={`${shop.name}: try a haircut`} description="See a haircut on your own photo before you sit in the chair." themeColor="#f5f4f0">
+<Base noindex title={`${shop.name}: try a haircut · ChairQueue`} description="See a haircut on your own photo before you sit in the chair." themeColor="#f5f4f0">
   <main id="main" class="ui tr" data-accent={shop.id} data-try={shop.id} data-base={base}>
     <div class="u-phone">
       <header class="u-shopbar">

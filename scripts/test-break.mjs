@@ -6,6 +6,7 @@
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { launch, open, ok, report, txt, tap, setValue, submit, waitText, signIn, sleep, newAccount, readBoard, editBoard, countSales, res, PHONE, LAPTOP, TV } from './harness.mjs';
+import { renameBarber, saveSettings } from './harness.mjs';
 
 const OUT = path.resolve(process.argv[2] ?? '.check');
 await mkdir(OUT, { recursive: true });
@@ -47,7 +48,7 @@ await newAccount('stranger@test.local');
 try {
   const A = await open(await browser.createBrowserContext(), '/admin/live/?emulator', LAPTOP, 'desk');
   await signIn(A, '#qd-signin');
-  await waitText(A, '#qd-account', /Signed in as/);
+  await waitText(A, '[data-hd-email]', /@/);
   await waitText(A, '[data-banner]', /not open yet/);
   await tap(A, '[data-open]');
   await waitText(A, '#qd-status', /Live for everyone/);
@@ -105,8 +106,11 @@ try {
 
   // ---------- hostile text typed into every free-text box ----------
   await addWalkIn(A, EVIL);
-  await setValue(A, '[data-barber="b3"] input[data-f="name"]', '<img src=x>Bad');
-  await setValue(A, '#qd-note', EVIL);
+  await tap(A, '[data-view-link="team"]');
+  await renameBarber(A, 'b3', '<img src=x>Bad');
+  await tap(A, '[data-view-link="settings"]');
+  await saveSettings(A, { note: EVIL });
+  await tap(A, '[data-view-link="queue"]');
   await sleep(2000);
   const T = await open(await browser.createBrowserContext(), '/board/hampton-vale/?emulator', TV, 'tv');
   await waitText(T, '[data-conn]', /^Live$/);

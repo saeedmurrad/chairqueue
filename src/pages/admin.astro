@@ -2,19 +2,11 @@
 // Prices and shop updates: the owner edits the price list, special hours and the shop notice here.
 import '../styles/ui.css';
 import Base from '../layouts/Base.astro';
-import StaffMenu from '../components/StaffMenu.astro';
 import { designs } from '../data/site';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-<Base noindex title="ChairQueue: prices and shop updates" description="Edit prices, special hours and notices." themeColor="#f5f4f0">
+<Base noindex current="prices" need="super" title="Prices and shop updates · ChairQueue" description="Edit prices, special hours and notices." themeColor="#f5f4f0">
   <main id="main" class="ui adm">
-    <header class="u-top">
-      <a class="u-brand" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" /><span><b>ChairQueue</b><small>Prices and shop updates</small></span></a>
-      <div class="u-top__right">
-        <nav class="u-nav u-nav--always" aria-label="Sections"><a href={`${base}/admin/live/`}>Queue desk</a><a href={`${base}/admin/reports/`}>Reports</a><a href={`${base}/admin/`} aria-current="page">Prices</a></nav>
-        <StaffMenu current="prices" />
-      </div>
-    </header>
     <div class="adm__body">
     <h1>Prices and shop updates</h1>
     <div class="adm__pub" hidden>
@@ -296,7 +288,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     else if (!user) account.innerHTML = `<div class="u-gate"><h2>Sign in to change prices</h2><p class="u-hint">For the owner only.</p>${signInHtml({ formId: 'signin' })}${note}</div>`;
     else if (allowed === null) account.innerHTML = '<p>Checking this login…</p>';
     else if (!allowed) account.innerHTML = `<p><strong>Only the owner can change prices.</strong> You are signed in as ${esc(user.email)}. <button type="button" data-acct="out" class="link">Sign out</button></p>`;
-    else account.innerHTML = `<p>Signed in as <strong>${esc(user.email)}</strong>. <button type="button" data-acct="out" class="link">Sign out</button></p>${note}`;
+    else account.innerHTML = note; // the site header shows who is signed in, with Sign out
     // Nothing of the editor is shown, and nothing can be changed, until the owner is signed in.
     const open = Boolean(user) && allowed === true;
     document.querySelector('.adm')!.classList.toggle('is-out', !open);

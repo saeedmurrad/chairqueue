@@ -5,6 +5,7 @@
 import puppeteer from 'puppeteer-core';
 import { readFile, stat, mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { renameBarber } from './harness.mjs';
 
 const DIST = path.resolve('dist'), ORIGIN = 'http://dist.test', BASE = (process.env.BASE_PATH ?? '').replace(/\/$/, '');
 const OUT = path.resolve(process.argv[2] ?? '.check');
@@ -94,11 +95,13 @@ try {
   // ---------- the queue desk: sign in, open the day, name a barber, add walk-ins ----------
   const A = await open(await browser.createBrowserContext(), '/admin/live/?emulator', LAPTOP, 'desk');
   await signIn(A, '#qd-signin');
-  ok(await waitText(A, '#qd-account', /Signed in as owner@test\.local/), 'desk: the shop signs in');
+  ok(await waitText(A, '[data-hd-email]', /owner@test\.local/), 'desk: the shop signs in');
   ok(await waitText(A, '[data-banner]', /not open yet/), 'desk: says today’s queue is not open yet', await txt(A, '[data-banner]'));
   await tap(A, '[data-open]');
   ok(await waitText(A, '#qd-status', /Live for everyone/), 'desk: opens today’s queue', await txt(A, '#qd-status'));
-  await setValue(A, '[data-barber="b2"] input[data-f="name"]', 'Ali');
+  await tap(A, '[data-view-link="team"]');
+  await renameBarber(A, 'b2', 'Ali');
+  await tap(A, '[data-view-link="queue"]');
   ok(await waitText(A, '[data-chairs]', /Ali Chair 2/), 'desk: a barber profile gets a name', (await txt(A, '[data-chairs]')).slice(0, 80));
   for (const name of ['Tom', '', '', '']) { await setValue(A, '[data-add] input', name); await submit(A, '[data-add]'); await sleep(500); }
   ok(await waitText(A, '[data-queue]', /1.*Tom.*2.*Walk-in.*3.*4/), 'desk: four walk-ins get numbers 1 to 4', (await txt(A, '[data-queue]')).slice(0, 120));
@@ -246,7 +249,7 @@ try {
   await setValue(A, '[data-login-for]', 'barber/hampton-vale/b3');
   await submit(A, '[data-new-login]');
   ok(await waitText(A, '[data-login-list]', /Omar omar@test\.local · barber at Hampton Barbers, chair 3/), 'desk: the owner creates a login for the barber on chair 3', await txt(A, '[data-login-list]'));
-  ok(/Signed in as owner@test\.local/.test(await txt(A, '#qd-account')), 'desk: the owner is still signed in afterwards', await txt(A, '#qd-account'));
+  ok(/owner@test\.local/.test(await txt(A, '[data-hd-email]')), 'desk: the owner is still signed in afterwards', await txt(A, '#qd-account'));
   await tap(A, '[data-view-link="barbers"]');
   await shot(A, 'p2-desk-logins');
   await tap(A, '[data-view-link="queue"]');

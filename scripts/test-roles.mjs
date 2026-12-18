@@ -16,7 +16,8 @@ const enc = (v) => typeof v === 'number' ? { integerValue: String(v) } : { strin
 const put = (p, data) => fetch(`${DOCS}/${p}`, { method: 'PATCH', headers: ADMIN, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, enc(v)])) }) });
 const read = async (p) => { const d = await (await fetch(`${DOCS}/${p}`, { headers: ADMIN })).json(); return d.fields ?? null; };
 const shot = (pg, name) => pg.screenshot({ path: `${OUT}/${name}.png`, fullPage: true });
-const bar = (pg) => txt(pg, '[data-role-bar]');
+// The site header names who is signed in and their role, on every page.
+const bar = (pg) => txt(pg, '[data-hd-me]');
 const now = Date.now();
 
 // ---------- the people ----------
@@ -32,7 +33,7 @@ try {
   // ---------- super admin (laptop, then phone) ----------
   const S = await open(await browser.createBrowserContext(), '/super/?emulator', LAPTOP, 'super');
   await signIn(S, '#su-signin', 'super@test.local');
-  ok(await waitText(S, '[data-role-bar]', /Super admin Every shop on ChairQueue/), 'super admin: the role bar says Super admin', await bar(S));
+  ok(await waitText(S, '[data-hd-me]', /Super admin/), 'super admin: the header says Super admin', await bar(S));
   ok(await waitText(S, '[data-shop="hampton-vale"] [data-feats]', /Loyalty card On: 6 paid haircuts, then 1 free/), 'super admin: the loyalty card shows as on, at a glance', await txt(S, '[data-shop="hampton-vale"] [data-feats]'));
   ok(/First-visit discount 10% off/.test(await txt(S, '[data-shop="hampton-vale"] [data-feats]')) && /Haircut try-on Off/.test(await txt(S, '[data-shop="hampton-vale"] [data-feats]')), 'super admin: the discount is on and try-on is off');
   await shot(S, '1-super-admin-laptop');
@@ -46,7 +47,7 @@ try {
   // ---------- shop owner (laptop) ----------
   const O = await open(await browser.createBrowserContext(), '/admin/live/?emulator', LAPTOP, 'shop-owner');
   await signIn(O, '#qd-signin', 'owner@shop.test');
-  ok(await waitText(O, '[data-role-bar]', /Shop owner Ali · Hampton Barbers/), 'shop owner: the role bar says Shop owner and the shop', await bar(O));
+  ok(await waitText(O, '[data-hd-me]', /Ali\s*Shop owner/), 'shop owner: the header says Ali, Shop owner', await bar(O));
   ok(await waitText(O, '[data-banner]', /not open yet/), 'shop owner: is told today’s queue is not open');
   await tap(O, '[data-open]');
   ok(await waitText(O, '#qd-status', /Live/), 'shop owner: opens today’s queue', await txt(O, '#qd-status'));
@@ -54,7 +55,7 @@ try {
   await tap(O, '[data-view-link="settings"]');
   ok(await waitText(O, '[data-desk-feats]', /Loyalty card On: 6 paid haircuts, then the next one is free/), 'shop owner: Settings shows the loyalty card is on and how it works', await txt(O, '[data-desk-feats]'));
   await shot(O, '2-shop-owner-settings-laptop');
-  await tap(O, '[data-view-link="barbers"]');
+  await tap(O, '[data-view-link="team"]');
   ok(await O.waitForSelector('[data-logins]:not([hidden])', { timeout: 10000 }).then(() => true, () => false), 'shop owner: can manage staff logins');
   await shot(O, '2-shop-owner-barbers-laptop');
   await tap(O, '[data-view-link="queue"]');
@@ -65,7 +66,7 @@ try {
   // ---------- front desk (laptop) ----------
   const D = await open(await browser.createBrowserContext(), '/admin/live/?emulator', LAPTOP, 'desk');
   await signIn(D, '#qd-signin', 'desk@shop.test');
-  ok(await waitText(D, '[data-role-bar]', /Front desk Desk · Hampton Barbers/), 'front desk: the role bar says Front desk', await bar(D));
+  ok(await waitText(D, '[data-hd-me]', /Desk\s*Front desk/), 'front desk: the header says Front desk', await bar(D));
   ok(await D.$eval('[data-reports-link]', (a) => a.hidden), 'front desk: does not see Reports');
   await setValue(D, '[data-add] input', 'Walk-in Will');
   await submit(D, '[data-add]');
@@ -80,12 +81,13 @@ try {
   // ---------- barber (phone) ----------
   const B = await open(await browser.createBrowserContext(), '/barber/?shop=hampton-vale&emulator', PHONE, 'barber');
   await signIn(B, '#bp-signin', 'barber@shop.test');
-  ok(await waitText(B, '[data-role-bar]', /Barber Jay · Hampton Barbers/), 'barber: the role bar says Barber', await bar(B));
+  ok(await waitText(B, '[data-hd-me]', /Jay\s*Barber/), 'barber: the header says Jay, Barber', await bar(B));
   await shot(B, '4-barber-phone');
   const BS = await open(await browser.createBrowserContext(), '/super/?emulator', PHONE, 'barber-super');
   await signIn(BS, '#su-signin', 'barber@shop.test');
   await sleep(4000);
-  ok(await BS.$eval('[data-body]', (b) => b.hidden).catch(() => true), 'barber: Super admin stays closed to a barber');
+  ok(await BS.$eval('[data-body]', (b) => b.hidden || !b.offsetParent).catch(() => true), 'barber: Super admin stays closed to a barber');
+  ok(await waitText(BS, '.cq-guard', /super admin/i), 'barber: Super admin shows a clear “not for your role” page', await txt(BS, 'main'));
 
   // ---------- customer (phone) ----------
   const C = await open(await browser.createBrowserContext(), '/queue/hampton-vale/?emulator', PHONE, 'customer');

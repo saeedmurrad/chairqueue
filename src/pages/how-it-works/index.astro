@@ -31,12 +31,8 @@ const faqs: [string, string][] = [
   ['What about people without a phone?', 'They ask at the desk and get a number there. Walk-ins and phone customers share one line, in number order.'],
 ];
 ---
-<Base title={`How the ${product.name} queue works`} description={`Join your barber’s queue from your phone or at the door, follow your place live, and walk in when it is nearly your turn. A short guide for customers.`} themeColor="#f5f4f0">
+<Base current="how" title={`How the ${product.name} queue works`} description={`Join your barber’s queue from your phone or at the door, follow your place live, and walk in when it is nearly your turn. A short guide for customers.`} themeColor="#f5f4f0">
   <main id="main" class="ui cg" data-clips={JSON.stringify(clips.map((c) => [c[2], c[3]]))}>
-    <header class="cg__top">
-      <a class="cg__logo" href={`${base}/`}><img src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" />{product.name}</a>
-      <a class="u-btn u-btn--sm" href={`${base}/#partners`}>Find a barber shop</a>
-    </header>
 
     <section class="cg__intro">
       <p class="u-label">For customers</p>
@@ -186,17 +182,17 @@ const faqs: [string, string][] = [
   .cg__logo { display: inline-flex; align-items: center; gap: .6rem; font: 800 1.35rem/1 var(--display); letter-spacing: -.03em; color: var(--text); text-decoration: none; }
   .cg__intro { display: grid; gap: .8rem; padding-block: clamp(1.4rem, 5vw, 3rem) clamp(1.4rem, 4vw, 2.2rem); }
   .cg__intro h1 { font: 800 clamp(2.3rem, 8vw, 4.4rem)/.98 var(--display); letter-spacing: -.045em; }
-  .cg__intro h1 span { background: linear-gradient(110deg, #7c3aed, #be185d 50%, #c2410c); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .1em; display: inline-block; }
+  .cg__intro h1 span { color: #2952cc; padding-bottom: .1em; display: inline-block; }
   .cg__lead { max-width: 40rem; font-size: clamp(1.02rem, 2.2vw, 1.2rem); color: var(--muted); }
 
   .cg__steps { list-style: none; padding: 0; display: grid; gap: 1rem; }
   .cg__step { display: grid; gap: .8rem; padding: clamp(1.1rem, 3vw, 1.7rem); }
-  .cg__n { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: linear-gradient(135deg, #7c3aed, #be185d); color: #fff; font: 800 1.1rem/1 var(--display); }
+  .cg__n { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: #0f172a; color: #fff; font: 800 1.1rem/1 var(--display); }
   .cg__head { display: flex; align-items: center; gap: .75rem; }
   .cg__step h2 { font: 800 clamp(1.35rem, 3.6vw, 1.8rem)/1.1 var(--display); letter-spacing: -.03em; }
   .cg__step h3 { font: 750 1.05rem/1.2 var(--display); margin-bottom: .4rem; }
   .cg__step ul { display: grid; gap: .5rem; padding-left: 1.15rem; list-style: disc; color: var(--muted); line-height: 1.5; }
-  .cg__step li::marker { color: #be185d; }
+  .cg__step li::marker { color: #2952cc; }
   .cg__step li b { color: var(--text); }
   .cg__ways { display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
 
@@ -211,8 +207,8 @@ const faqs: [string, string][] = [
   .cg__clips { list-style: none; padding: 0; display: grid; gap: .9rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); margin-top: .4rem; }
   .cg__clip { display: grid; gap: .6rem; height: 100%; padding: .55rem .55rem .85rem; border-radius: 18px; background: var(--s1); border: 2px solid transparent; color: var(--text); text-decoration: none; box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 16px 36px -24px rgb(0 0 0 / .3); transition: transform .2s, box-shadow .2s; }
   .cg__clip:hover { transform: translateY(-3px); box-shadow: 0 24px 46px -26px rgb(90 40 160 / .55); }
-  .cg__clip:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
-  .cg__clip.is-on { background: linear-gradient(var(--s1), var(--s1)) padding-box, linear-gradient(110deg, #7c3aed, #be185d 50%, #c2410c) border-box; }
+  .cg__clip:focus-visible { outline: 3px solid #2952cc; outline-offset: 2px; }
+  .cg__clip.is-on { background: linear-gradient(var(--s1), var(--s1)) padding-box, linear-gradient(#2952cc, #2952cc) border-box; }
   .cg__thumb { position: relative; display: block; border-radius: 12px; overflow: hidden; background: #0c0a12; }
   .cg__thumb img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
   .cg__dur { position: absolute; right: .45rem; bottom: .45rem; padding: .15rem .45rem; border-radius: 6px; background: rgb(0 0 0 / .72); color: #fff; font-size: .78rem; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -224,7 +220,7 @@ const faqs: [string, string][] = [
   .cg__faq h2 { margin-bottom: .3rem; }
   .cg__faq details { padding: 0; }
   .cg__faq summary { cursor: pointer; padding: 1rem 1.2rem; font: 700 1.02rem/1.3 var(--display); list-style-position: inside; }
-  .cg__faq summary:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; border-radius: inherit; }
+  .cg__faq summary:focus-visible { outline: 3px solid #2952cc; outline-offset: 2px; border-radius: inherit; }
   .cg__faq details p { padding: 0 1.2rem 1.1rem; color: var(--muted); }
 
   .cg__go { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; margin-top: clamp(2.2rem, 6vw, 3.4rem); }

@@ -9,16 +9,12 @@
 // The text is frozen when sent, and each signature records the fingerprint of the text signed.
 import '../../styles/ui.css';
 import Base from '../../layouts/Base.astro';
-import StaffMenu from '../../components/StaffMenu.astro';
 import { shops } from '../../data/site';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-<Base noindex title="ChairQueue: partner agreement" description="Read and sign your ChairQueue partner agreement." themeColor="#f5f4f0">
+<Base noindex current="agreement" title="Partner agreement · ChairQueue" description="Read and sign your ChairQueue partner agreement." themeColor="#f5f4f0">
   <main id="main" class="ui ag" data-agree data-base={base} data-shops={JSON.stringify(shops.map((s) => s.id))}>
-    <header class="u-top">
-      <a class="u-brand" href={`${base}/`}><img class="cq-mark" src={`${base}/brand/chairqueue-icon.svg`} alt="" width="40" height="40" /><span><b>ChairQueue</b><small>Partner agreement</small></span></a>
-      <div class="u-top__right"><nav class="u-nav u-nav--always" aria-label="Sections" data-nav hidden></nav><StaffMenu current="agreement" /></div>
-    </header>
+    <nav class="u-nav u-nav--always ag__nav" aria-label="Sections" data-nav hidden></nav>
     <div class="u-desk__body ag__body">
       <h1 class="ag__h1">Partner agreement</h1>
       <p class="u-status" data-status role="status" aria-live="polite">Loading…</p>
@@ -273,7 +269,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     nav.innerHTML = role === 'owner' ? `<a href="${base}/super/">Super admin</a><a href="${base}/admin/live/">Queue desk</a>` : role === 'partner' ? `<a href="${base}/admin/live/">Queue desk</a><a href="${base}/admin/reports/">Reports</a>` : '';
     nav.hidden = role === 'signer';
     status.textContent = role === 'owner' ? 'Write, send and countersign partner agreements.' : 'Your partner agreement with SNA Tech.';
-    account.innerHTML = `<p>Signed in as <strong>${esc(a.email)}</strong>${role === 'owner' ? ', the owner' : ''}. <button type="button" class="u-link" data-out>Sign out</button></p>`;
+    account.innerHTML = ''; // the site header shows who is signed in, with Sign out
     newBox.hidden = role !== 'owner';
     await load();
     // Straight to the agreement waiting for this partner's signature.
@@ -339,7 +335,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .ag__sigs dd { margin: .1rem 0 0; }
   .ag__fp { font-size: .78rem; color: #6b6760; }
   .ag__fp code { font-size: .72rem; word-break: break-all; }
-  .ag__sign { display: grid; gap: .8rem; border: 2px solid transparent; background: linear-gradient(var(--s1), var(--s1)) padding-box, var(--grad) border-box; }
+  .ag__sign { display: grid; gap: .8rem; border: 1px solid var(--line); background: var(--s1); }
   .ag__sign h2 { font: 800 1.35rem/1.15 var(--display); }
   .ag__tick { display: flex; gap: .65rem; align-items: flex-start; font-weight: 650; line-height: 1.45; }
   .ag__tick input { width: 1.3rem; height: 1.3rem; margin-top: .1rem; flex: none; accent-color: var(--ok); }
