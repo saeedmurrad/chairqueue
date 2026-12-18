@@ -24,7 +24,7 @@ const icons = {
         <nav class="u-seg" aria-label="Which shop" data-shop-tabs>
           {shops.map((s, i) => <button type="button" data-tab={s.id} aria-pressed={i === 0 ? 'true' : 'false'}><span data-s={`${s.id}:name`}>{s.name}</span></button>)}
         </nav>
-        <span class="u-live" data-live><i></i><span>Signed out</span></span>
+        <span class="u-live" data-live style="color:var(--faint)"><i></i><span>Signed out</span></span>
         <time data-clock></time>
       </div>
     </div>
@@ -344,7 +344,7 @@ const icons = {
     const live = $('[data-live]');
     live.lastElementChild!.textContent = !signedIn ? 'Signed out' : offline ? 'Offline' : 'Live';
     root.classList.toggle('is-out', !signedIn);
-    live.style.color = !signedIn ? 'var(--wait)' : offline ? 'var(--alert)' : '';
+    live.style.color = !signedIn ? 'var(--faint)' : offline ? 'var(--alert)' : '';
     drawAccount();
     // Sections and links this login can use; the rest are not shown at all.
     document.querySelectorAll<HTMLElement>('[data-need-perm]').forEach((el) => { el.hidden = signedIn && desk.role() !== null && !can(el.dataset.needPerm as cloud.Perm); });
