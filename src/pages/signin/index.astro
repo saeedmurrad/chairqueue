@@ -7,7 +7,7 @@ import '../../styles/ui.css';
 import Base from '../../layouts/Base.astro';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-<Base noindex title="Sign in · ChairQueue" description="Sign in to ChairQueue: customers, barbers, shop staff and shop owners." themeColor="#ffffff" current="signin">
+<Base noindex title="Sign in · ChairQueue" description="Sign in to ChairQueue: customers, barbers, shop staff and shop owners." themeColor="#111214" current="signin">
   <main id="main" class="ui si-page" data-signin-page data-base={base}>
     <div class="si-page__wrap">
       <section class="u-panel si-page__card" aria-labelledby="si-h">
@@ -82,4 +82,24 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .si-page__as > span:last-child { display: grid; gap: .1rem; min-width: 0; }
   .si-page__as small { color: var(--faint); font-size: .85rem; overflow-wrap: anywhere; }
   .si-page__go { display: grid; gap: .5rem; margin-top: .9rem; }
+
+  /* Dec 2026 redesign: a split screen, dark panel with who signs in, the form on white. */
+  body:has(.si-page) { background: #fff; }
+  .si-page { padding: 0; }
+  .si-page__wrap { width: 100%; gap: 0; min-height: calc(100svh - 64px); }
+  @media (min-width: 860px) { .si-page__wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; align-items: stretch; } .si-page__who { order: -1; } }
+  .si-page__who { position: relative; padding: clamp(2rem, 6vw, 4.5rem) clamp(1.25rem, 5vw, 4rem); background: #111214; color: #fff; }
+  .si-page__who::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: repeating-linear-gradient(-45deg, #d7263d 0 16px, #fff 16px 32px, #1f4fa8 32px 48px, #fff 48px 64px); }
+  .si-page__who h2 { font: 800 clamp(1.8rem, 3.6vw, 2.6rem)/1.05 'Inter Variable', sans-serif; letter-spacing: -.03em; text-transform: none; color: #fff; margin-bottom: 1.8rem; }
+  .si-page__who dl { gap: 0; counter-reset: r; }
+  .si-page__who dl > div { padding: 1rem 0 1rem 3.2rem; border-top: 1px solid rgb(255 255 255 / .18); position: relative; counter-increment: r; }
+  .si-page__who dl > div::before { content: counter(r); position: absolute; left: 0; top: .85rem; font: 400 2.4rem/1 'Bebas Neue', sans-serif; color: #d7263d; }
+  .si-page__who dt { font-size: 1.15rem; font-weight: 800; color: #fff; }
+  .si-page__who dd { color: rgb(255 255 255 / .72); font-size: .95rem; }
+  .si-page__who .u-hint { color: rgb(255 255 255 / .6); }
+  .si-page__card { align-self: center; justify-self: center; width: min(100%, 30rem); margin: clamp(1.5rem, 6vw, 4rem) 1rem; padding: 0; border: 0; box-shadow: none; background: none; }
+  .si-page__card h1 { font: 800 clamp(1.9rem, 4vw, 2.6rem)/1.05 'Inter Variable', sans-serif; letter-spacing: -.035em; }
+  .si-page__card .u-btn--primary { background: #d7263d; border-color: #d7263d; border-radius: 4px; }
+  .si-page__card .u-btn--primary:hover { background: #b81d31; border-color: #b81d31; }
+  .si-page__card .u-btn, .si-page__card .u-input { border-radius: 4px; }
 </style>
