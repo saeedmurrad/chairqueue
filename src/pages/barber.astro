@@ -104,7 +104,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
     account.classList.toggle('u-acct--line', Boolean(email));
     if (!desk.connected) { account.innerHTML = '<p><strong>Not connected.</strong> Changes show on this device only.</p>'; return; }
     account.innerHTML = email
-      ? `<p style="text-align:center">Signed in as <strong>${esc(email)}</strong>. <button type="button" class="u-link" data-pw>Change password</button></p>${pwOpen ? '<form id="bp-pw" class="u-signin" style="margin-top:.7rem"><input class="u-input" type="text" name="pw" minlength="8" required autocomplete="off" placeholder="New password (8 or more characters)" aria-label="New password" /><button type="submit" class="u-btn u-btn--primary">Save password</button></form>' : ''}${note}`
+      ? `<p style="text-align:center"><button type="button" class="u-link" data-pw>Change my password</button></p>${pwOpen ? '<form id="bp-pw" class="u-signin" style="margin-top:.7rem"><input class="u-input" type="text" name="pw" minlength="8" required autocomplete="off" placeholder="New password (8 or more characters)" aria-label="New password" /><button type="submit" class="u-btn u-btn--primary">Save password</button></form>' : ''}${note}`
       : `<div class="u-gate"><h2>Sign in to your barber panel</h2><p class="u-hint">Use the login your shop owner made for you.</p>
           ${signInHtml({ formId: 'bp-signin' })}${note}</div>`;
   };

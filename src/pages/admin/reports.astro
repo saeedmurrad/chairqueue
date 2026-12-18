@@ -118,7 +118,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
         if (seq !== loadSeq) return;
         sales = got.flatMap((g) => g.sales);
         rules = Object.fromEntries(got.map((g) => [g.id, g.rules]));
-        statusEl.textContent = 'The shop’s real figures. Only the owner and the shop’s admin can see them.';
+        statusEl.textContent = 'The shop’s real figures. Only the shop owner, co-admins and people given “Takings” access can see them.';
       } catch {
         if (seq !== loadSeq) return;
         sales = [];
@@ -141,7 +141,7 @@ const services = menu.flatMap((c) => c.items.map((i) => ({ name: i.name, price: 
     if (!CONNECTED) html = '<p><strong>Not connected.</strong> Showing example figures.</p>';
     else if (!email) html = `<b class="rp__signin-title">Sign in as the owner to see the real takings</b>${signInHtml({ formId: 'rp-signin' })}${note}`;
     else if (owner === false) html = `<p><strong>These reports are for the super admin and shop owners only.</strong> You are signed in as ${esc(email)}, which can run the queue and record sales but cannot see the takings. On a new site, the first login to save a change on the queue desk becomes the owner. <button type="button" class="link" data-out>Sign out</button></p>${note}`;
-    else html = `<p>Signed in as <strong>${esc(email)}</strong>. <button type="button" class="link" data-out>Sign out</button></p>${note}`;
+    else html = note; // the site header shows who is signed in, with Sign out
     fill(account, html);
   };
 

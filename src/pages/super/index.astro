@@ -54,6 +54,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   import { shopInfo, rememberShop, knownShopIds, paintShops, type ShopInfo } from '../../lib/shops';
   import { PICTURE_USD } from '../../lib/tryon';
   import { mountGuide } from '../../lib/guide';
+  import { trackForm } from '../../lib/dirty';
   import type { Agreement, StaffInfo } from '../../lib/cloud';
   mountGuide();
 
@@ -71,6 +72,17 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   // Shops added since this copy of the site was built get a card made from the template.
   // Their own pages (customer page, shop TV) appear at the next site update.
   let onNewCard: (id: string) => void = () => {};
+  // Each shop's settings change nothing until "Publish changes"; Cancel puts back what is live.
+  const trackers = new Map<string, ReturnType<typeof trackForm>>();
+  let saveShop: (id: string, f: FormData) => Promise<string> = async () => 'Sign in first.';
+  const trackerOf = (id: string, form: HTMLFormElement) => {
+    let t = trackers.get(id);
+    if (!t) {
+      t = trackForm(form, { bar: $('[data-savebar]', form), save: (f) => saveShop(id, f), clean: 'Published: customers see these settings', unsaved: 'Unpublished changes: customers do not see them yet' });
+      trackers.set(id, t);
+    }
+    return t;
+  };
   const addCards = () => {
     for (const id of knownShopIds()) {
       if (card(id)) continue;
@@ -92,13 +104,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       const c = card(id);
       const i = shopInfo(id);
       const form = $<HTMLFormElement>('[data-details]', c);
-      if (!form.contains(document.activeElement)) {
-        const v = i as unknown as Record<string, string | number>;
-        form.querySelectorAll<HTMLInputElement>('input').forEach((el) => { el.value = String(v[el.name] ?? ''); });
-        $<HTMLSelectElement>('select[name=tryOn]', form).value = i.tryOn ? '1' : '0';
-        $<HTMLSelectElement>('select[name=queue]', form).value = i.queue ? '1' : '0';
-        $<HTMLSelectElement>('select[name=status]', form).value = i.status;
-      }
+      const v = i as unknown as Record<string, string | number>;
+      const vals: Record<string, string> = {};
+      form.querySelectorAll<HTMLInputElement>('input').forEach((el) => { vals[el.name] = String(v[el.name] ?? ''); });
+      vals.tryOn = i.tryOn ? '1' : '0';
+      vals.queue = i.queue ? '1' : '0';
+      vals.status = i.status;
+      trackerOf(id, form).load(vals); // kept as typed while there are unpublished changes
       const chip = $('[data-status-chip]', c);
       chip.hidden = i.status === 'live';
       say(chip, i.status === 'setup' ? 'Being set up' : i.status === 'paused' ? 'Paused' : '');
@@ -240,7 +252,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         return;
       }
       status.textContent = 'Live. Every shop updates by itself.';
-      account.innerHTML = `<p>Signed in as <strong>${esc(a.email)}</strong>, the super admin. <button type="button" class="u-link" data-out>Sign out</button></p>`;
+      account.innerHTML = ''; // the site header shows who is signed in, with Sign out
       account.classList.add('u-acct--line');
       root.classList.remove('is-out');
       body.hidden = false;
@@ -316,28 +328,22 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     });
 
     // ---------- saving a shop's features, offers and details ----------
-    root.addEventListener('submit', async (e) => {
-      const form = e.target as HTMLFormElement;
-      const id = form.dataset.details;
-      if (!id) return;
-      e.preventDefault();
-      const msg = $('[data-msg]', form);
-      const f = new FormData(form);
+    saveShop = async (id, f) => {
       const str = (k: string) => String(f.get(k) ?? '').trim();
       const num = (k: string) => Math.round(Number(f.get(k) ?? 0)) || 0;
       const st = str('status');
       const d = { name: str('name'), area: str('area'), place: str('place'), phone: str('phone'), hours: str('hours'), directionsUrl: str('directionsUrl'), website: str('website'), offer: num('offer'), tryOn: num('tryOn'), tryCap: num('tryCap'), loyalty: num('loyalty'), queue: num('queue') ? 1 : 0, status: (st === 'setup' || st === 'paused' ? st : 'live') as ShopInfo['status'] };
-      const tell = (t: string) => { msg.textContent = t; msg.hidden = !t; };
-      if (!d.name) return tell('The shop needs a name.');
-      if (d.directionsUrl && !/^https:\/\//.test(d.directionsUrl)) return tell('The map link must start with https://');
-      if (d.website && !/^https:\/\//.test(d.website)) return tell('The website must start with https://');
-      if (d.offer < 0 || d.offer > 50) return tell('The member discount must be between 0 and 50 percent.');
-      if (d.loyalty !== 0 && (d.loyalty < 2 || d.loyalty > 20)) return tell('The loyalty card needs between 2 and 20 haircuts, or 0 for none.');
-      if (d.tryCap < 0 || d.tryCap > 5000) return tell('The monthly limit must be between 0 and 5000 pictures.');
-      tell('Saving…');
-      try { await api.saveShopDetails(id, d); rememberShop(id, d); tell('Saved. The website, the customer page and the shop TV now show these details and features.'); }
-      catch (err) { tell(api.denied(err) ? 'Only the super admin can change a shop.' : 'Could not save. Check the connection and try again.'); }
-    });
+      if (!d.name) return 'The shop needs a name.';
+      if (d.directionsUrl && !/^https:\/\//.test(d.directionsUrl)) return 'The map link must start with https://';
+      if (d.website && !/^https:\/\//.test(d.website)) return 'The website must start with https://';
+      if (d.offer < 0 || d.offer > 50) return 'The member discount must be between 0 and 50 percent.';
+      if (d.loyalty !== 0 && (d.loyalty < 2 || d.loyalty > 20)) return 'The loyalty card needs between 2 and 20 haircuts, or 0 for none.';
+      if (d.tryCap < 0 || d.tryCap > 5000) return 'The monthly limit must be between 0 and 5000 pictures.';
+      const was = shopInfo(id);
+      if (d.status !== was.status && d.status !== 'live' && !confirm(d.status === 'paused' ? `Pause ${d.name}? Customers will not see it and cannot join its queue.` : `Put ${d.name} back to "being set up"? Customers cannot join its queue.`)) return 'Not published.';
+      try { await api.saveShopDetails(id, d); rememberShop(id, d); return ''; }
+      catch (err) { return api.denied(err) ? 'Only the super admin can change a shop.' : 'Could not publish. Check the connection and try again.'; }
+    };
     setInterval(paint, 30_000);
   });
 </script>
@@ -363,7 +369,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .u-sshop__acts { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .2rem; }
   .u-sshop__set { display: grid; gap: .6rem; border: 0; padding: 0; margin: 0 0 1rem; }
   .u-sshop__set legend { font-weight: 750; margin-bottom: .5rem; }
-  .u-sshop { display: grid; gap: .9rem; border: 2px solid transparent; background: linear-gradient(var(--s1), var(--s1)) padding-box, var(--grad) border-box; }
+  .u-sshop { display: grid; gap: .9rem; border: 1px solid var(--line); background: var(--s1); }
   .u-sshop__head h2 { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .u-sshop__head { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; }
   .u-sshop__head h2 { font: 800 1.45rem/1.1 var(--display); letter-spacing: -.03em; }

@@ -118,6 +118,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
   // ---- how busy each shop is, for "what would you like to do?" ----
   let boards: Record<string, Board> = {};
+  let myUid = ''; // the signed-in customer: a ticket taken on another phone is theirs too
   const paintShops = () => {
     const now = Date.now();
     for (const id of ids) {
@@ -129,7 +130,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       const v = boardView(got.board, now);
       // This visitor's own ticket here today, if they hold one: send them back to it.
       const mine = read<Mine>(TICKET_KEY);
-      const ticket = mine && mine.shop === id && got.board.t[mine.id] ? got.board.t[mine.id] : null;
+      const ticket = (mine && mine.shop === id && got.board.t[mine.id]) || (myUid && got.board.t[myUid]) || null;
       say(li.querySelector('[data-n="label"]'), ticket ? `You have a ticket here: number ${ticket.n}` : !started ? 'Online queue not started yet' : open ? v.label : 'Queue closed for now');
       say(li.querySelector('[data-n="headline"]'), open && !ticket ? v.headline : '');
       say(li.querySelector('[data-n="unit"]'), open && !ticket ? v.unit : '');
@@ -268,6 +269,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     });
 
     api.onAccount(async (a) => {
+      myUid = a ? api.currentUid() : '';
       out.hidden = Boolean(a);
       hello.hidden = staffEl.hidden = form.hidden = next.hidden = tools.hidden = loyalEl.hidden = true;
       justSaved = false;
@@ -367,7 +369,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .ac__links, .ac__shop-acts { display: flex; flex-wrap: wrap; gap: .5rem; }
   .ac__next { display: grid; gap: .8rem; }
   .ac__shops { display: grid; gap: .7rem; padding: 0; margin: 0; list-style: none; }
-  .ac__shops li { display: grid; gap: .7rem; padding: .9rem; border-radius: 18px; border: 2px solid transparent; background: linear-gradient(var(--s1), var(--s1)) padding-box, var(--grad) border-box; }
+  .ac__shops li { display: grid; gap: .7rem; padding: .9rem; border-radius: 18px; border: 1px solid var(--line); background: var(--s1); }
   .ac__shop-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; }
   .ac__shop-top b { display: block; font: 800 1.15rem/1.15 var(--display); letter-spacing: -.025em; }
   .ac__shop-top small { display: block; color: var(--muted); font-size: .85rem; margin-top: .15rem; }
@@ -377,7 +379,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   /* Loyalty card: a row of stamps, the free one last, then the customer's visits. */
   .ac__loyal { display: grid; gap: .8rem; }
   .ac__cards { display: grid; gap: .8rem; }
-  .ac__card { display: grid; gap: .6rem; padding: .95rem; border-radius: 18px; border: 2px solid transparent; background: linear-gradient(var(--s1), var(--s1)) padding-box, var(--grad) border-box; }
+  .ac__card { display: grid; gap: .6rem; padding: .95rem; border-radius: 18px; border: 1px solid var(--line); background: var(--s1); }
   .ac__card h3 { margin: 0; font: 800 1.15rem/1.15 var(--display); letter-spacing: -.025em; }
   .ac__card h4 { margin: .3rem 0 0; font-size: .9rem; }
   .ac__card p { margin: 0; }
@@ -408,8 +410,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     .ac__steps { grid-column: 3; }
     .ac .u-phone:has(> :is([data-next], [data-staff]):not([hidden])) > :is([data-next], [data-staff], [data-loyal]) { grid-column: 1; grid-row: span 2; }
     .ac .u-phone:has(> :is([data-next], [data-staff]):not([hidden])) > :is([data-details], [data-tools]) { grid-column: 2; width: auto; justify-self: stretch; }
-    .ac__shops li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 1.2rem; padding: 1rem 1.1rem; }
-    .ac__shop-top { justify-content: flex-start; gap: 1.2rem; }
-    .ac__shop-acts { flex-wrap: nowrap; }
+    .ac__shops li { padding: 1rem 1.1rem; }
   }
 </style>

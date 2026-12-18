@@ -92,7 +92,7 @@ const guest = [
   let shown: Access | null = null;
   const paint = (x: Access) => {
     shown = x;
-    document.documentElement.dataset.who = x.kind;
+    document.documentElement.dataset.cqWho = x.kind;
     const out = x.kind === 'guest';
     hd.querySelector('[data-hd-nav]')!.innerHTML = links(navFor(x));
     signin.hidden = !out;

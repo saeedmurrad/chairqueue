@@ -80,7 +80,7 @@ export function createDesk(shops: string[], onChange: () => void) {
     role = null;
     mine = null;
     setDemoDevice(!e); // used without signing in, this device runs the demo queue
-    status = e ? 'Signed in. Every change goes live straight away.' : 'Sign in to run the queue.';
+    status = e ? '' : 'Sign in to run the queue.';
     listen();
     onChange();
     if (e) checkRole(true);

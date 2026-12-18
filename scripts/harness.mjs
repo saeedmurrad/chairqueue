@@ -113,3 +113,18 @@ export async function countSales(shop = 'hampton-vale') {
   const d = await (await fetch(`${DOCS}/boards/${shop}/sales?pageSize=300`, { headers: ADMIN })).json();
   return (d.documents ?? []).length;
 }
+
+// The queue desk changes a barber's name in a dialog with Save (no live typing any more).
+export async function renameBarber(pg, id, name) {
+  await pg.$eval(`[data-edit-barber="${id}"]`, (b) => b.click());
+  await pg.waitForSelector('[data-barber-dlg][open]', { timeout: 10000 });
+  await setValue(pg, '[data-barber-form] input[name=name]', name);
+  await submit(pg, '[data-barber-form]');
+  await sleep(1200);
+}
+// The queue settings save only with the Save button.
+export async function saveSettings(pg, values) {
+  for (const [k, v] of Object.entries(values)) await setValue(pg, `[data-settings] [name=${k}]`, v);
+  await submit(pg, '[data-settings]');
+  await sleep(1500);
+}

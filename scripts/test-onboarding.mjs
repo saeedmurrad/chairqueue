@@ -98,7 +98,7 @@ try {
   await setValue(S, `${form} input[name=loyalty]`, '8');
   await S.select(`${form} select[name=tryOn]`, '1');
   await submit(S, form);
-  ok(await waitText(S, `${form} [data-msg]`, /^Saved/), 'features: saved', await txt(S, `${form} [data-msg]`));
+  ok(await waitText(S, `${form} [data-savebar]`, /Saved|Published/), 'features: published with the Publish button', await txt(S, `${form} [data-savebar]`));
   let saved = await read('shops/fade-lab');
   ok(saved.queue === 0 && saved.offer === 10 && saved.loyalty === 8 && saved.tryOn === 1 && saved.status === 'setup', 'features: online queue off, 10% member discount, loyalty 8, try-on on', JSON.stringify(saved));
   await tap(S, '[data-shop="fade-lab"] [data-go-live]');

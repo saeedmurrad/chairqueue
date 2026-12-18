@@ -288,7 +288,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     else if (!user) account.innerHTML = `<div class="u-gate"><h2>Sign in to change prices</h2><p class="u-hint">For the owner only.</p>${signInHtml({ formId: 'signin' })}${note}</div>`;
     else if (allowed === null) account.innerHTML = '<p>Checking this login…</p>';
     else if (!allowed) account.innerHTML = `<p><strong>Only the owner can change prices.</strong> You are signed in as ${esc(user.email)}. <button type="button" data-acct="out" class="link">Sign out</button></p>`;
-    else account.innerHTML = `<p>Signed in as <strong>${esc(user.email)}</strong>. <button type="button" data-acct="out" class="link">Sign out</button></p>${note}`;
+    else account.innerHTML = note; // the site header shows who is signed in, with Sign out
     // Nothing of the editor is shown, and nothing can be changed, until the owner is signed in.
     const open = Boolean(user) && allowed === true;
     document.querySelector('.adm')!.classList.toggle('is-out', !open);

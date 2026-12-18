@@ -108,4 +108,5 @@ body.cq-guarded main > :not(.cq-guard) { display: none !important; }
 /* Screens with a bar of tabs at the bottom of a phone keep the footer clear of it. */
 @media (max-width: 999px) { body:has(.u-tabbar:not([hidden])) .cq-ft { padding-bottom: 4.5rem; } }
 body:has(.cq-hd) { margin: 0; background: var(--cq-bg); }
+body:has(.cq-hd) > main { min-height: calc(100svh - 9rem); }
 @media print { .cq-hd, .cq-ft { display: none !important; } }
