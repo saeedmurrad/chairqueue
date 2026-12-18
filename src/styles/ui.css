@@ -958,14 +958,14 @@ main.rp > .rp__body > h1, main.rp h1 { font-weight: 800; letter-spacing: -.035em
 @media (min-width: 1100px) {
   .u-desk__body .u-main, .u-main { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
   [data-desk] .u-chairs { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
-  [data-desk] .u-panel { padding: 1.25rem 1.5rem 1.5rem; border-radius: 14px; }
+  [data-desk] .u-panel { padding: 1.25rem 1.5rem 1.5rem; border-radius: 6px; }
   [data-desk] .u-h h2 { font-size: 1.05rem; }
   [data-desk] .u-thead { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 9.5rem 6.5rem 11rem; gap: 1rem; padding: .6rem 1rem; margin: .25rem -1.5rem 0; border-block: 1px solid var(--line); background: #f9fafb; color: #667085; font-size: .72rem; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; }
   [data-desk] .u-thead span:nth-child(4), [data-desk] .u-thead span:last-child { text-align: right; }
   [data-desk] .u-line { gap: 0; margin: 0 -1.5rem; }
   [data-desk] .u-row { grid-template-columns: 4.5rem minmax(0, 1fr) 9.5rem 6.5rem 11rem; grid-template-areas: 'n who tags eta act'; gap: 1rem; min-height: 4.25rem; padding: .7rem 1rem; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: #fff; box-shadow: none; }
   [data-desk] .u-row:hover { background: #f9fafb; }
-  [data-desk] .u-row.is-next { background: #f5f8ff; box-shadow: inset 3px 0 0 var(--cq-accent, #2952cc); }
+  [data-desk] .u-row.is-next { background: #fff5f6; box-shadow: inset 3px 0 0 var(--cq-accent, #d7263d); }
   [data-desk] .u-row__n { justify-self: start; padding-left: .5rem; font-size: 1.35rem; }
   [data-desk] .u-row__who b { font-size: .95rem; }
   [data-desk] .u-row__eta { font-size: .92rem; }
@@ -989,10 +989,16 @@ main.rp > .rp__body > h1, main.rp h1 { font-weight: 800; letter-spacing: -.035em
   [data-barber-app] .u-thead span:nth-child(4) { text-align: right; }
   [data-barber-app] .u-line { gap: 0; margin: 0 -1.4rem; }
   .ui[data-barber-app] .u-row { grid-template-columns: 4rem minmax(0, 1fr) 9rem 5.5rem 5rem; grid-template-areas: 'n who tags eta act'; gap: 1rem; min-height: 4rem; padding: .65rem 1rem; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: #fff; box-shadow: none; }
-  .ui[data-barber-app] .u-row.is-next { background: #f5f8ff; box-shadow: inset 3px 0 0 #2952cc; }
+  .ui[data-barber-app] .u-row.is-next { background: #fff5f6; box-shadow: inset 3px 0 0 #d7263d; }
   [data-barber-app] .u-row__n { justify-self: start; padding-left: .4rem; font-size: 1.3rem; }
   [data-barber-app] .u-line > .u-empty { padding: 3rem 1rem; text-align: center; border: 0; background: none; }
 }
 /* "Running late" and "Leave the queue" on the dark ticket: outlined, white text (they were white on white). */
 .u-pass .u-btn.u-btn--quiet, .u-wait .u-btn.u-btn--quiet { background: transparent; border: 1px solid rgb(255 255 255 / .28); color: #fff; }
 .u-pass .u-btn.u-btn--quiet:hover, .u-wait .u-btn.u-btn--quiet:hover { background: rgb(255 255 255 / .1); }
+/* The ticket is white now: the progress steps are drawn in ink, the current step in red. */
+.u-pass:not(.is-turn) .u-steps li.is-done::before { background: #111214; border-color: #111214; }
+.u-pass:not(.is-turn) .u-steps li.is-done::after, .u-pass:not(.is-turn) .u-steps li.is-now::after { background: #111214; }
+.u-pass:not(.is-turn) .u-steps li.is-now::before { background: #fff; border-color: #d7263d; box-shadow: 0 0 0 .3rem rgb(215 38 61 / .18); }
+/* Very narrow phones: the status chip and the row's buttons get a line each, so they never touch. */
+@media (max-width: 379px) { .ui .u-row, .ui .u-phone .u-row { grid-template-areas: 'n who eta' 'n tags tags' 'n act act'; } .u-row__act { justify-self: start; } }
