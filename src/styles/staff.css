@@ -6,8 +6,8 @@
   --tint: 20 24 22; --ok-c: 11 122 66; --wait-c: 161 92 0; --info-c: 29 95 191; --alert-c: 194 51 43;
   --line: rgb(var(--tint) / .11); --line2: rgb(var(--tint) / .22);
   --text: #141816; --muted: #4d5650; --faint: #5f6862; --on: #ffffff;
-  --a1: #2952cc; --a2: #2952cc; --a1-c: 41 82 204; --a2-c: 41 82 204;
-  --brass-c: var(--a1-c); --brass: var(--a1); --grad: linear-gradient(#2952cc, #2952cc);
+  --a1: #d7263d; --a2: #d7263d; --a1-c: 215 38 61; --a2-c: 215 38 61;
+  --brass-c: var(--a1-c); --brass: var(--a1); --grad: linear-gradient(#d7263d, #d7263d);
   --ok: #0b7a42; --wait: #a15c00; --alert: #c2332b; --info: #1d5fbf;
   --display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
   font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--text);
