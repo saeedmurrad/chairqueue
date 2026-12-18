@@ -7,7 +7,7 @@
   --tint: 20 24 22; --ok-c: 11 122 66; --wait-c: 161 92 0; --info-c: 29 95 191; --alert-c: 194 51 43;
   --line: rgb(var(--tint) / .11); --line2: rgb(var(--tint) / .22);
   --text: #141816; --muted: #4d5650; --faint: #5f6862; --on: #ffffff;
-  --a1: #2952cc; --a2: #be185d; --a1-c: 124 58 237; --a2-c: 190 24 93;
+  --a1: #2952cc; --a2: #2952cc; --a1-c: 41 82 204; --a2-c: 41 82 204;
   --brass-c: var(--a1-c); --brass: var(--a1); --grad: linear-gradient(135deg, var(--a1), var(--a2));
   --ok: #0b7a42; --wait: #a15c00; --alert: #c2332b; --info: #1d5fbf;
   --display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
